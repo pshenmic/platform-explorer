@@ -2587,13 +2587,46 @@ const buildIndexBuffer = (name) => {
 const getAliasStateByVote = (aliasInfo, alias, identifier) => {
   let status = null
 
+  const aliasFlags = {}
+
+  if (alias.deleted != null) {
+    aliasFlags.deleted = alias.deleted
+  }
+
+  if (alias.tombstoned != null) {
+    aliasFlags.tombstoned = alias.tombstoned
+  }
+
+  if (alias.tombstoned) {
+    return Alias.fromObject({
+      alias: alias.alias ?? alias,
+      status: 'tombstoned',
+      contested: false,
+      timestamp: alias.timestamp ? new Date(alias.timestamp) : null,
+      txHash: alias.tx,
+      ...aliasFlags
+    })
+  }
+
+  if (alias.deleted) {
+    return Alias.fromObject({
+      alias: alias.alias ?? alias,
+      status: 'deleted',
+      contested: false,
+      timestamp: alias.timestamp ? new Date(alias.timestamp) : null,
+      txHash: alias.tx,
+      ...aliasFlags
+    })
+  }
+
   if (aliasInfo.unknownState) {
     return Alias.fromObject({
       alias: alias.alias ?? alias,
       status: 'unknown',
       contested: true,
       timestamp: alias.timestamp ? new Date(alias.timestamp) : null,
-      txHash: alias.tx
+      txHash: alias.tx,
+      ...aliasFlags
     })
   }
 
@@ -2603,7 +2636,8 @@ const getAliasStateByVote = (aliasInfo, alias, identifier) => {
       status: 'ok',
       contested: false,
       timestamp: alias.timestamp ? new Date(alias.timestamp) : null,
-      txHash: alias.tx
+      txHash: alias.tx,
+      ...aliasFlags
     })
   }
 
@@ -2624,7 +2658,8 @@ const getAliasStateByVote = (aliasInfo, alias, identifier) => {
     status,
     contested: true,
     timestamp: alias.timestamp ? new Date(alias.timestamp) : null,
-    txHash: alias.tx
+    txHash: alias.tx,
+    ...aliasFlags
   })
 }
 
