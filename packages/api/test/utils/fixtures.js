@@ -220,7 +220,7 @@ const fixtures = {
     return { ...row, txHash: state_transition_hash ?? transaction.hash, id: result[0].id, transaction }
   },
 
-  identity_alias: async function (knex, { alias, identity, block_hash, state_transition_hash } = {}) {
+  identity_alias: async function (knex, { alias, identity, block_hash, state_transition_hash, deleted, tombstoned } = {}) {
     if (!identity) {
       identity = this.identity(knex, { block_hash })
     }
@@ -229,6 +229,14 @@ const fixtures = {
       identity_identifier: identity.identifier,
       alias,
       state_transition_hash
+    }
+
+    if (deleted != null) {
+      row.deleted = deleted
+    }
+
+    if (tombstoned != null) {
+      row.tombstoned = tombstoned
     }
 
     await knex('identity_aliases').insert(row).returning('id')
