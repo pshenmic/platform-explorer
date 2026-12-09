@@ -1917,6 +1917,42 @@ describe('Utils', () => {
         timestamp: null
       }))
     })
+
+    it('should return deleted for a deleted alias without reading vote state', () => {
+      const info = utils.getAliasStateByVote({}, {
+        alias: 'deleted.dash',
+        timestamp: null,
+        deleted: true,
+        tombstoned: false
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: 'deleted.dash',
+        status: 'deleted',
+        contested: false,
+        timestamp: null,
+        deleted: true,
+        tombstoned: false
+      }))
+    })
+
+    it('should return tombstoned for a tombstoned alias without reading vote state', () => {
+      const info = utils.getAliasStateByVote({}, {
+        alias: 'tombstoned.dash',
+        timestamp: null,
+        deleted: false,
+        tombstoned: true
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: 'tombstoned.dash',
+        status: 'tombstoned',
+        contested: false,
+        timestamp: null,
+        deleted: false,
+        tombstoned: true
+      }))
+    })
   })
 
   describe('getFinalPoSeBanHeight()', () => {

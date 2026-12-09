@@ -29,7 +29,9 @@ module.exports = class IdentitiesDAO {
             json_build_object(
               'alias', alias,
               'timestamp', timestamp::timestamptz,
-              'tx', state_transition_hash
+              'tx', state_transition_hash,
+              'deleted', deleted,
+              'tombstoned', tombstoned
             )
           ) as aliases
         `))
@@ -153,6 +155,10 @@ module.exports = class IdentitiesDAO {
 
     const [aliases, identityNonce, identityInfo, fundingCoreTx] = await Promise.all([
       Promise.all(identity.aliases.map(async alias => {
+        if (alias.deleted || alias.tombstoned) {
+          return getAliasStateByVote({}, alias, identifier)
+        }
+
         const aliasInfo = await getAliasInfo(alias.alias, this.sdk)
 
         return getAliasStateByVote(aliasInfo, alias, identifier)
@@ -204,7 +210,9 @@ module.exports = class IdentitiesDAO {
 
   getIdentitiesByDPNSName = async (dpns) => {
     const rows = await this.knex('identity_aliases')
-      .select('identity_identifier', 'alias', 'timestamp', 'state_transition_hash as tx')
+      .select('identity_identifier', 'alias', 'timestamp', 'state_transition_hash as tx', 'deleted', 'tombstoned')
+      .where('deleted', false)
+      .where('tombstoned', false)
       .whereILike('alias', `${dpns}%`)
       .leftJoin('state_transitions', 'state_transition_hash', 'hash')
       .leftJoin('blocks', 'blocks.hash', 'block_hash')
