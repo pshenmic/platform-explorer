@@ -22,8 +22,8 @@
     border-radius: 0;
   }
 
-  .ValidatorPage__Surface::before,
-  .ValidatorPage__Surface::after {
+  .InfoContainer.ValidatorPage__Surface::before,
+  .InfoContainer.ValidatorPage__Surface::after {
     display: none;
   }
 
