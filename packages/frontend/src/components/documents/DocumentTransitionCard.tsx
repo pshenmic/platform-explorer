@@ -74,6 +74,13 @@ const fieldsOfTypes: Record<string, string[]> = {
     'LastTimeTransferred',
     'Data'
   ],
+  DOCUMENT_ERASE: [
+    'DataContractIdentifier',
+    'DocumentIdentifier',
+    'DocumentType',
+    'Revision',
+    'IdentityContractNonce'
+  ],
   DOCUMENT_DELETE: [
     'DataContractIdentifier',
     'DocumentIdentifier',
@@ -292,6 +299,13 @@ const DocumentTransitionCard = ({
           }
           error={transition?.data === undefined}
         />
+      )}
+
+      {transition.action === 'DOCUMENT_ERASE' && (
+        <>
+          <JsonDetails title="Token payment" value={transition.tokenPaymentInfo} />
+          <JsonDetails title="Action fee agreement" value={transition.actionFeeAgreement} />
+        </>
       )}
 
       {fields.length === 0 && <JsonDetails title="Document operation" value={transition} />}
