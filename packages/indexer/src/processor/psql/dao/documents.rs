@@ -41,6 +41,7 @@ impl PostgresDAO {
                 });
 
         let is_system = document.is_system;
+        let price = document.price.map(|price| price as i64);
 
         let owner: Identifier = match document.owner {
             None => {
@@ -75,7 +76,7 @@ impl PostgresDAO {
         let data_contract_id = data_contract.id.unwrap() as i32;
 
         let query = "INSERT INTO documents(identifier,document_type_name,transition_type,owner,revision,data,deleted,\
-        state_transition_hash,data_contract_id,is_system,prefunded_voting_balance) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);";
+        state_transition_hash,data_contract_id,is_system,prefunded_voting_balance,price) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);";
 
         let stmt = sql_transaction.prepare_cached(query).await.unwrap();
 
@@ -94,6 +95,7 @@ impl PostgresDAO {
                     &data_contract_id,
                     &is_system,
                     &prefunded_voting_balance,
+                    &price,
                 ],
             )
             .await

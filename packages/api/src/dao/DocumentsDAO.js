@@ -1,6 +1,8 @@
 const Document = require('../models/Document')
+const MarketplaceName = require('../models/MarketplaceName')
 const PaginatedResultSet = require('../models/PaginatedResultSet')
 const DocumentActionEnum = require('../enums/DocumentActionEnum')
+const { DPNS_CONTRACT } = require('../constants')
 const { decodeStateTransition, getAliasFromDocument, getAliasDocumentForIdentifier, getAliasDocumentForIdentifiers } = require('../utils')
 const BatchEnum = require('../enums/BatchEnum')
 
@@ -185,6 +187,92 @@ module.exports = class DocumentsDAO {
         transition_type: BatchEnum.fromDocumentAction(row.transition_type),
         owner: {
           identifier: row.document_owner?.trim(),
+          aliases: aliases ?? []
+        }
+      })
+    }))
+
+    return new PaginatedResultSet(resultSet, page, limit, totalCount)
+  }
+
+  getMarketplaceNames = async (page, limit, order) => {
+    const fromRank = (page - 1) * limit
+    const dataContract = await this.knex('data_contracts')
+      .select('id')
+      .where('identifier', DPNS_CONTRACT)
+      .first()
+
+    if (!dataContract) {
+      return new PaginatedResultSet([], page, limit, 0)
+    }
+
+    const marketplace = this.knex('documents')
+      .select(
+        'documents.id as id',
+        'documents.identifier as identifier',
+        'documents.owner as owner',
+        'documents.price as price',
+        'documents.state_transition_hash as tx_hash'
+      )
+      .where('documents.data_contract_id', dataContract.id)
+      .andWhere('documents.document_type_name', 'domain')
+      .andWhere('documents.transition_type', DocumentActionEnum.UpdatePrice)
+      .whereNotNull('documents.price')
+      .whereNotExists(function () {
+        this.select(1)
+          .from('documents as newer')
+          .whereRaw('newer.identifier = documents.identifier')
+          .andWhereRaw('newer.id > documents.id')
+      })
+
+    const rows = await this.knex
+      .with('marketplace', marketplace)
+      .select(
+        'id', 'identifier', 'owner', 'price', 'tx_hash',
+        this.knex('marketplace').count('*').as('total_count'),
+        this.knex('state_transitions')
+          .select('blocks.timestamp')
+          .leftJoin('blocks', 'blocks.hash', 'state_transitions.block_hash')
+          .whereRaw('state_transitions.hash = marketplace.tx_hash')
+          .limit(1)
+          .as('block_timestamp'),
+        this.knex('documents as data_doc')
+          .select('data')
+          .whereRaw('data_doc.identifier = marketplace.identifier')
+          .whereNotNull('data')
+          .orderBy('data_doc.id', 'desc')
+          .limit(1)
+          .as('data')
+      )
+      .orderBy('price', order)
+      .orderBy('id', order)
+      .offset(fromRank)
+      .limit(limit)
+      .from('marketplace')
+
+    const totalCount = rows.length > 0 ? Number(rows[0].total_count) : 0
+
+    const owners = rows.map(row => row.owner.trim())
+
+    const aliasDocuments = await getAliasDocumentForIdentifiers(owners, this.sdk)
+
+    const resultSet = await Promise.all(rows.map(async (row) => {
+      const aliasDocument = aliasDocuments[row.owner.trim()]
+
+      const aliases = []
+
+      if (aliasDocument) {
+        aliases.push(getAliasFromDocument(aliasDocument))
+      }
+
+      const data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data
+
+      return MarketplaceName.fromRow({
+        ...row,
+        data_contract_identifier: DPNS_CONTRACT,
+        data,
+        owner: {
+          identifier: row.owner?.trim(),
           aliases: aliases ?? []
         }
       })

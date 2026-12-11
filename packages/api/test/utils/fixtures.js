@@ -320,7 +320,8 @@ const fixtures = {
     is_system,
     transition_type,
     document_type_name,
-    prefunded_voting_balance
+    prefunded_voting_balance,
+    price
   }) {
     if (!identifier) {
       identifier = generateIdentifier()
@@ -338,14 +339,15 @@ const fixtures = {
       identifier,
       state_transition_hash,
       revision: revision ?? (deleted ? null : 1),
-      data: data ?? {},
+      data: data === undefined ? {} : data,
       deleted: deleted ?? false,
       data_contract_id,
       owner,
       is_system: is_system ?? false,
       transition_type: transition_type ?? 0,
       document_type_name: document_type_name ?? 'type_name',
-      prefunded_voting_balance
+      prefunded_voting_balance,
+      price
     }
 
     const result = await knex('documents').insert(row).returning('id')
