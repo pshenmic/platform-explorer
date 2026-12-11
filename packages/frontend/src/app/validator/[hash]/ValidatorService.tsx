@@ -21,7 +21,7 @@ export default function ValidatorService({
 
   return (
     <InfoLine
-      className="ValidatorPage__Key ValidatorPage__ServiceRow"
+      className="ValidatorPage__Key"
       title={
         <ValidatorFieldLabel
           label="Service"

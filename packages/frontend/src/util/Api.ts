@@ -841,7 +841,7 @@ const getPlatformAddressTransitions = (
   order: SortOrder = 'desc'
 ): Promise<PaginatedResultSet<Transaction>> => {
   return call<PaginatedResultSet<Transaction>>(
-    `platformAddress/${hash}/transactions?page=${page}&limit=${limit}&order=${order}`,
+    `platformAddress/${hash}/transitions?page=${page}&limit=${limit}&order=${order}`,
     'GET'
   )
 }

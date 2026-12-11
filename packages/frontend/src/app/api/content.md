@@ -42,6 +42,7 @@ Reference:
 * [Documents by Data Contract](#documents-by-data-contract)
 * [Identity by Identifier](#identity-by-identifier)
 * [Identity by DPNS](#identity-by-dpns)
+* [DPNS Marketplace](#dpns-marketplace)
 * [Identity Withdrawals](#identity-withdrawals)
 * [Identities](#identities)
 * [Active Identities](#active-identities)
@@ -1987,6 +1988,12 @@ Allows to get withdrawals documents by contract id and document type
 | `document_type_name` | Document type name. Required for a network lookup when the document is not indexed. |
 | `contract_id` | Data contract identifier. Required for a network lookup when the document is not indexed. |
 
+#### Response notes
+
+| Field | Description |
+| --- | --- |
+| `price` | price of the latest document transition in credits as a string: the listing price after an update-price, the paid price after a purchase, `null` when the transition carries no price |
+
 ```http
 GET /document/FUJsiMpQZWGfdrWPEUhBRExMAQB9q6MNfFgRqCdz42UJ?document_type_name=preorder&contract_id=GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec
 ```
@@ -2010,6 +2017,7 @@ GET /document/FUJsiMpQZWGfdrWPEUhBRExMAQB9q6MNfFgRqCdz42UJ?document_type_name=pr
   "totalGasUsed": 15999780,
   "identityContractNonce": null,
   "groups": null,
+  "price": null,
   "owner": {
     "identifier": "BHAuKDRVPHkJd99pLoQh8dfjUFobwk5bq6enubEBKpsv",
     "aliases": [
@@ -2112,6 +2120,7 @@ GET /document/5Quf1y4GrqygGLLUwNHntxHBCguvUiVaMv2kWh7HNFAd/revisions
       "identityContractNonce": "2",
       "gasUsed": 15048420,
       "totalGasUsed": null,
+      "price": null,
       "owner": {
         "identifier": "HTfJKDuW8omFfFrSQuNTkgW39WpncdwFUrL91VJyJXUS",
         "aliases": []
@@ -2179,6 +2188,7 @@ GET /dataContract/GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec/documents?documen
       "typeName": "domain",
       "gasUsed": null,
       "totalGasUsed": null,
+      "price": null,
       "owner": {
         "identifier": "BHAuKDRVPHkJd99pLoQh8dfjUFobwk5bq6enubEBKpsv",
         "aliases": [
@@ -2241,7 +2251,9 @@ Every endpoint that returns aliases uses the same alias entry shape:
 | Field | Description |
 | --- | --- |
 | `contested` | whether the name matches the DPNS contested-name pattern |
-| `status` | alias state:<br>`ok` - the identity owns the alias<br>`pending` - the masternode vote for the contested name is still in progress<br>`locked` - the contested name was locked or won by another identity<br>`unknown` - the name was contested, but dapi doesn't provide contested vote state |
+| `status` | alias state:<br>`ok` - the identity owns the alias<br>`pending` - the masternode vote for the contested name is still in progress<br>`locked` - the contested name was locked or won by another identity<br>`unknown` - the name was contested, but dapi doesn't provide contested vote state<br>`deleted` - the name was released by a DPNS delete<br>`tombstoned` - the name was permanently given up by a DPNS tombstone |
+| `deleted` | present on identity and DPNS lookups; `true` when the name was released by a DPNS delete |
+| `tombstoned` | present on identity and DPNS lookups; `true` when the name was permanently given up by a DPNS tombstone |
 
 ```http
 GET /identity/EP1g5AGP8QGYMXXUYdmSvhbVxggNURDbvpckF39mTxs3
@@ -2265,14 +2277,18 @@ GET /identity/EP1g5AGP8QGYMXXUYdmSvhbVxggNURDbvpckF39mTxs3
             "status": "ok",
             "contested": false,
             "timestamp": "2024-08-26T13:35:15.550Z",
-            "txHash": "42A0CD5C78644D1A942848F878F4B3E9A7FF2D9CE181EF3C35E1FA2BA1E6F8E4"
+            "txHash": "42A0CD5C78644D1A942848F878F4B3E9A7FF2D9CE181EF3C35E1FA2BA1E6F8E4",
+            "deleted": false,
+            "tombstoned": false
         },
         {
             "alias": "Tutorial-Test-Darrion-73094-backup.dash",
             "status": "ok",
             "contested": false,
             "timestamp": "2024-08-26T13:35:50.741Z",
-            "txHash": "F568E27D5BF076823B6AC0168E4FF2E99B060583CB2C2107E1794F984CA40BEA"
+            "txHash": "F568E27D5BF076823B6AC0168E4FF2E99B060583CB2C2107E1794F984CA40BEA",
+            "deleted": false,
+            "tombstoned": false
         }
     ],
     "totalGasSpent": 496071380,
@@ -2363,7 +2379,7 @@ GET /identity/EP1g5AGP8QGYMXXUYdmSvhbVxggNURDbvpckF39mTxs3
 ### Identity by DPNS
 
 <!-- endpoint: GET /dpns/identity -->
-Return identity by given DPNS/alias
+Return identity by given DPNS/alias. Deleted and tombstoned names are not returned.
 #### Query parameters
 
 | Parameter | Description |
@@ -2383,7 +2399,9 @@ GET /dpns/identity?dpns=canuseethat2.dash
       "alias": "canuseethat2.dash",
       "contested": false,
       "status": "ok",
-      "txHash": "2508B35FDDB3E2E797D4F2CB9C1FAEE71D4DC43B91CE2043BEC8CE2B4A442DD7"
+      "txHash": "2508B35FDDB3E2E797D4F2CB9C1FAEE71D4DC43B91CE2043BEC8CE2B4A442DD7",
+      "deleted": false,
+      "tombstoned": false
     }
   }
 ]
@@ -2394,6 +2412,76 @@ GET /dpns/identity?dpns=canuseethat2.dash
 | --- | --- |
 | 200 | OK |
 | 404 | Not found |
+| 500 | Internal Server Error |
+
+---
+### DPNS Marketplace
+
+<!-- endpoint: GET /dpns/marketplace -->
+Return DPNS names currently listed for sale, cheapest first
+
+Only names whose latest document transition is an update-price are returned. Purchased, transferred, deleted and tombstoned names are excluded.
+
+#### Query parameters
+
+| Parameter | Description |
+| --- | --- |
+| `order` | Sort direction by price: `asc` or `desc`. Default: `asc`. |
+| `limit` | Maximum: 100. Default: `10`. |
+| `page` | Minimum: 1. Default: `1`. |
+
+#### Response notes
+
+| Field | Description |
+| --- | --- |
+| `price` | listing price in credits, as a string |
+
+```http
+GET /dpns/marketplace?page=1&limit=10&order=asc
+```
+
+```json
+{
+  "resultSet": [
+    {
+      "identifier": "47JuExXJrZaG3dLfrL2gnAH8zhYh6z9VutF8NvgRQbQJ",
+      "dataContractIdentifier": "GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec",
+      "name": "web.dash",
+      "label": "web",
+      "normalizedLabel": "web",
+      "parentDomainName": "dash",
+      "normalizedParentDomainName": "dash",
+      "owner": {
+        "identifier": "BHAuKDRVPHkJd99pLoQh8dfjUFobwk5bq6enubEBKpsv",
+        "aliases": [
+          {
+            "alias": "User-777.dash",
+            "status": "ok",
+            "timestamp": "2024-12-27T14:31:00.798Z",
+            "documentId": "2qsGt3eFi7xsr35ToAa51XEshk9bM7AsRcuuaWz7zTNP",
+            "contested": false,
+            "deleted": false,
+            "tombstoned": false
+          }
+        ]
+      },
+      "price": "50000000000000",
+      "txHash": "5CA1D01931D7C236194D3364D410946FAF6C12FDC0FB56DB3B05ADB881B43B1A",
+      "timestamp": "2024-12-27T14:31:00.798Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1
+  }
+}
+```
+#### Status codes
+
+| Status | Meaning |
+| --- | --- |
+| 200 | OK |
 | 500 | Internal Server Error |
 
 ---
@@ -2742,6 +2830,7 @@ GET /identity/GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec/documents?page=1&limi
       "entropy": null,
       "prefundedVotingBalance": null,
       "typeName": "domain",
+      "price": null,
       "owner": {
         "identifier": "8J8k9aQ5Hotx8oLdnYAhYpyBJJGg4wZALptKLuDE9Df6",
         "aliases": []

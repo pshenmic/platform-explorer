@@ -126,6 +126,22 @@ class DocumentsController {
     response.send(documents)
   }
 
+  getMarketplaceNames = async (request, response) => {
+    const {
+      page = 1,
+      limit = 10,
+      order = 'asc'
+    } = request.query
+
+    const names = await this.documentsDAO.getMarketplaceNames(
+      Number(page ?? 1),
+      Number(limit ?? 10),
+      order
+    )
+
+    response.send(names)
+  }
+
   getDocumentRevisions = async (request, response) => {
     const { identifier } = request.params
     const { page = 1, limit = 10, order = 'asc' } = request.query

@@ -75,11 +75,9 @@ impl PSQLProcessor {
 
         let document_type = document_transition.document_type_name();
 
-        if document_type == "domain"
-            && document_transition.data_contract_id() == SystemDataContract::DPNS.id()
-        {
-            match &document_transition {
-                DocumentTransition::Create(_) | DocumentTransition::Replace(_) => {
+        if document_transition.data_contract_id() == SystemDataContract::DPNS.id() {
+            match (document_type.as_str(), &document_transition) {
+                ("domain", DocumentTransition::Create(_) | DocumentTransition::Replace(_)) => {
                     let label = document_transition
                         .data()
                         .unwrap()
@@ -120,7 +118,7 @@ impl PSQLProcessor {
                         .await
                         .unwrap();
                 }
-                DocumentTransition::Transfer(transition) => {
+                ("domain", DocumentTransition::Transfer(transition)) => {
                     let domain_document = self
                         .dao
                         .get_document_with_data_by_identifier(
@@ -144,7 +142,7 @@ impl PSQLProcessor {
                         .await
                         .unwrap();
                 }
-                DocumentTransition::Purchase(_) => {
+                ("domain", DocumentTransition::Purchase(_)) => {
                     let domain_document = self
                         .dao
                         .get_document_with_data_by_identifier(
@@ -168,9 +166,58 @@ impl PSQLProcessor {
                         .await
                         .unwrap();
                 }
-                DocumentTransition::Delete(_)
-                | DocumentTransition::UpdatePrice(_)
-                | DocumentTransition::IndexOnlyDelete(_) => {}
+                ("domain", DocumentTransition::Delete(_)) => {
+                    let domain_document = self
+                        .dao
+                        .get_document_with_data_by_identifier(
+                            document_identifier.clone(),
+                            sql_transaction,
+                        )
+                        .await
+                        .unwrap()
+                        .expect(&format!(
+                            "Could not get DPNS domain document with identifier {} from the database",
+                            document_identifier
+                        ));
+
+                    self.dao
+                        .mark_identity_alias_deleted(
+                            build_dpns_alias(domain_document),
+                            sql_transaction,
+                        )
+                        .await
+                        .unwrap();
+                }
+                ("tombstone", DocumentTransition::Create(_)) => {
+                    let data = document_transition.data().unwrap();
+                    let normalized_label = data.get_str_at_path("normalizedLabel").unwrap();
+                    let normalized_parent_domain_name =
+                        data.get_str_at_path("normalizedParentDomainName").unwrap();
+
+                    let domain_document = self
+                        .dao
+                        .get_dpns_domain_by_normalized_name(
+                            normalized_label,
+                            normalized_parent_domain_name,
+                            document_transition.data_contract_id(),
+                            sql_transaction,
+                        )
+                        .await
+                        .unwrap()
+                        .expect(&format!(
+                            "Could not get DPNS domain document for tombstone {}",
+                            document_identifier
+                        ));
+
+                    self.dao
+                        .mark_identity_alias_tombstoned(
+                            build_dpns_alias(domain_document),
+                            sql_transaction,
+                        )
+                        .await
+                        .unwrap();
+                }
+                _ => {}
             }
         }
 

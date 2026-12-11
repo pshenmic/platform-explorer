@@ -1,6 +1,8 @@
 const Document = require('../models/Document')
+const MarketplaceName = require('../models/MarketplaceName')
 const PaginatedResultSet = require('../models/PaginatedResultSet')
 const DocumentActionEnum = require('../enums/DocumentActionEnum')
+const { DPNS_CONTRACT } = require('../constants')
 const { decodeStateTransition, getAliasFromDocument, getAliasDocumentForIdentifier, getAliasDocumentForIdentifiers } = require('../utils')
 const BatchEnum = require('../enums/BatchEnum')
 
@@ -21,7 +23,7 @@ module.exports = class DocumentsDAO {
       .select('documents.id as id', 'documents.identifier as identifier', 'documents.owner as document_owner',
         'data_contracts.identifier as data_contract_identifier', 'documents.data as data', 'document_type_name',
         'documents.revision as revision', 'documents.state_transition_hash as tx_hash', 'state_transitions.data as tx_data',
-        'documents.deleted as deleted', 'documents.is_system as is_system', 'documents.transition_type as transition_type')
+        'documents.deleted as deleted', 'documents.is_system as is_system', 'documents.transition_type as transition_type', 'price')
       .leftJoin('data_contracts', 'data_contracts.id', 'documents.data_contract_id')
       .leftJoin('state_transitions', 'hash', 'documents.state_transition_hash')
       .where('documents.identifier', '=', identifier)
@@ -29,7 +31,7 @@ module.exports = class DocumentsDAO {
     const rows = await this.knex
       .with('subquery', subquery)
       .select('identifier', 'document_owner', 'data_contract_identifier', 'transition_type',
-        'deleted', 'tx_hash', 'is_system', 'blocks.timestamp as timestamp', 'document_type_name', 'revision')
+        'deleted', 'tx_hash', 'is_system', 'blocks.timestamp as timestamp', 'document_type_name', 'revision', 'price')
       .select(
         this.knex('subquery')
           .select('data')
@@ -127,7 +129,7 @@ module.exports = class DocumentsDAO {
       .select('documents.id as id', 'documents.identifier as identifier', 'documents.owner as document_owner',
         'data_contracts.identifier as data_contract_identifier', 'document_type_name', 'documents.data as document_data',
         'documents.revision as revision', 'documents.state_transition_hash as tx_hash',
-        'documents.deleted as deleted', 'documents.is_system as is_system', 'transition_type', 'prefunded_voting_balance')
+        'documents.deleted as deleted', 'documents.is_system as is_system', 'transition_type', 'prefunded_voting_balance', 'price')
       .select(this.knex.raw('rank() over (partition by documents.identifier order by documents.id desc) rank'))
       .leftJoin('data_contracts', 'data_contracts.id', 'documents.data_contract_id')
       .whereRaw(typeQuery, queryBindings)
@@ -135,7 +137,7 @@ module.exports = class DocumentsDAO {
     const rankOneFiltered = this.knex.with('with_alias', subquery)
       .select('with_alias.id as id', 'with_alias.identifier as identifier', 'document_owner', 'revision', 'data_contract_identifier',
         'tx_hash', 'deleted', 'is_system', 'document_data', 'document_type_name', 'transition_type', 'prefunded_voting_balance',
-        'blocks.timestamp as block_timestamp')
+        'blocks.timestamp as block_timestamp', 'price')
       .from('with_alias')
       .where('rank', '1')
       .leftJoin('state_transitions', 'state_transitions.hash', 'with_alias.tx_hash')
@@ -151,7 +153,7 @@ module.exports = class DocumentsDAO {
     const filteredDocuments = this.knex(rankOneFiltered)
       .select('id', 'identifier', 'document_owner', 'revision', 'data_contract_identifier',
         'tx_hash', 'deleted', 'is_system', 'document_data', 'document_type_name', 'transition_type',
-        'prefunded_voting_balance', 'block_timestamp')
+        'prefunded_voting_balance', 'block_timestamp', 'price')
       .select(this.knex.raw('count(*) over () as total_count'))
       .select(this.knex.raw(`rank() over (order by id ${order}) row_number`))
       .as('documents')
@@ -159,7 +161,7 @@ module.exports = class DocumentsDAO {
     const rows = await this.knex(filteredDocuments)
       .select('documents.id as id', 'documents.identifier as identifier', 'document_owner', 'row_number', 'revision', 'data_contract_identifier',
         'tx_hash', 'deleted', 'document_data', 'total_count', 'is_system', 'block_timestamp as timestamp', 'prefunded_voting_balance',
-        'document_type_name', 'transition_type')
+        'document_type_name', 'transition_type', 'price')
       .whereBetween('row_number', [fromRank, toRank])
       .leftJoin(filterDataSubquery, 'documents.identifier', '=', 'documents_data.identifier')
       .orderBy('id', order)
@@ -185,6 +187,92 @@ module.exports = class DocumentsDAO {
         transition_type: BatchEnum.fromDocumentAction(row.transition_type),
         owner: {
           identifier: row.document_owner?.trim(),
+          aliases: aliases ?? []
+        }
+      })
+    }))
+
+    return new PaginatedResultSet(resultSet, page, limit, totalCount)
+  }
+
+  getMarketplaceNames = async (page, limit, order) => {
+    const fromRank = (page - 1) * limit
+    const dataContract = await this.knex('data_contracts')
+      .select('id')
+      .where('identifier', DPNS_CONTRACT)
+      .first()
+
+    if (!dataContract) {
+      return new PaginatedResultSet([], page, limit, 0)
+    }
+
+    const marketplace = this.knex('documents')
+      .select(
+        'documents.id as id',
+        'documents.identifier as identifier',
+        'documents.owner as owner',
+        'documents.price as price',
+        'documents.state_transition_hash as tx_hash'
+      )
+      .where('documents.data_contract_id', dataContract.id)
+      .andWhere('documents.document_type_name', 'domain')
+      .andWhere('documents.transition_type', DocumentActionEnum.UpdatePrice)
+      .whereNotNull('documents.price')
+      .whereNotExists(function () {
+        this.select(1)
+          .from('documents as newer')
+          .whereRaw('newer.identifier = documents.identifier')
+          .andWhereRaw('newer.id > documents.id')
+      })
+
+    const rows = await this.knex
+      .with('marketplace', marketplace)
+      .select(
+        'id', 'identifier', 'owner', 'price', 'tx_hash',
+        this.knex('marketplace').count('*').as('total_count'),
+        this.knex('state_transitions')
+          .select('blocks.timestamp')
+          .leftJoin('blocks', 'blocks.hash', 'state_transitions.block_hash')
+          .whereRaw('state_transitions.hash = marketplace.tx_hash')
+          .limit(1)
+          .as('block_timestamp'),
+        this.knex('documents as data_doc')
+          .select('data')
+          .whereRaw('data_doc.identifier = marketplace.identifier')
+          .whereNotNull('data')
+          .orderBy('data_doc.id', 'desc')
+          .limit(1)
+          .as('data')
+      )
+      .orderBy('price', order)
+      .orderBy('id', order)
+      .offset(fromRank)
+      .limit(limit)
+      .from('marketplace')
+
+    const totalCount = rows.length > 0 ? Number(rows[0].total_count) : 0
+
+    const owners = rows.map(row => row.owner.trim())
+
+    const aliasDocuments = await getAliasDocumentForIdentifiers(owners, this.sdk)
+
+    const resultSet = await Promise.all(rows.map(async (row) => {
+      const aliasDocument = aliasDocuments[row.owner.trim()]
+
+      const aliases = []
+
+      if (aliasDocument) {
+        aliases.push(getAliasFromDocument(aliasDocument))
+      }
+
+      const data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data
+
+      return MarketplaceName.fromRow({
+        ...row,
+        data_contract_identifier: DPNS_CONTRACT,
+        data,
+        owner: {
+          identifier: row.owner?.trim(),
           aliases: aliases ?? []
         }
       })

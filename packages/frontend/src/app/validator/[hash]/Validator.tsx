@@ -404,7 +404,7 @@ function Validator({ hash }: ValidatorProps) {
           postfix={''}
           title={
             <ValidatorFieldLabel
-              label="Identity"
+              label="Masternode identity"
               description="Platform identity associated with this validator."
             />
           }
@@ -482,7 +482,7 @@ function Validator({ hash }: ValidatorProps) {
           postfix={''}
           title={
             <ValidatorFieldLabel
-              label="Evonode ID"
+              label="Node ID"
               description="Identifies this node on the Platform peer-to-peer network."
             />
           }
@@ -572,7 +572,7 @@ function Validator({ hash }: ValidatorProps) {
           postfix={''}
           title={
             <ValidatorFieldLabel
-              label="Operator"
+              label="Operator public key"
               description="BLS public key used by the masternode operator."
             />
           }
@@ -583,9 +583,9 @@ function Validator({ hash }: ValidatorProps) {
       )
     }
   ]
-  const profileKeys = ['proTxHash', 'registration', 'identity', 'service']
-  const stateKeys = ['node', 'votingIdentity', 'quorum', 'pose']
-  const detailKeys = ['collateral', 'owner', 'voting', 'payout', 'operator']
+  const profileKeys = ['proTxHash', 'registration', 'identity', 'votingIdentity']
+  const stateKeys = ['service', 'quorum', 'pose']
+  const detailKeys = ['collateral', 'owner', 'voting', 'payout', 'node', 'operator']
   const activityKeys = ['withdrawn', 'lastWithdrawal', 'lastBlock']
   const profileRows = profileKeys.flatMap(key => keyRows.filter(row => row.key === key))
   const stateRows = stateKeys.flatMap(key => keyRows.filter(row => row.key === key))
