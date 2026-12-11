@@ -19,6 +19,8 @@ function VoteChoice({ choiceStr }: VoteChoiceProps) {
   const [choice, parameter] = choiceStr.split(/[()]/)
   const type = transformTypeString(choice)
   const colorScheme: Record<string, VoteColor> = {
+    YES: 'green',
+    NO: 'red',
     TOWARDSIDENTITY: 'green',
     LOCK: 'red',
     ABSTAIN: 'orange'
@@ -54,7 +56,7 @@ function VoteChoice({ choiceStr }: VoteChoiceProps) {
 
   return (
     <ValueContainer className={'VoteChoice'} colorScheme={resolvedColor} size={'sm'}>
-      {choice}
+      {type === 'YES' ? 'Yes' : type === 'NO' ? 'No' : choice}
     </ValueContainer>
   )
 }

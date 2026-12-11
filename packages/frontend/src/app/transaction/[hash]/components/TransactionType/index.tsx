@@ -14,6 +14,7 @@ import {
   IdentityCreditTransferToAddress,
   IdentityCreateFromAddresses,
   IdentityTopUpFromAddresses,
+  PrivateDocumentCreateFromShieldedPool,
   Shield,
   ShieldedTransfer,
   Unshield,
@@ -96,6 +97,10 @@ export const TransactionType = ({ typeString: type, ...other }: TransactionTypeP
 
   if (type === 'ADDRESS_CREDIT_WITHDRAWAL') {
     return <AddressCreditWithdrawal {...props} />
+  }
+
+  if (type === 'PRIVATE_DOCUMENT_CREATE_FROM_SHIELDED_POOL') {
+    return <PrivateDocumentCreateFromShieldedPool {...other} />
   }
 
   if (type === 'SHIELD') {

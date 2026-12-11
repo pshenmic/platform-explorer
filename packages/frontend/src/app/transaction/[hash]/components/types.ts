@@ -119,6 +119,10 @@ export interface DecodedStateTransition extends ShieldedTokenPayload {
   pot?: string | null
   type?: number | string | null
   typeString?: string | null
+  entryCount?: number | null
+  bindingSignature?: string | null
+  voteKind?: string | null
+  pollId?: string | null
   userFeeIncrease?: number | null
   signature?: string | null
   data?: unknown

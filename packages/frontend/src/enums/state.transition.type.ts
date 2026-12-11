@@ -45,7 +45,7 @@ export const TransactionTypesInfo = {
   },
   MASTERNODE_VOTE: {
     title: 'Masternode Vote',
-    description: 'Vote for a contested resource on the Dash Platform',
+    description: 'Votes on a contested resource or a decision proposal.',
     colorScheme: 'orange'
   },
   IDENTITY_CREDIT_TRANSFER_TO_ADDRESS: {
@@ -142,6 +142,11 @@ export const TransactionTypesInfo = {
   TOKEN_UNSHIELD_WITH_SHIELDED_FEE: {
     title: 'Token Unshield With Shielded Fee',
     description: 'Unshields tokens to an identity and pays the fee from shielded credits.',
+    colorScheme: 'green'
+  },
+  PRIVATE_DOCUMENT_CREATE_FROM_SHIELDED_POOL: {
+    title: 'Private Document Create',
+    description: 'Creates private document entries using shielded credits.',
     colorScheme: 'green'
   },
   TOKEN_PURCHASE_FROM_SHIELDED_POOL: {

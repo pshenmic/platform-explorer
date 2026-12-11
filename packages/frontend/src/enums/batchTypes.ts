@@ -12,6 +12,11 @@ export const BatchActions = {
       'Replaces an existing document with a new version. The document is overwritten while maintaining its unique identifier.',
     colorScheme: 'orange'
   },
+  DOCUMENT_ERASE: {
+    title: 'Document Erase',
+    description: 'Erases a document and its retained history.',
+    colorScheme: 'red'
+  },
   DOCUMENT_DELETE: {
     title: 'Document Delete',
     description:

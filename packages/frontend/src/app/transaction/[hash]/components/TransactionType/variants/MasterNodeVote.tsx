@@ -1,4 +1,5 @@
 import { ValueCard } from '@components/cards'
+import { EntityLine } from '@components/transactions/TransactionDetails'
 import { InfoLine, Identifier, VoteChoice } from '@components/data'
 import { VoteIndexValues } from '@components/transactions'
 import type { WithLoading } from '../../types'
@@ -6,6 +7,8 @@ import type { WithLoading } from '../../types'
 interface MasterNodeVoteProps extends WithLoading {
   proTxHash?: string | null
   contractId?: string | null
+  voteKind?: string | null
+  pollId?: string | null
   ownerId?: string | null
   identityNonce?: number | string | null
   choice?: string | null
@@ -17,6 +20,8 @@ interface MasterNodeVoteProps extends WithLoading {
 export const MasterNodeVote = ({
   proTxHash,
   contractId,
+  voteKind,
+  pollId,
   ownerId,
   identityNonce,
   choice,
@@ -40,19 +45,23 @@ export const MasterNodeVote = ({
       error={!proTxHash}
     />
 
-    <InfoLine
-      className={'TransactionPage__InfoLine'}
-      title={'Data Contract'}
-      value={
-        <ValueCard link={`/dataContract/${contractId}`}>
-          <Identifier avatar={true} copyButton={true} ellipsis={true} styles={['highlight-both']}>
-            {contractId}
-          </Identifier>
-        </ValueCard>
-      }
-      loading={loading}
-      error={!contractId}
-    />
+    {voteKind === 'yesNo' ? (
+      <EntityLine title="Poll ID" identifier={pollId} />
+    ) : (
+      <InfoLine
+        className={'TransactionPage__InfoLine'}
+        title={'Data Contract'}
+        value={
+          <ValueCard link={`/dataContract/${contractId}`}>
+            <Identifier avatar={true} copyButton={true} ellipsis={true} styles={['highlight-both']}>
+              {contractId}
+            </Identifier>
+          </ValueCard>
+        }
+        loading={loading}
+        error={!contractId}
+      />
+    )}
 
     <InfoLine
       className={'TransactionPage__InfoLine'}
@@ -84,36 +93,42 @@ export const MasterNodeVote = ({
       error={!choice}
     />
 
-    <InfoLine
-      className={'TransactionPage__InfoLine'}
-      title={'Document Type'}
-      value={<ValueCard className={'TransactionPage__DocumentType'}>{documentTypeName}</ValueCard>}
-      loading={loading}
-      error={!documentTypeName}
-    />
+    {voteKind !== 'yesNo' && (
+      <>
+        <InfoLine
+          className={'TransactionPage__InfoLine'}
+          title={'Document Type'}
+          value={
+            <ValueCard className={'TransactionPage__DocumentType'}>{documentTypeName}</ValueCard>
+          }
+          loading={loading}
+          error={!documentTypeName}
+        />
 
-    <InfoLine
-      className={'TransactionPage__InfoLine'}
-      title={'Index Name'}
-      value={<ValueCard className={'TransactionPage__IndexName'}>{indexName}</ValueCard>}
-      loading={loading}
-      error={!indexName}
-    />
+        <InfoLine
+          className={'TransactionPage__InfoLine'}
+          title={'Index Name'}
+          value={<ValueCard className={'TransactionPage__IndexName'}>{indexName}</ValueCard>}
+          loading={loading}
+          error={!indexName}
+        />
 
-    {indexValues && (
-      <InfoLine
-        className={
-          'TransactionPage__InfoLine TransactionPage__InfoLine--VoteIndexValues TransactionPage__InfoLine--Baseline'
-        }
-        title={'Index Values'}
-        value={
-          <div className={'TransactionPage__VoteIndexValuesContainer'}>
-            <VoteIndexValues indexValues={indexValues} />
-          </div>
-        }
-        loading={loading}
-        error={!indexValues}
-      />
+        {indexValues && (
+          <InfoLine
+            className={
+              'TransactionPage__InfoLine TransactionPage__InfoLine--VoteIndexValues TransactionPage__InfoLine--Baseline'
+            }
+            title={'Index Values'}
+            value={
+              <div className={'TransactionPage__VoteIndexValuesContainer'}>
+                <VoteIndexValues indexValues={indexValues} />
+              </div>
+            }
+            loading={loading}
+            error={!indexValues}
+          />
+        )}
+      </>
     )}
   </>
 )
