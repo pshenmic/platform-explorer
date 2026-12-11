@@ -9,6 +9,8 @@ const { getKnex } = require('../../src/utils')
 const tenderdashRpc = require('../../src/tenderdashRpc')
 const { IdentifierWASM } = require('pshenmic-dpp')
 const BatchEnum = require('../../src/enums/BatchEnum')
+const DocumentActionEnum = require('../../src/enums/DocumentActionEnum')
+const { DPNS_CONTRACT } = require('../../src/constants')
 const { DocumentsController } = require('dash-platform-sdk/src/documents')
 
 describe('Documents routes', () => {
@@ -184,6 +186,8 @@ describe('Documents routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -193,6 +197,7 @@ describe('Documents routes', () => {
         identityContractNonce: null,
         gasUsed: null,
         totalGasUsed: 0,
+        price: null,
         transitionType: BatchEnum[0]
       }
 
@@ -224,6 +229,8 @@ describe('Documents routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -233,6 +240,7 @@ describe('Documents routes', () => {
         identityContractNonce: null,
         gasUsed: null,
         totalGasUsed: 0,
+        price: null,
         transitionType: BatchEnum[0]
       }
 
@@ -264,6 +272,8 @@ describe('Documents routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -282,6 +292,7 @@ describe('Documents routes', () => {
         prefundedVotingBalance: null,
         gasUsed: 0,
         totalGasUsed: null,
+        price: null,
         system: null
       }
 
@@ -317,6 +328,8 @@ describe('Documents routes', () => {
                 alias: 'alias.dash',
                 contested: true,
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString()
               }
@@ -329,6 +342,7 @@ describe('Documents routes', () => {
           prefundedVotingBalance: null,
           gasUsed: null,
           totalGasUsed: null,
+          price: null,
           identityContractNonce: null
         }))
 
@@ -379,6 +393,8 @@ describe('Documents routes', () => {
                 alias: 'alias.dash',
                 contested: true,
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString()
               }
@@ -387,6 +403,7 @@ describe('Documents routes', () => {
           system: document.is_system,
           gasUsed: null,
           totalGasUsed: null,
+          price: null,
           identityContractNonce: null
         }))
 
@@ -422,6 +439,8 @@ describe('Documents routes', () => {
                 alias: 'alias.dash',
                 contested: true,
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString()
               }
@@ -432,6 +451,7 @@ describe('Documents routes', () => {
           prefundedVotingBalance: null,
           gasUsed: null,
           totalGasUsed: null,
+          price: null,
           identityContractNonce: null
         }))
 
@@ -480,6 +500,8 @@ describe('Documents routes', () => {
                 alias: 'alias.dash',
                 contested: true,
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString()
               }
@@ -489,6 +511,7 @@ describe('Documents routes', () => {
           entropy: null,
           prefundedVotingBalance: null,
           totalGasUsed: null,
+          price: null,
           gasUsed: null,
           identityContractNonce: null
         }))
@@ -533,6 +556,8 @@ describe('Documents routes', () => {
                 alias: 'alias.dash',
                 contested: true,
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString()
               }
@@ -542,6 +567,7 @@ describe('Documents routes', () => {
           entropy: null,
           prefundedVotingBalance: null,
           totalGasUsed: null,
+          price: null,
           gasUsed: null,
           identityContractNonce: null
         }))
@@ -586,6 +612,8 @@ describe('Documents routes', () => {
                 alias: 'alias.dash',
                 contested: true,
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString()
               }
@@ -595,6 +623,7 @@ describe('Documents routes', () => {
           entropy: null,
           prefundedVotingBalance: null,
           totalGasUsed: null,
+          price: null,
           gasUsed: null,
           identityContractNonce: null
         }))
@@ -687,6 +716,104 @@ describe('Documents routes', () => {
     it('should reject inverted timestamp range', async () => {
       await client.get(`/dataContract/${dataContract.identifier}/documents?timestamp_start=2999-01-01T00:00:00.000Z&timestamp_end=1970-01-01T00:00:00.000Z`)
         .expect(400)
+    })
+  })
+
+  describe('getMarketplaceNames()', async () => {
+    it('should list DPNS names currently for sale sorted by price', async () => {
+      const tx = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        type: StateTransitionEnum.BATCH,
+        owner: identity.identifier
+      })
+      const dpnsContract = await fixtures.dataContract(knex, {
+        identifier: DPNS_CONTRACT,
+        state_transition_hash: tx.hash,
+        owner: identity.identifier,
+        name: 'DPNS'
+      })
+
+      const createName = async (label, normalizedLabel) => fixtures.document(knex, {
+        data_contract_id: dpnsContract.id,
+        owner: identity.identifier,
+        state_transition_hash: tx.hash,
+        document_type_name: 'domain',
+        data: {
+          label,
+          normalizedLabel,
+          parentDomainName: 'dash',
+          normalizedParentDomainName: 'dash',
+          records: { identity: identity.identifier },
+          subdomainRules: { allowSubdomains: false }
+        }
+      })
+
+      const listName = async (identifier, price) => fixtures.document(knex, {
+        data_contract_id: dpnsContract.id,
+        identifier,
+        owner: identity.identifier,
+        state_transition_hash: tx.hash,
+        document_type_name: 'domain',
+        transition_type: DocumentActionEnum.UpdatePrice,
+        revision: 2,
+        data: null,
+        price
+      })
+
+      const expensive = await createName('expensive', 'expens1ve')
+      await listName(expensive.identifier, 50000000000000)
+
+      const cheap = await createName('cheap', 'cheap')
+      await listName(cheap.identifier, 100)
+
+      const sold = await createName('sold', 's01d')
+      await fixtures.document(knex, {
+        data_contract_id: dpnsContract.id,
+        identifier: sold.identifier,
+        owner: identity.identifier,
+        state_transition_hash: tx.hash,
+        document_type_name: 'domain',
+        transition_type: DocumentActionEnum.Purchase,
+        revision: 2,
+        data: null,
+        price: 200
+      })
+
+      await createName('not-listed', 'n0t-11sted')
+
+      const { body } = await client.get('/dpns/marketplace?order=asc&limit=10')
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+
+      assert.equal(body.pagination.total, 2)
+      assert.deepEqual(body.resultSet.map(name => name.price), ['100', '50000000000000'])
+      assert.deepEqual(body.resultSet[0], {
+        identifier: cheap.identifier,
+        dataContractIdentifier: DPNS_CONTRACT,
+        name: 'cheap.dash',
+        label: 'cheap',
+        normalizedLabel: 'cheap',
+        parentDomainName: 'dash',
+        normalizedParentDomainName: 'dash',
+        owner: {
+          identifier: identity.identifier.trim(),
+          aliases: [
+            {
+              alias: 'alias.dash',
+              contested: true,
+              documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
+              status: 'ok',
+              timestamp: aliasTimestamp.toISOString()
+            }
+          ]
+        },
+        price: '100',
+        txHash: tx.hash,
+        timestamp: '1970-01-01T00:00:00.000Z'
+      })
     })
   })
 })

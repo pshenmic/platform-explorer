@@ -41,6 +41,7 @@ impl PostgresDAO {
                 });
 
         let is_system = document.is_system;
+        let price = document.price.map(|price| price as i64);
 
         let owner: Identifier = match document.owner {
             None => {
@@ -75,7 +76,7 @@ impl PostgresDAO {
         let data_contract_id = data_contract.id.unwrap() as i32;
 
         let query = "INSERT INTO documents(identifier,document_type_name,transition_type,owner,revision,data,deleted,\
-        state_transition_hash,data_contract_id,is_system,prefunded_voting_balance) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);";
+        state_transition_hash,data_contract_id,is_system,prefunded_voting_balance,price) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);";
 
         let stmt = sql_transaction.prepare_cached(query).await.unwrap();
 
@@ -94,6 +95,7 @@ impl PostgresDAO {
                     &data_contract_id,
                     &is_system,
                     &prefunded_voting_balance,
+                    &price,
                 ],
             )
             .await
@@ -125,6 +127,46 @@ impl PostgresDAO {
 
         let rows: Vec<Row> = sql_transaction
             .query(&stmt, &[&identifier.to_string(Base58)])
+            .await
+            .unwrap();
+
+        let documents: Vec<Document> = rows
+            .into_iter()
+            .map(|row| row.into())
+            .collect::<Vec<Document>>();
+
+        Ok(documents.first().cloned())
+    }
+
+    pub async fn get_dpns_domain_by_normalized_name(
+        &self,
+        normalized_label: &str,
+        normalized_parent_domain_name: &str,
+        data_contract_identifier: Identifier,
+        sql_transaction: &Transaction<'_>,
+    ) -> Result<Option<Document>, PoolError> {
+        let stmt = sql_transaction.prepare_cached("SELECT documents.id, documents.identifier,\
+        documents.document_type_name,documents.transition_type,data_contracts.identifier,documents.owner,documents.price,\
+        documents.deleted,documents.revision,documents.is_system,documents.prefunded_voting_balance,documents.data \
+        FROM documents \
+        LEFT JOIN data_contracts ON data_contracts.id = documents.data_contract_id \
+        WHERE documents.document_type_name = 'domain' \
+        AND data_contracts.identifier = $3 \
+        AND documents.data->>'normalizedLabel' = $1 \
+        AND documents.data->>'normalizedParentDomainName' = $2 \
+        AND documents.deleted = false \
+        ORDER by documents.id DESC \
+        LIMIT 1;").await.unwrap();
+
+        let rows: Vec<Row> = sql_transaction
+            .query(
+                &stmt,
+                &[
+                    &normalized_label,
+                    &normalized_parent_domain_name,
+                    &data_contract_identifier.to_string(Base58),
+                ],
+            )
             .await
             .unwrap();
 

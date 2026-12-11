@@ -25,7 +25,7 @@ const shieldedWithdrawal = require('./mocks/shielded_withdrawal.json')
 const identityCreditTransferToAddress = require('./mocks/identity_credit_transfer_to_address.json')
 const Alias = require('../../src/models/Alias')
 const { buildIndexBuffer } = require('../../src/utils')
-const { IdentifierWASM } = require('pshenmic-dpp')
+const { IdentifierWASM, DocumentWASM, DocumentEraseTransitionWASM, BatchTransitionWASM, MasternodeVoteTransitionWASM, VoteWASM, PrivateDocumentCreateFromShieldedPoolTransitionWASM } = require('pshenmic-dpp')
 const Localization = require('../../src/models/Localization')
 const PerpetualDistribution = require('../../src/models/PerpetualDistribution')
 const DistributionFunction = require('../../src/models/DistributionFunction')
@@ -46,7 +46,8 @@ describe('Utils', () => {
           documentsMutableContractDefault: true,
           documentsCanBeDeletedContractDefault: true,
           requiresIdentityDecryptionBoundedKey: null,
-          requiresIdentityEncryptionBoundedKey: null
+          requiresIdentityEncryptionBoundedKey: null,
+          sizedIntegerTypes: null
         },
         userFeeIncrease: 0,
         version: 1,
@@ -99,7 +100,8 @@ describe('Utils', () => {
           documentsMutableContractDefault: true,
           documentsCanBeDeletedContractDefault: true,
           requiresIdentityDecryptionBoundedKey: null,
-          requiresIdentityEncryptionBoundedKey: null
+          requiresIdentityEncryptionBoundedKey: null,
+          sizedIntegerTypes: true
         },
         userFeeIncrease: 0,
         version: 1,
@@ -293,7 +295,11 @@ describe('Utils', () => {
               takerType: 'ContractOwner',
               taker: null
             },
-            mainControlGroup: null
+            mainControlGroup: null,
+            hasShieldedPool: false,
+            isTransferable: true,
+            minimumPoolNotesForOutgoing: '0',
+            minimumPoolNotesForOutgoingChangeRules: null
           }
         ],
         groups: [],
@@ -328,8 +334,10 @@ describe('Utils', () => {
               tokenContractPosition: 0,
               minimumTokenCost: null,
               maximumTokenCost: '15',
-              gasFeesPaidBy: 'DocumentOwner'
-            }
+              gasFeesPaidBy: 'DocumentOwner',
+              shieldedPayment: null
+            },
+            actionFeeAgreement: null
           }
         ],
         userFeeIncrease: 1,
@@ -521,7 +529,8 @@ describe('Utils', () => {
           documentsMutableContractDefault: true,
           documentsCanBeDeletedContractDefault: true,
           requiresIdentityDecryptionBoundedKey: null,
-          requiresIdentityEncryptionBoundedKey: null
+          requiresIdentityEncryptionBoundedKey: null,
+          sizedIntegerTypes: null
         },
         identityContractNonce: '4',
         signaturePublicKeyId: 2,
@@ -530,7 +539,7 @@ describe('Utils', () => {
         ownerId: '7dwjL5frrkM69pv3BsKSQb4ELrMYmDeE11KNoDSefG6c',
         dataContractId: '8BzeH7dmyLHNzcCtG6DGowAkWyRgWEq15y88Zz2zBxVg',
         tokens: [],
-        groups: {},
+        groups: [],
         schema: {
           labler: {
             type: 'object',
@@ -1686,6 +1695,55 @@ describe('Utils', () => {
     })
   })
 
+  describe('protocol version 15 transitions', () => {
+    const identifier = (byte) => IdentifierWASM.fromBytes(new Uint8Array(32).fill(byte))
+
+    it('should decode DocumentEraseTransition', async () => {
+      const document = new DocumentWASM({ message: 'hello' }, 'note', 1n, identifier(2), identifier(1))
+      const erase = new DocumentEraseTransitionWASM(document, 3n)
+      const batch = new BatchTransitionWASM([erase.toDocumentTransition()], identifier(1))
+
+      const decoded = await utils.decodeStateTransition(batch.toStateTransition().base64())
+
+      assert.equal(decoded.typeString, 'BATCH')
+      assert.equal(decoded.transitions[0].action, 'DOCUMENT_ERASE')
+      assert.equal(decoded.transitions[0].type, 'note')
+      assert.equal(decoded.transitions[0].identityContractNonce, '3')
+    })
+
+    it('should decode a yes/no masternode vote', async () => {
+      const vote = VoteWASM.fromYesNo(identifier(9), 'yes')
+      const transition = new MasternodeVoteTransitionWASM(identifier(4), identifier(5), vote, 7n)
+
+      const decoded = await utils.decodeStateTransition(transition.toStateTransition().base64())
+
+      assert.equal(decoded.typeString, 'MASTERNODE_VOTE')
+      assert.equal(decoded.voteKind, 'yesNo')
+      assert.equal(decoded.pollId, identifier(9).base58())
+      assert.equal(decoded.choice, 'yes')
+    })
+
+    it('should decode PrivateDocumentCreateFromShieldedPool', async () => {
+      const transition = new PrivateDocumentCreateFromShieldedPoolTransitionWASM(
+        identifier(2),
+        'note',
+        [new Uint8Array([1, 2, 3])],
+        [],
+        0n,
+        new Uint8Array(32).fill(7),
+        new Uint8Array([9, 9]),
+        new Uint8Array(64).fill(3)
+      )
+
+      const decoded = await utils.decodeStateTransition(transition.toStateTransition().base64())
+
+      assert.equal(decoded.typeString, 'PRIVATE_DOCUMENT_CREATE_FROM_SHIELDED_POOL')
+      assert.equal(decoded.dataContractId, identifier(2).base58())
+      assert.equal(decoded.documentTypeName, 'note')
+      assert.equal(decoded.entryCount, 1)
+    })
+  })
+
   describe('buildIndexBuffer()', () => {
     it('should build buffer for short value', async () => {
       const value = 'dash'
@@ -1857,6 +1915,42 @@ describe('Utils', () => {
         status: 'locked',
         contested: true,
         timestamp: null
+      }))
+    })
+
+    it('should return deleted for a deleted alias without reading vote state', () => {
+      const info = utils.getAliasStateByVote({}, {
+        alias: 'deleted.dash',
+        timestamp: null,
+        deleted: true,
+        tombstoned: false
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: 'deleted.dash',
+        status: 'deleted',
+        contested: false,
+        timestamp: null,
+        deleted: true,
+        tombstoned: false
+      }))
+    })
+
+    it('should return tombstoned for a tombstoned alias without reading vote state', () => {
+      const info = utils.getAliasStateByVote({}, {
+        alias: 'tombstoned.dash',
+        timestamp: null,
+        deleted: false,
+        tombstoned: true
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: 'tombstoned.dash',
+        status: 'tombstoned',
+        contested: false,
+        timestamp: null,
+        deleted: false,
+        tombstoned: true
       }))
     })
   })

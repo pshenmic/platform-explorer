@@ -343,6 +343,14 @@ module.exports = ({
       }
     },
     {
+      path: '/dpns/marketplace',
+      method: 'GET',
+      handler: documentsController.getMarketplaceNames,
+      schema: {
+        querystring: { $ref: 'paginationOptions#' }
+      }
+    },
+    {
       path: '/identity/:identifier/transactions',
       method: 'GET',
       handler: identitiesController.getTransactionsByIdentity,
