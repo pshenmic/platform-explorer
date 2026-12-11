@@ -75,6 +75,7 @@ Reference:
 * [Documents by Data Contract](#documents-by-data-contract)
 * [Identity by Identifier](#identity-by-identifier)
 * [Identity by DPNS](#identity-by-dpns)
+* [DPNS Marketplace](#dpns-marketplace)
 * [Identity Withdrawals](#identity-withdrawals)
 * [Identities](#identities)
 * [Active Identities](#active-identities)
@@ -1576,6 +1577,8 @@ Allows to get withdrawals documents by contract id and document type
 
 When the document is not indexed, `contract_id` and `document_type_name` are required for a DAPI lookup. Indexed documents can be loaded by identifier alone.
 
+* `price` — price of the latest document transition in credits as a string: the listing price after an update-price, the paid price after a purchase, `null` when the transition carries no price.
+
 * Returns `400 Bad Request` for: Document is not indexed and its contract ID or type is missing, or the contract is not found.
 
 ```
@@ -1599,6 +1602,7 @@ GET /document/FUJsiMpQZWGfdrWPEUhBRExMAQB9q6MNfFgRqCdz42UJ?document_type_name=pr
   "totalGasUsed": 15999780,
   "identityContractNonce": null,
   "groups": null,
+  "price": null,
   "owner": {
     "identifier": "BHAuKDRVPHkJd99pLoQh8dfjUFobwk5bq6enubEBKpsv",
     "aliases": [
@@ -1670,6 +1674,7 @@ GET /document/5Quf1y4GrqygGLLUwNHntxHBCguvUiVaMv2kWh7HNFAd/revisions
       "identityContractNonce": "2",
       "gasUsed": 15048420,
       "totalGasUsed": null,
+      "price": null,
       "owner": {
         "identifier": "HTfJKDuW8omFfFrSQuNTkgW39WpncdwFUrL91VJyJXUS",
         "aliases": []
@@ -1722,6 +1727,7 @@ GET /dataContract/GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec/documents?documen
       "typeName": "domain",
       "gasUsed": null,
       "totalGasUsed": null,
+      "price": null,
       "owner": {
         "identifier": "BHAuKDRVPHkJd99pLoQh8dfjUFobwk5bq6enubEBKpsv",
         "aliases": [
@@ -1774,6 +1780,10 @@ Every endpoint that returns aliases uses the same alias entry shape:
   * `pending` - the masternode vote for the contested name is still in progress
   * `locked` - the contested name was locked or won by another identity
   * `unknown` - the name was contested, but dapi doesn't provide contested vote state
+  * `deleted` - the name was released by a DPNS delete
+  * `tombstoned` - the name was permanently given up by a DPNS tombstone
+* deleted - present on identity and DPNS lookups, true when the name was released by a DPNS delete
+* tombstoned - present on identity and DPNS lookups, true when the name was permanently given up by a DPNS tombstone
 ```
 GET /identity/EP1g5AGP8QGYMXXUYdmSvhbVxggNURDbvpckF39mTxs3
 
@@ -1794,14 +1804,18 @@ GET /identity/EP1g5AGP8QGYMXXUYdmSvhbVxggNURDbvpckF39mTxs3
             "status": "ok",
             "contested": false,
             "timestamp": "2024-08-26T13:35:15.550Z",
-            "txHash": "42A0CD5C78644D1A942848F878F4B3E9A7FF2D9CE181EF3C35E1FA2BA1E6F8E4"
+            "txHash": "42A0CD5C78644D1A942848F878F4B3E9A7FF2D9CE181EF3C35E1FA2BA1E6F8E4",
+            "deleted": false,
+            "tombstoned": false
         },
         {
             "alias": "Tutorial-Test-Darrion-73094-backup.dash",
             "status": "ok",
             "contested": false,
             "timestamp": "2024-08-26T13:35:50.741Z",
-            "txHash": "F568E27D5BF076823B6AC0168E4FF2E99B060583CB2C2107E1794F984CA40BEA"
+            "txHash": "F568E27D5BF076823B6AC0168E4FF2E99B060583CB2C2107E1794F984CA40BEA",
+            "deleted": false,
+            "tombstoned": false
         }
     ],
     "totalGasSpent": 496071380,
@@ -1888,7 +1902,7 @@ Response codes:
 ```
 ---
 ### Identity by DPNS
-Return identity by given DPNS/alias
+Return identity by given DPNS/alias. Deleted and tombstoned names are not returned.
 ```
 GET /dpns/identity?dpns=canuseethat2.dash
 
@@ -1900,7 +1914,9 @@ GET /dpns/identity?dpns=canuseethat2.dash
       "alias": "canuseethat2.dash",
       "contested": false,
       "status": "ok",
-      "txHash": "2508B35FDDB3E2E797D4F2CB9C1FAEE71D4DC43B91CE2043BEC8CE2B4A442DD7"
+      "txHash": "2508B35FDDB3E2E797D4F2CB9C1FAEE71D4DC43B91CE2043BEC8CE2B4A442DD7",
+      "deleted": false,
+      "tombstoned": false
     }
   }
 ]
@@ -1909,6 +1925,48 @@ Response codes:
 ```
 200: OK
 404: Not found
+500: Internal Server Error
+```
+---
+### DPNS Marketplace
+Return DPNS names currently listed for sale, cheapest first.
+
+* Only names whose latest document transition is an update-price are returned.
+* Purchased, transferred, deleted and tombstoned names are excluded.
+* `price` is reported in credits as a string.
+* `limit` cannot be more than 100
+* `page` cannot be less than 1
+* `order` can be `asc` or `desc`; it orders by price.
+
+```
+GET /dpns/marketplace?page=1&limit=10&order=asc
+
+{
+  "resultSet": [
+    {
+      "identifier": "47JuExXJrZaG3dLfrL2gnAH8zhYh6z9VutF8NvgRQbQJ",
+      "dataContractIdentifier": "GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec",
+      "name": "web.dash",
+      "label": "web",
+      "normalizedLabel": "web",
+      "parentDomainName": "dash",
+      "normalizedParentDomainName": "dash",
+      "owner": "BHAuKDRVPHkJd99pLoQh8dfjUFobwk5bq6enubEBKpsv",
+      "price": "50000000000000",
+      "txHash": "5CA1D01931D7C236194D3364D410946FAF6C12FDC0FB56DB3B05ADB881B43B1A",
+      "timestamp": "2024-12-27T14:31:00.798Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 1
+  }
+}
+```
+Response codes:
+```
+200: OK
 500: Internal Server Error
 ```
 ---
@@ -2176,6 +2234,7 @@ GET /identities/GWRSAVFMjXx8HpQFaNJMqBV7MBgMK4br5UESsB4S31Ec/documents?page=1&li
       "entropy": null,
       "prefundedVotingBalance": null,
       "typeName": "domain",
+      "price": null,
       "owner": {
         "identifier": "8J8k9aQ5Hotx8oLdnYAhYpyBJJGg4wZALptKLuDE9Df6",
         "aliases": []
