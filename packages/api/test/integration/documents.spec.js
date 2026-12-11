@@ -195,6 +195,7 @@ describe('Documents routes', () => {
         identityContractNonce: null,
         gasUsed: null,
         totalGasUsed: 0,
+        price: null,
         transitionType: BatchEnum[0]
       }
 
@@ -235,6 +236,7 @@ describe('Documents routes', () => {
         identityContractNonce: null,
         gasUsed: null,
         totalGasUsed: 0,
+        price: null,
         transitionType: BatchEnum[0]
       }
 
@@ -284,6 +286,7 @@ describe('Documents routes', () => {
         prefundedVotingBalance: null,
         gasUsed: 0,
         totalGasUsed: null,
+        price: null,
         system: null
       }
 
@@ -331,6 +334,7 @@ describe('Documents routes', () => {
           prefundedVotingBalance: null,
           gasUsed: null,
           totalGasUsed: null,
+          price: null,
           identityContractNonce: null
         }))
 
@@ -389,6 +393,7 @@ describe('Documents routes', () => {
           system: document.is_system,
           gasUsed: null,
           totalGasUsed: null,
+          price: null,
           identityContractNonce: null
         }))
 
@@ -434,6 +439,7 @@ describe('Documents routes', () => {
           prefundedVotingBalance: null,
           gasUsed: null,
           totalGasUsed: null,
+          price: null,
           identityContractNonce: null
         }))
 
@@ -491,6 +497,7 @@ describe('Documents routes', () => {
           entropy: null,
           prefundedVotingBalance: null,
           totalGasUsed: null,
+          price: null,
           gasUsed: null,
           identityContractNonce: null
         }))
@@ -544,6 +551,7 @@ describe('Documents routes', () => {
           entropy: null,
           prefundedVotingBalance: null,
           totalGasUsed: null,
+          price: null,
           gasUsed: null,
           identityContractNonce: null
         }))
@@ -597,6 +605,7 @@ describe('Documents routes', () => {
           entropy: null,
           prefundedVotingBalance: null,
           totalGasUsed: null,
+          price: null,
           gasUsed: null,
           identityContractNonce: null
         }))

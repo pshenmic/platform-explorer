@@ -23,7 +23,7 @@ module.exports = class DocumentsDAO {
       .select('documents.id as id', 'documents.identifier as identifier', 'documents.owner as document_owner',
         'data_contracts.identifier as data_contract_identifier', 'documents.data as data', 'document_type_name',
         'documents.revision as revision', 'documents.state_transition_hash as tx_hash', 'state_transitions.data as tx_data',
-        'documents.deleted as deleted', 'documents.is_system as is_system', 'documents.transition_type as transition_type')
+        'documents.deleted as deleted', 'documents.is_system as is_system', 'documents.transition_type as transition_type', 'price')
       .leftJoin('data_contracts', 'data_contracts.id', 'documents.data_contract_id')
       .leftJoin('state_transitions', 'hash', 'documents.state_transition_hash')
       .where('documents.identifier', '=', identifier)
@@ -31,7 +31,7 @@ module.exports = class DocumentsDAO {
     const rows = await this.knex
       .with('subquery', subquery)
       .select('identifier', 'document_owner', 'data_contract_identifier', 'transition_type',
-        'deleted', 'tx_hash', 'is_system', 'blocks.timestamp as timestamp', 'document_type_name', 'revision')
+        'deleted', 'tx_hash', 'is_system', 'blocks.timestamp as timestamp', 'document_type_name', 'revision', 'price')
       .select(
         this.knex('subquery')
           .select('data')
@@ -129,7 +129,7 @@ module.exports = class DocumentsDAO {
       .select('documents.id as id', 'documents.identifier as identifier', 'documents.owner as document_owner',
         'data_contracts.identifier as data_contract_identifier', 'document_type_name', 'documents.data as document_data',
         'documents.revision as revision', 'documents.state_transition_hash as tx_hash',
-        'documents.deleted as deleted', 'documents.is_system as is_system', 'transition_type', 'prefunded_voting_balance')
+        'documents.deleted as deleted', 'documents.is_system as is_system', 'transition_type', 'prefunded_voting_balance', 'price')
       .select(this.knex.raw('rank() over (partition by documents.identifier order by documents.id desc) rank'))
       .leftJoin('data_contracts', 'data_contracts.id', 'documents.data_contract_id')
       .whereRaw(typeQuery, queryBindings)
@@ -137,7 +137,7 @@ module.exports = class DocumentsDAO {
     const rankOneFiltered = this.knex.with('with_alias', subquery)
       .select('with_alias.id as id', 'with_alias.identifier as identifier', 'document_owner', 'revision', 'data_contract_identifier',
         'tx_hash', 'deleted', 'is_system', 'document_data', 'document_type_name', 'transition_type', 'prefunded_voting_balance',
-        'blocks.timestamp as block_timestamp')
+        'blocks.timestamp as block_timestamp', 'price')
       .from('with_alias')
       .where('rank', '1')
       .leftJoin('state_transitions', 'state_transitions.hash', 'with_alias.tx_hash')
@@ -153,7 +153,7 @@ module.exports = class DocumentsDAO {
     const filteredDocuments = this.knex(rankOneFiltered)
       .select('id', 'identifier', 'document_owner', 'revision', 'data_contract_identifier',
         'tx_hash', 'deleted', 'is_system', 'document_data', 'document_type_name', 'transition_type',
-        'prefunded_voting_balance', 'block_timestamp')
+        'prefunded_voting_balance', 'block_timestamp', 'price')
       .select(this.knex.raw('count(*) over () as total_count'))
       .select(this.knex.raw(`rank() over (order by id ${order}) row_number`))
       .as('documents')
@@ -161,7 +161,7 @@ module.exports = class DocumentsDAO {
     const rows = await this.knex(filteredDocuments)
       .select('documents.id as id', 'documents.identifier as identifier', 'document_owner', 'row_number', 'revision', 'data_contract_identifier',
         'tx_hash', 'deleted', 'document_data', 'total_count', 'is_system', 'block_timestamp as timestamp', 'prefunded_voting_balance',
-        'document_type_name', 'transition_type')
+        'document_type_name', 'transition_type', 'price')
       .whereBetween('row_number', [fromRank, toRank])
       .leftJoin(filterDataSubquery, 'documents.identifier', '=', 'documents_data.identifier')
       .orderBy('id', order)

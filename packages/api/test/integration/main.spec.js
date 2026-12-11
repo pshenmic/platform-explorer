@@ -681,6 +681,7 @@ describe('Other routes', () => {
         },
         gasUsed: null,
         totalGasUsed: 0,
+        price: null,
         identityContractNonce: null
       }
 
@@ -700,8 +701,10 @@ describe('Other routes', () => {
         status: {
           alias: identityAlias.alias,
           contested: false,
+          deleted: false,
           status: 'ok',
           timestamp: block.timestamp.toISOString(),
+          tombstoned: false,
           txHash: identityTransaction.hash
         }
       }]
@@ -738,8 +741,10 @@ describe('Other routes', () => {
         aliases: [{
           alias: 'dpns.dash',
           contested: false,
+          deleted: false,
           status: 'ok',
           timestamp: '1970-01-01T00:00:00.000Z',
+          tombstoned: false,
           txHash: identityTransaction.hash
         }],
         totalGasSpent: 480000,

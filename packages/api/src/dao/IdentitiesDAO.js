@@ -502,14 +502,14 @@ module.exports = class IdentitiesDAO {
 
     const subquery = this.knex('documents')
       .select('documents.id', 'documents.identifier as identifier', 'documents.owner as document_owner', 'documents.data_contract_id as data_contract_id',
-        'documents.revision as revision', 'documents.state_transition_hash as tx_hash',
+        'documents.revision as revision', 'documents.state_transition_hash as tx_hash', 'price',
         'documents.deleted as deleted', 'documents.is_system as document_is_system', 'document_type_name', 'transition_type')
       .select(this.knex.raw('rank() over (partition by documents.identifier order by documents.id desc) rank'))
       .whereRaw(typeQuery, typeQueryBindings)
 
     const lastRevisionSubquery = this.knex.with('with_alias', subquery)
       .select('with_alias.id as document_id', 'identifier', 'document_owner', 'revision', 'data_contract_id',
-        'deleted', 'tx_hash', 'document_is_system', 'rank', 'document_type_name', 'transition_type')
+        'deleted', 'tx_hash', 'document_is_system', 'rank', 'document_type_name', 'transition_type', 'price')
       .select(this.knex('with_alias as wa')
         .select('tx_hash')
         .whereRaw('wa.identifier=with_alias.identifier')
@@ -524,7 +524,7 @@ module.exports = class IdentitiesDAO {
     const filteredSubquery = this.knex(lastRevisionSubquery)
       .select('document_id', 'documents.identifier as identifier', 'document_owner', 'data_contracts.identifier as data_contract_identifier',
         'revision', 'deleted', 'initial_tx_hash as tx_hash', 'document_type_name',
-        'data_contract_id', 'blocks.timestamp as timestamp', 'document_is_system')
+        'data_contract_id', 'blocks.timestamp as timestamp', 'document_is_system', 'price')
       .select(this.knex.raw(`rank() over (order by document_id ${order}) row_number`))
       .whereRaw(filtersQuery, filtersBindings)
       .leftJoin('state_transitions', 'state_transitions.hash', 'initial_tx_hash')
@@ -535,7 +535,7 @@ module.exports = class IdentitiesDAO {
       .with('filtered_subquery', filteredSubquery)
       .select('document_id', 'identifier', 'document_owner', 'data_contract_identifier',
         'revision', 'deleted', 'tx_hash', 'row_number', 'document_type_name',
-        'data_contract_id', 'timestamp', 'document_is_system')
+        'data_contract_id', 'timestamp', 'document_is_system', 'price')
       .select(this.knex('filtered_subquery').count('*').as('total_count'))
       .whereBetween('row_number', [fromRank, toRank])
       .orderBy('document_id ', order)

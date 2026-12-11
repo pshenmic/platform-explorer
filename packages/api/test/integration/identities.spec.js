@@ -1779,7 +1779,8 @@ describe('Identities routes', () => {
         transitionType: null,
         identityContractNonce: null,
         gasUsed: null,
-        totalGasUsed: null
+        totalGasUsed: null,
+        price: null
       }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -1856,7 +1857,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -1935,7 +1937,8 @@ describe('Identities routes', () => {
           entropy: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -2012,7 +2015,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -2089,7 +2093,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -2165,7 +2170,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.equal(body.resultSet.length, expectedDocuments.length)
@@ -2249,10 +2255,65 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
+    })
+
+    it('should return the price of the latest document revision', async () => {
+      block = await fixtures.block(knex, { height: 1 })
+      identity = await fixtures.identity(knex, { block_hash: block.hash, block_height: block.height })
+
+      dataContractTransaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        owner: identity.identifier,
+        type: StateTransitionEnum.DATA_CONTRACT_CREATE
+      })
+      dataContract = await fixtures.dataContract(knex, {
+        state_transition_hash: dataContractTransaction.hash,
+        owner: identity.identifier
+      })
+      const createTransaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        owner: identity.identifier,
+        type: StateTransitionEnum.BATCH
+      })
+      const createDocument = await fixtures.document(knex, {
+        state_transition_hash: createTransaction.hash,
+        owner: identity.identifier,
+        data_contract_id: dataContract.id,
+        transition_type: DocumentActionEnum.Create
+      })
+      const priceTransaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        owner: identity.identifier,
+        type: StateTransitionEnum.BATCH
+      })
+      await fixtures.document(knex, {
+        identifier: createDocument.identifier,
+        state_transition_hash: priceTransaction.hash,
+        owner: identity.identifier,
+        data_contract_id: dataContract.id,
+        transition_type: DocumentActionEnum.UpdatePrice,
+        revision: 2,
+        data: null,
+        price: 123456789
+      })
+
+      const { body } = await client.get(`/identity/${identity.identifier}/documents`)
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+
+      assert.equal(body.pagination.total, 1)
+      assert.equal(body.resultSet.length, 1)
+      assert.equal(body.resultSet[0].identifier, createDocument.identifier)
+      assert.equal(body.resultSet[0].txHash, createTransaction.hash)
+      assert.equal(body.resultSet[0].price, '123456789')
     })
 
     it('should return error for inverted timestamp range', async () => {
