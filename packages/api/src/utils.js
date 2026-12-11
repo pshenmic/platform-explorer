@@ -25,7 +25,6 @@ const {
   IdentityCreditTransferWASM,
   IdentityCreditWithdrawalTransitionWASM,
   MasternodeVoteTransitionWASM,
-  PlatformVersionWASM,
   IdentityCreateFromAddressesTransitionWASM,
   IdentityTopUpFromAddressesTransitionWASM,
   AddressFundsTransferTransitionWASM,
@@ -56,6 +55,7 @@ const PerpetualDistribution = require('./models/PerpetualDistribution')
 const Localization = require('./models/Localization')
 const { Transaction } = require('dash-core-sdk/src/types/Transaction')
 const { Script } = require('dash-core-sdk/src/types/Script')
+const { LATEST_PLATFORM_VERSION } = require('dash-platform-sdk/src/constants')
 
 const getKnex = () => {
   return require('knex')({
@@ -440,7 +440,7 @@ const decodeStateTransition = async (base64) => {
     case StateTransitionEnum.DATA_CONTRACT_CREATE: {
       const dataContractCreateTransition = DataContractCreateTransitionWASM.fromStateTransition(stateTransition)
 
-      const dataContract = dataContractCreateTransition.getDataContract(PlatformVersionWASM.PLATFORM_V9)
+      const dataContract = dataContractCreateTransition.getDataContract(LATEST_PLATFORM_VERSION)
 
       const dataContractConfig = dataContract.getConfig()
 
