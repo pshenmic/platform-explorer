@@ -6,6 +6,7 @@ use crate::processor::psql::PSQLProcessor;
 use dashcore_rpc::dashcore::consensus::Decodable;
 use dashcore_rpc::RpcApi;
 use deadpool_postgres::Transaction;
+use dpp::balances::credits::CREDITS_PER_DUFF;
 use dpp::dashcore::transaction::special_transaction::asset_lock::AssetLockPayload;
 use dpp::identity::state_transition::AssetLockProved;
 use dpp::prelude::AssetLockProof;
@@ -331,14 +332,14 @@ impl PSQLProcessor {
                 );
             }
             StateTransition::AddressFundingFromAssetLock(st) => {
-                let asset_lock_amount =
-                    self.get_asset_lock_amount(AssetLockProved::asset_lock_proof(&st));
+                let asset_lock_credits =
+                    self.get_asset_lock_credits(AssetLockProved::asset_lock_proof(&st));
 
                 let address_transitions =
                     PlatformAddressTransition::from_address_funding_from_asset_lock(
                         st.clone(),
                         st_hash.clone(),
-                        asset_lock_amount,
+                        asset_lock_credits,
                     );
                 self.handle_platform_address_transitions(
                     address_transitions.clone(),
@@ -445,13 +446,13 @@ impl PSQLProcessor {
 
                 println!("Processed ShieldFromAssetLock at block hash {}", block_hash);
 
-                let asset_lock_amount =
-                    self.get_asset_lock_amount(AssetLockProved::asset_lock_proof(&st));
+                let asset_lock_credits =
+                    self.get_asset_lock_credits(AssetLockProved::asset_lock_proof(&st));
 
                 let address_transitions = PlatformAddressTransition::from_shield_from_asset_lock(
                     st.clone(),
                     st_hash.clone(),
-                    asset_lock_amount,
+                    asset_lock_credits,
                     gas_used,
                 );
                 self.handle_platform_address_transitions(
@@ -682,17 +683,23 @@ impl PSQLProcessor {
         }
     }
 
-    fn get_asset_lock_amount(&self, asset_lock_proof: &AssetLockProof) -> u64 {
-        match asset_lock_proof {
+    // Credits that an asset lock proof gives to the state transition carrying it
+    pub(super) fn get_asset_lock_credits(&self, asset_lock_proof: &AssetLockProof) -> u64 {
+        let duffs = match asset_lock_proof {
             AssetLockProof::Instant(i) => {
-                i.transaction
+                let asset_lock_payload = i
+                    .transaction
                     .special_transaction_payload
                     .clone()
                     .unwrap()
                     .to_asset_lock_payload()
-                    .expect("Cannot get asset lock payload for instant lock proof")
-                    .credit_outputs[i.output_index as usize]
-                    .value
+                    .expect("Cannot get asset lock payload for instant lock proof");
+
+                asset_lock_payload
+                        .credit_outputs
+                        .get(i.output_index as usize)
+                        .expect("Asset lock proof points at a credit output that does not exist")
+                        .value
             }
             AssetLockProof::Chain(c) => {
                 let tx = self
@@ -709,8 +716,14 @@ impl PSQLProcessor {
                     AssetLockPayload::consensus_decode(&mut payload.as_slice())
                         .expect("Cannot parse payload");
 
-                asset_lock_payload.credit_outputs[c.out_point.vout as usize].value
+                asset_lock_payload
+                        .credit_outputs
+                        .get(c.out_point.vout as usize)
+                        .expect("Asset lock proof points at a credit output that does not exist")
+                        .value
             }
-        }
+        };
+
+        duffs * CREDITS_PER_DUFF
     }
 }
