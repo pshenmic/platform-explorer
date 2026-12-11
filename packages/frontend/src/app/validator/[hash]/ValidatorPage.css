@@ -1091,11 +1091,6 @@
     width: 100%;
   }
 
-  .ValidatorPage__ProfileRows > .ValidatorPage__ServiceRow {
-    grid-column: 1 / -1;
-    padding-bottom: 0;
-  }
-
   .ValidatorPage .ValidatorPage__Ledger .InfoLine {
     align-items: stretch;
     gap: var(--pe-space-1_5);
