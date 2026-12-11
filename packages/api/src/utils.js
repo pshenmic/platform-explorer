@@ -2675,7 +2675,9 @@ const getAliasFromDocument = (aliasDocument) => {
     status: 'ok',
     timestamp,
     documentId: documentId.base58(),
-    contested: /^[a-zA-Z01-]{3,19}$/.test(normalizedLabel)
+    contested: /^[a-zA-Z01-]{3,19}$/.test(normalizedLabel),
+    deleted: false,
+    tombstoned: false
   }
 }
 

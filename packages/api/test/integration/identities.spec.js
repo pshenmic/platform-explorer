@@ -669,6 +669,8 @@ describe('Identities routes', () => {
             status: 'ok',
             contested: true,
             documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+            deleted: false,
+            tombstoned: false,
             timestamp: '1970-01-01T00:00:00.000Z'
           }
         ],
@@ -733,6 +735,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -798,6 +802,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -864,6 +870,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -947,6 +955,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1033,6 +1043,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1129,6 +1141,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1212,6 +1226,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1322,6 +1338,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1762,6 +1780,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ]
@@ -1840,6 +1860,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -1920,6 +1942,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -1998,6 +2022,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -2076,6 +2102,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -2153,6 +2181,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -2238,6 +2268,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
