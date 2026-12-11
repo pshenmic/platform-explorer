@@ -8,4 +8,7 @@ export interface Alias {
   // API enrichments — present on responses where alias references a document.
   documentId?: string
   txHash?: string
+  // DPNS alias lifecycle flags from the indexer.
+  deleted?: boolean | null
+  tombstoned?: boolean | null
 }

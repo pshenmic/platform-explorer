@@ -333,6 +333,8 @@ describe('Other routes', () => {
                   alias: 'alias.dash',
                   contested: true,
                   documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                  deleted: false,
+                  tombstoned: false,
                   status: 'ok',
                   timestamp: aliasTimestamp.toISOString()
                 }
@@ -362,6 +364,8 @@ describe('Other routes', () => {
                   alias: 'alias.dash',
                   contested: true,
                   documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                  deleted: false,
+                  tombstoned: false,
                   status: 'ok',
                   timestamp: aliasTimestamp.toISOString()
                 }
@@ -391,6 +395,8 @@ describe('Other routes', () => {
                   alias: 'alias.dash',
                   contested: true,
                   documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                  deleted: false,
+                  tombstoned: false,
                   status: 'ok',
                   timestamp: aliasTimestamp.toISOString()
                 }
@@ -431,6 +437,8 @@ describe('Other routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -481,6 +489,8 @@ describe('Other routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -505,6 +515,8 @@ describe('Other routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -534,6 +546,8 @@ describe('Other routes', () => {
                 status: 'ok',
                 timestamp: aliasTimestamp.toISOString(),
                 documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+                deleted: false,
+                tombstoned: false,
                 contested: true
               }
             ]
@@ -674,6 +688,8 @@ describe('Other routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -681,6 +697,7 @@ describe('Other routes', () => {
         },
         gasUsed: null,
         totalGasUsed: 0,
+        price: null,
         identityContractNonce: null
       }
 
@@ -700,8 +717,10 @@ describe('Other routes', () => {
         status: {
           alias: identityAlias.alias,
           contested: false,
+          deleted: false,
           status: 'ok',
           timestamp: block.timestamp.toISOString(),
+          tombstoned: false,
           txHash: identityTransaction.hash
         }
       }]
@@ -738,8 +757,10 @@ describe('Other routes', () => {
         aliases: [{
           alias: 'dpns.dash',
           contested: false,
+          deleted: false,
           status: 'ok',
           timestamp: '1970-01-01T00:00:00.000Z',
+          tombstoned: false,
           txHash: identityTransaction.hash
         }],
         totalGasSpent: 480000,
@@ -817,6 +838,8 @@ describe('Other routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }
@@ -881,6 +904,8 @@ describe('Other routes', () => {
               alias: 'alias.dash',
               contested: true,
               documentId: 'AQV2G2Egvqk8jwDBAcpngjKYcwAkck8Cecs5AjYJxfvW',
+              deleted: false,
+              tombstoned: false,
               status: 'ok',
               timestamp: aliasTimestamp.toISOString()
             }

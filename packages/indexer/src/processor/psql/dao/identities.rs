@@ -83,6 +83,40 @@ impl PostgresDAO {
         Ok(())
     }
 
+    pub async fn mark_identity_alias_deleted(
+        &self,
+        alias: String,
+        sql_transaction: &Transaction<'_>,
+    ) -> Result<(), PoolError> {
+        let query = "UPDATE identity_aliases SET deleted = true, tombstoned = false \
+        WHERE alias = $1 AND deleted = false AND tombstoned = false;";
+
+        let stmt = sql_transaction.prepare_cached(query).await.unwrap();
+
+        sql_transaction.execute(&stmt, &[&alias]).await.unwrap();
+
+        println!("Marked Identity Alias {} as deleted", alias);
+
+        Ok(())
+    }
+
+    pub async fn mark_identity_alias_tombstoned(
+        &self,
+        alias: String,
+        sql_transaction: &Transaction<'_>,
+    ) -> Result<(), PoolError> {
+        let query = "UPDATE identity_aliases SET deleted = false, tombstoned = true \
+        WHERE alias = $1 AND deleted = false AND tombstoned = false;";
+
+        let stmt = sql_transaction.prepare_cached(query).await.unwrap();
+
+        sql_transaction.execute(&stmt, &[&alias]).await.unwrap();
+
+        println!("Marked Identity Alias {} as tombstoned", alias);
+
+        Ok(())
+    }
+
     pub async fn update_identity_alias(
         &self,
         identity_identifier: Identifier,

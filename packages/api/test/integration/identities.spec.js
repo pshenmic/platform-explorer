@@ -258,7 +258,9 @@ describe('Identities routes', () => {
           contested: false,
           status: 'ok',
           timestamp: '1970-01-01T00:00:00.000Z',
-          txHash: alias.state_transition_hash
+          txHash: alias.state_transition_hash,
+          deleted: false,
+          tombstoned: false
         }],
         totalGasSpent: 0,
         averageGasSpent: 0,
@@ -312,7 +314,91 @@ describe('Identities routes', () => {
         contested: true,
         status: 'unknown',
         timestamp: '1970-01-01T00:00:00.000Z',
-        txHash: alias.state_transition_hash
+        txHash: alias.state_transition_hash,
+        deleted: false,
+        tombstoned: false
+      }])
+    })
+
+    it('should return deleted alias with its flags without querying the platform', async (t) => {
+      const block = await fixtures.block(knex, { timestamp: new Date(0) })
+      const transaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        type: StateTransitionEnum.IDENTITY_CREATE,
+        owner: 'D1111QnZXVpMW9yg4X6MjuWzSZ5Nui8TmCLUDY18FBtq',
+        data: ''
+      })
+      const identity = await fixtures.identity(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        state_transition_hash: transaction.hash
+      })
+
+      await fixtures.identity_alias(knex, {
+        alias: 'deleted.dash',
+        identity,
+        state_transition_hash: transaction.hash,
+        deleted: true
+      })
+
+      t.mock.method(ContestedResourcesController.prototype, 'getContestedResourceVoteState', async () => {
+        throw new Error('deleted aliases must not query the platform')
+      })
+
+      const { body } = await client.get(`/identity/${identity.identifier}`)
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+
+      assert.deepEqual(body.aliases, [{
+        alias: 'deleted.dash',
+        contested: false,
+        status: 'deleted',
+        timestamp: '1970-01-01T00:00:00.000Z',
+        txHash: transaction.hash,
+        deleted: true,
+        tombstoned: false
+      }])
+    })
+
+    it('should return tombstoned alias with its flags without querying the platform', async (t) => {
+      const block = await fixtures.block(knex, { timestamp: new Date(0) })
+      const transaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        type: StateTransitionEnum.IDENTITY_CREATE,
+        owner: 'D1111QnZXVpMW9yg4X6MjuWzSZ5Nui8TmCLUDY18FBtq',
+        data: ''
+      })
+      const identity = await fixtures.identity(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        state_transition_hash: transaction.hash
+      })
+
+      await fixtures.identity_alias(knex, {
+        alias: 'tombstoned.dash',
+        identity,
+        state_transition_hash: transaction.hash,
+        tombstoned: true
+      })
+
+      t.mock.method(ContestedResourcesController.prototype, 'getContestedResourceVoteState', async () => {
+        throw new Error('tombstoned aliases must not query the platform')
+      })
+
+      const { body } = await client.get(`/identity/${identity.identifier}`)
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+
+      assert.deepEqual(body.aliases, [{
+        alias: 'tombstoned.dash',
+        contested: false,
+        status: 'tombstoned',
+        timestamp: '1970-01-01T00:00:00.000Z',
+        txHash: transaction.hash,
+        deleted: false,
+        tombstoned: true
       }])
     })
 
@@ -456,7 +542,9 @@ describe('Identities routes', () => {
           contested: false,
           status: 'ok',
           timestamp: block.timestamp.toISOString(),
-          txHash: alias.state_transition_hash
+          txHash: alias.state_transition_hash,
+          deleted: false,
+          tombstoned: false
         }
       }
 
@@ -484,11 +572,43 @@ describe('Identities routes', () => {
           contested: false,
           status: 'ok',
           timestamp: block.timestamp.toISOString(),
-          txHash: alias.state_transition_hash
+          txHash: alias.state_transition_hash,
+          deleted: false,
+          tombstoned: false
         }
       }
 
       assert.deepEqual(body, [expectedIdentity])
+    })
+
+    it('should not return a deleted name', async () => {
+      const block = await fixtures.block(knex)
+      const identity = await fixtures.identity(knex, { block_hash: block.hash, block_height: block.height })
+      await fixtures.identity_alias(knex, {
+        alias: 'deleted-name.dash',
+        identity,
+        state_transition_hash: identity.transaction.hash,
+        deleted: true
+      })
+
+      await client.get('/dpns/identity?dpns=deleted-name.dash')
+        .expect(404)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+    })
+
+    it('should not return a tombstoned name', async () => {
+      const block = await fixtures.block(knex)
+      const identity = await fixtures.identity(knex, { block_hash: block.hash, block_height: block.height })
+      await fixtures.identity_alias(knex, {
+        alias: 'tombstoned-name.dash',
+        identity,
+        state_transition_hash: identity.transaction.hash,
+        tombstoned: true
+      })
+
+      await client.get('/dpns/identity?dpns=tombstoned-name.dash')
+        .expect(404)
+        .expect('Content-Type', 'application/json; charset=utf-8')
     })
 
     it('should return 404 when identity not found', async () => {
@@ -549,6 +669,8 @@ describe('Identities routes', () => {
             status: 'ok',
             contested: true,
             documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+            deleted: false,
+            tombstoned: false,
             timestamp: '1970-01-01T00:00:00.000Z'
           }
         ],
@@ -613,6 +735,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -678,6 +802,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -744,6 +870,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -827,6 +955,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -913,6 +1043,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1009,6 +1141,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1092,6 +1226,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1202,6 +1338,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ],
@@ -1642,6 +1780,8 @@ describe('Identities routes', () => {
               status: 'ok',
               contested: true,
               documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+              deleted: false,
+              tombstoned: false,
               timestamp: '1970-01-01T00:00:00.000Z'
             }
           ]
@@ -1659,7 +1799,8 @@ describe('Identities routes', () => {
         transitionType: null,
         identityContractNonce: null,
         gasUsed: null,
-        totalGasUsed: null
+        totalGasUsed: null,
+        price: null
       }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -1719,6 +1860,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -1736,7 +1879,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -1798,6 +1942,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -1815,7 +1961,8 @@ describe('Identities routes', () => {
           entropy: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -1875,6 +2022,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -1892,7 +2041,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -1952,6 +2102,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -1969,7 +2121,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
@@ -2028,6 +2181,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -2045,7 +2200,8 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.equal(body.resultSet.length, expectedDocuments.length)
@@ -2112,6 +2268,8 @@ describe('Identities routes', () => {
                 status: 'ok',
                 contested: true,
                 documentId: 'Bwr4WHCPz5rFVAD87RqTs3izo4zpzwsEdKPWUT1NS1C7',
+                deleted: false,
+                tombstoned: false,
                 timestamp: '1970-01-01T00:00:00.000Z'
               }
             ]
@@ -2129,10 +2287,65 @@ describe('Identities routes', () => {
           transitionType: null,
           gasUsed: null,
           identityContractNonce: null,
-          totalGasUsed: null
+          totalGasUsed: null,
+          price: null
         }))
 
       assert.deepEqual(body.resultSet, expectedDocuments)
+    })
+
+    it('should return the price of the latest document revision', async () => {
+      block = await fixtures.block(knex, { height: 1 })
+      identity = await fixtures.identity(knex, { block_hash: block.hash, block_height: block.height })
+
+      dataContractTransaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        owner: identity.identifier,
+        type: StateTransitionEnum.DATA_CONTRACT_CREATE
+      })
+      dataContract = await fixtures.dataContract(knex, {
+        state_transition_hash: dataContractTransaction.hash,
+        owner: identity.identifier
+      })
+      const createTransaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        owner: identity.identifier,
+        type: StateTransitionEnum.BATCH
+      })
+      const createDocument = await fixtures.document(knex, {
+        state_transition_hash: createTransaction.hash,
+        owner: identity.identifier,
+        data_contract_id: dataContract.id,
+        transition_type: DocumentActionEnum.Create
+      })
+      const priceTransaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        owner: identity.identifier,
+        type: StateTransitionEnum.BATCH
+      })
+      await fixtures.document(knex, {
+        identifier: createDocument.identifier,
+        state_transition_hash: priceTransaction.hash,
+        owner: identity.identifier,
+        data_contract_id: dataContract.id,
+        transition_type: DocumentActionEnum.UpdatePrice,
+        revision: 2,
+        data: null,
+        price: 123456789
+      })
+
+      const { body } = await client.get(`/identity/${identity.identifier}/documents`)
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+
+      assert.equal(body.pagination.total, 1)
+      assert.equal(body.resultSet.length, 1)
+      assert.equal(body.resultSet[0].identifier, createDocument.identifier)
+      assert.equal(body.resultSet[0].txHash, createTransaction.hash)
+      assert.equal(body.resultSet[0].price, '123456789')
     })
 
     it('should return error for inverted timestamp range', async () => {
