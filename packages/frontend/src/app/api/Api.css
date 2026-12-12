@@ -84,7 +84,24 @@
   border-radius: var(--pe-radius-block);
   background: var(--pe-color-bg);
 }
-.ApiNavigation label {
+.ApiSearch {
+  display: grid;
+  gap: var(--pe-space-2);
+  margin-block: var(--pe-space-5);
+}
+.ApiSearch [role="status"],
+.Api__Count {
+  font-size: var(--pe-text-sm);
+  color: var(--pe-color-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ApiResource {
+  scroll-margin-top: 6rem;
+}
+.ApiResource h2 {
+  margin-block: var(--pe-space-5) var(--pe-space-3);
+}
+.ApiSearch label {
   font-family: var(--pe-font-heading);
   font-size: var(--pe-text-sm);
   text-transform: uppercase;
@@ -93,7 +110,7 @@
   font-weight: var(--pe-font-weight-bold);
   margin-bottom: var(--pe-space-3);
 }
-.ApiNavigation input {
+.ApiSearch input {
   width: 100%;
   min-width: 0;
   padding: var(--pe-space-2);
@@ -108,7 +125,9 @@
   margin: var(--pe-space-3) 0 0;
 }
 .ApiNavigation a {
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pe-space-2);
   padding: var(--pe-space-2);
   color: var(--pe-color-fg-muted);
   font-size: var(--pe-text-md);
@@ -210,7 +229,8 @@
   .ApiNavigation__Content.is-open {
     display: block;
   }
-  .Api .ApiEndpoint {
+  .Api .ApiEndpoint,
+  .ApiResource {
     scroll-margin-top: 9rem;
   }
 }
