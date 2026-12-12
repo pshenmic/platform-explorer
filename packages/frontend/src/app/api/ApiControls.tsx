@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useActiveNetwork } from '../../contexts/NetworkProvider'
 import CopyButton from '../../components/ui/Buttons/CopyButton'
 import { ChevronIcon } from '../../components/ui/icons'
@@ -177,7 +177,7 @@ export function ApiEndpoint({
               {method}
             </span>
           )}
-          <span className="ApiEndpoint__Name" role="heading" aria-level={2}>
+          <span className="ApiEndpoint__Name" role="heading" aria-level={3}>
             {title}
           </span>
           <span className="ApiEndpoint__Chevron" aria-hidden="true">
@@ -200,104 +200,141 @@ export function ApiEndpoint({
   )
 }
 
-export function ApiNavigation({
-  entries
+type ReferenceEntry = {
+  id: string
+  group: string
+  searchText: string
+  card: ReactNode
+}
+
+function groupId(name: string) {
+  return `resource-${name.toLowerCase().replaceAll(' ', '-')}`
+}
+
+export function ApiReference({
+  entries,
+  introduction
 }: {
-  entries: { title: string; href: string; path?: string }[]
+  entries: ReferenceEntry[]
+  introduction: ReactNode
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const id = useId()
   const [active, setActive] = useState('')
-  const navigationRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const container = navigationRef.current
-    if (!container || query || !active) return
-    if (!open && !container.clientHeight) return
-    const link = container.querySelector<HTMLElement>(`a[href="${CSS.escape(active)}"]`)
-    if (!link) return
-    const bounds = container.getBoundingClientRect()
-    const item = link.getBoundingClientRect()
-    if (item.top < bounds.top) container.scrollTop += item.top - bounds.top
-    else if (item.bottom > bounds.bottom) container.scrollTop += item.bottom - bounds.bottom
-  }, [active, query, open])
-  useEffect(() => {
-    const revealHash = () => {
-      const target = revealEndpoint(window.location.hash)
-      if (target) {
-        setActive(`#${target.closest('.ApiEndpoint')?.id ?? target.id}`)
-        requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))
-      }
+  const id = useId()
+  const term = query.trim().toLowerCase()
+  const groups = useMemo(() => {
+    const matches = new Map<string, ReferenceEntry[]>()
+    const words = term.split(/\s+/)
+    for (const entry of entries) {
+      if (!words.every(word => entry.searchText.includes(word))) continue
+      const group = matches.get(entry.group)
+      if (group) group.push(entry)
+      else matches.set(entry.group, [entry])
     }
-    setActive(window.location.hash)
-    window.addEventListener('hashchange', revealHash)
-    const endpoints = [...document.querySelectorAll<HTMLElement>('.ApiEndpoint')]
+    return [...matches]
+  }, [entries, term])
+
+  useEffect(() => {
+    const sections = groups.map(([name]) => document.getElementById(groupId(name)))
     let frame = 0
     const update = () => {
       frame = 0
-      let current = endpoints[0]
-      for (const endpoint of endpoints) {
-        if (endpoint.getBoundingClientRect().top > 160) break
-        current = endpoint
+      const scroller = document.scrollingElement
+      if (
+        scroller &&
+        scroller.scrollTop > 0 &&
+        scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1
+      ) {
+        setActive(groups.at(-1)?.[0] ?? '')
+        return
       }
-      if (current) setActive(`#${current.id}`)
+      let current = groups[0]?.[0] ?? ''
+      for (const section of sections) {
+        if (!section || section.getBoundingClientRect().top > 160) break
+        current = section.dataset.resource ?? current
+      }
+      setActive(current)
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
     return () => {
-      window.removeEventListener('hashchange', revealHash)
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(frame)
     }
+  }, [groups])
+
+  useEffect(() => {
+    const reveal = () => {
+      const hash = window.location.hash
+      if (!hash) return
+      if (!document.getElementById(hash.slice(1))) setQuery('')
+      requestAnimationFrame(() => revealEndpoint(hash)?.scrollIntoView({ block: 'start' }))
+    }
+    window.addEventListener('hashchange', reveal)
+    reveal()
+    return () => window.removeEventListener('hashchange', reveal)
   }, [])
-  const filtered = entries.filter(entry =>
-    `${entry.title} ${entry.path ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())
-  )
+
   return (
-    <nav className="ApiNavigation" aria-label="API reference">
-      <button
-        type="button"
-        className="ApiNavigation__Toggle"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        Endpoints <span>{open ? '−' : '+'}</span>
-      </button>
-      <div
-        ref={navigationRef}
-        id={id}
-        className={`ApiNavigation__Content ${open ? 'is-open' : ''}`}
-      >
-        <label htmlFor={`${id}-filter`}>Find an endpoint</label>
-        <input
-          id={`${id}-filter`}
-          type="search"
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-          placeholder="Filter endpoints…"
-        />
-        <ul>
-          {filtered.map(entry => (
-            <li key={entry.href}>
-              <a
-                href={entry.href}
-                aria-current={active === entry.href ? 'location' : undefined}
-                onClick={() => {
-                  revealEndpoint(entry.href)
-                  setActive(entry.href)
-                  setOpen(false)
-                }}
-              >
-                {entry.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-        {!filtered.length && <p role="status">No endpoints found.</p>}
+    <div className="Api__Layout">
+      <nav className="ApiNavigation" aria-label="API sections">
+        <button
+          type="button"
+          className="ApiNavigation__Toggle"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          Sections: {active || 'All'} <span aria-hidden="true">{open ? '−' : '+'}</span>
+        </button>
+        <div id={id} className={`ApiNavigation__Content ${open ? 'is-open' : ''}`}>
+          <ul>
+            {groups.map(([name, matches]) => (
+              <li key={name}>
+                <a
+                  href={`#${groupId(name)}`}
+                  aria-current={active === name ? 'location' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {name} <span className="Api__Count">{matches.length}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+      <div className="Api__Reference">
+        {introduction}
+        <div className="ApiSearch">
+          <label htmlFor={`${id}-filter`}>Find an endpoint</label>
+          <input
+            id={`${id}-filter`}
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Search by resource, method or path…"
+          />
+          <span role="status">
+            {groups.length
+              ? `${groups.reduce((total, [, matches]) => total + matches.length, 0)} endpoints`
+              : 'No endpoints found.'}
+          </span>
+        </div>
+        {groups.map(([name, matches]) => (
+          <section className="ApiResource" id={groupId(name)} data-resource={name} key={name}>
+            <h2>
+              {name} <span className="Api__Count">{matches.length}</span>
+            </h2>
+            {matches.map(entry => entry.card)}
+          </section>
+        ))}
       </div>
-    </nav>
+    </div>
   )
 }
