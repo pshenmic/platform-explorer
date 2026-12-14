@@ -84,11 +84,20 @@ BatchEnum.DirectPurchaseToPool = BatchEnum[22]
 BatchEnum.Unshield = BatchEnum[23]
 BatchEnum.ShieldedTransfer = BatchEnum[24]
 
-// documents keep the dpp action number, index only delete and erase are stored in batch-only slots
-BatchEnum.fromDocumentAction = (actionTypeNumber) => actionTypeNumber === DocumentActionEnum.IndexOnlyDelete
-  ? BatchEnum.IndexOnlyDelete
-  : actionTypeNumber === DocumentActionEnum.Erase
-    ? BatchEnum.DocumentErase
-    : BatchEnum[actionTypeNumber]
+// documents keep the dpp action number (purchase=4, update price=5), which differs from batch numbers
+BatchEnum.fromDocumentAction = (actionTypeNumber) => {
+  switch (actionTypeNumber) {
+    case DocumentActionEnum.Purchase:
+      return BatchEnum.purchase
+    case DocumentActionEnum.UpdatePrice:
+      return BatchEnum.updatePrice
+    case DocumentActionEnum.IndexOnlyDelete:
+      return BatchEnum.IndexOnlyDelete
+    case DocumentActionEnum.Erase:
+      return BatchEnum.DocumentErase
+    default:
+      return BatchEnum[actionTypeNumber]
+  }
+}
 
 module.exports = BatchEnum

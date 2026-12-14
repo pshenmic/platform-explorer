@@ -566,7 +566,7 @@ module.exports = class IdentitiesDAO {
       return Document.fromRow({
         ...row,
         is_system: row.document_is_system,
-        transition_type: BatchEnum[row.transition_type],
+        transition_type: BatchEnum.fromDocumentAction(row.transition_type),
         owner: {
           identifier: row.document_owner?.trim() ?? null,
           aliases: aliases ?? []
