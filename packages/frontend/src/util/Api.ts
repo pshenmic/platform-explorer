@@ -7,6 +7,7 @@ import type {
   Document,
   EpochData,
   Identity,
+  MarketplaceName,
   PaginatedResultSet,
   PlatformAddress,
   Rate,
@@ -337,6 +338,11 @@ const getBlocksByValidator = (
     `validator/${proTxHash}/blocks?page=${page}&limit=${limit}&order=${order}`,
     'GET'
   )
+}
+
+const getMarketplaceNames = (page: number, limit: number, order: SortOrder) => {
+  const params = prepareQueryParams({ page, limit, order })
+  return call<PaginatedResultSet<MarketplaceName>>(`dpns/marketplace?${params}`, 'GET')
 }
 
 const getContestedResources = (
@@ -903,6 +909,7 @@ export {
   getBlocks,
   getAvgBlockTimeHistory,
   getContestedResources,
+  getMarketplaceNames,
   getContestedResourceByValue,
   getContestedResourceVotes,
   getBlockByHash,
