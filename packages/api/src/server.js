@@ -20,7 +20,7 @@ const ContestedResourcesController = require('./controllers/ContestedResourcesCo
 const TokensController = require('./controllers/TokensController')
 const PlatformAddressesController = require('./controllers/PlatformAddressesController')
 const { DashPlatformSDK } = require('dash-platform-sdk')
-const {DashPlatformShielded} = require("dash-platform-shielded");
+const { DashPlatformShielded } = require('dash-platform-shielded')
 
 function errorHandler (err, req, reply) {
   if (err instanceof ServiceNotAvailableError) {
