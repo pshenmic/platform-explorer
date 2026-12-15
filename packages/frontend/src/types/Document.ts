@@ -25,6 +25,7 @@ export interface Document {
   prefundedVotingBalance: string | null
   documentTypeName: string
   transitionType: DocumentTransitionType
+  price: string | null
   identityContractNonce: string | null
   gasUsed: number | null
   totalGasUsed: number | null
