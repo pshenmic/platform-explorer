@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Alias, BigNumber, Identifier, NotActive, TimeDelta } from '../../../components/data'
 import { ErrorMessageBlock } from '../../../components/Errors'
@@ -92,11 +93,28 @@ const columns: DataListColumn<MarketplaceName>[] = [
 ]
 
 export default function Marketplace() {
-  const [mode, setMode] = useState<ListScrollMode>('continuous')
-  const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(10)
-  const [order, setOrder] = useState<'asc' | 'desc'>('asc')
-  useEffect(() => setMode(readListScrollMode(storageKey)), [])
+  const searchParams = useSearchParams()
+  const [preferredMode, setPreferredMode] = useState<ListScrollMode>('continuous')
+  useEffect(() => setPreferredMode(readListScrollMode(storageKey)), [])
+  const requestedPage = Number(searchParams.get('page'))
+  const requestedSize = Number(searchParams.get('page-size'))
+  const hasPage = Number.isSafeInteger(requestedPage) && requestedPage > 0
+  const mode = hasPage ? 'pages' : preferredMode
+  const page = hasPage ? requestedPage - 1 : 0
+  const pageSize = [10, 25, 50, 75, 100].includes(requestedSize) ? requestedSize : 10
+  const order = searchParams.get('order') === 'desc' ? 'desc' : 'asc'
+
+  function updateList({ nextPage = 0, size = pageSize, sort = order, scrollMode = mode } = {}) {
+    const url = new URL(window.location.href)
+    const params = url.searchParams
+    if (scrollMode === 'pages') params.set('page', String(nextPage + 1))
+    else params.delete('page')
+    if (size === 10) params.delete('page-size')
+    else params.set('page-size', String(size))
+    if (sort === 'asc') params.delete('order')
+    else params.set('order', sort)
+    window.history.replaceState(null, '', url)
+  }
 
   const query = useInfiniteQuery({
     queryKey: ['dpnsMarketplace', mode, page, pageSize, order],
@@ -128,25 +146,19 @@ export default function Marketplace() {
             emptyMessage={'No DPNS names are listed for sale.'}
             sort={{ order_by: 'price', order }}
             sortDefault={defaultSort}
-            onSortChange={next => {
-              setOrder(next.order === 'desc' ? 'desc' : 'asc')
-              setPage(0)
-            }}
+            onSortChange={next => updateList({ sort: next.order })}
             paging={{
               mode,
               onModeChange: next => {
                 writeListScrollMode(storageKey, next)
-                setMode(next)
-                setPage(0)
+                setPreferredMode(next)
+                updateList({ scrollMode: next })
               },
               page,
               pageSize,
               total: Math.max(0, query.data?.pages[0]?.pagination.total ?? 0),
-              onPageChange: setPage,
-              onPageSizeChange: size => {
-                setPageSize(size)
-                setPage(0)
-              },
+              onPageChange: nextPage => updateList({ nextPage }),
+              onPageSizeChange: size => updateList({ size }),
               hasMore: query.hasNextPage && !query.isFetchNextPageError,
               loadingMore: query.isFetchingNextPage,
               onLoadMore: () => {
