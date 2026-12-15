@@ -1,0 +1,170 @@
+'use client'
+
+import { useInfiniteQuery } from '@tanstack/react-query'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { Alias, BigNumber, Identifier, NotActive, TimeDelta } from '../../../components/data'
+import { ErrorMessageBlock } from '../../../components/Errors'
+import { Tooltip } from '../../../components/ui/Tooltips'
+import { DataList } from '../../../components/ui/lists'
+import type { DataListColumn } from '../../../components/ui/lists/DataList/DataList'
+import {
+  readListScrollMode,
+  writeListScrollMode,
+  type ListScrollMode
+} from '../../../components/ui/lists/DataList/listScrollMode'
+import type { MarketplaceName } from '../../../types'
+import { findActiveAlias } from '../../../util'
+import { getMarketplaceNames } from '../../../util/Api'
+import { concatDecimal, sliceNumberByDecimals, trimEndZeros } from '../../../util/numbers'
+import { columnLayout } from './Marketplace.columns'
+
+const storageKey = 'dpns-marketplace'
+const defaultSort = { order_by: 'price', order: 'asc' }
+
+const columns: DataListColumn<MarketplaceName>[] = [
+  {
+    ...columnLayout.name,
+    cell: listing => (
+      <Link
+        className={'DataList__Entity'}
+        href={`/document/${listing.identifier}`}
+        title={listing.name ?? listing.identifier}
+      >
+        {listing.name ? (
+          <Alias alias={listing.name} />
+        ) : (
+          <Identifier>{listing.identifier}</Identifier>
+        )}
+      </Link>
+    )
+  },
+  {
+    ...columnLayout.price,
+    sortKey: 'price',
+    cell: ({ price }) => {
+      const { integer, fractional } = sliceNumberByDecimals(price, 11)
+      return (
+        <Tooltip
+          asChild
+          content={
+            <span>
+              <BigNumber>{price}</BigNumber> Credits
+            </span>
+          }
+        >
+          <span tabIndex={0}>{concatDecimal(integer, trimEndZeros(fractional))}</span>
+        </Tooltip>
+      )
+    }
+  },
+  {
+    ...columnLayout.owner,
+    cell: ({ owner }) => {
+      const alias = findActiveAlias(owner.aliases)
+      return (
+        <Link className={'DataList__Entity'} href={`/identity/${owner.identifier}`}>
+          {alias ? (
+            <Alias alias={alias.alias} avatarSource={owner.identifier} />
+          ) : (
+            <Identifier avatar>{owner.identifier}</Identifier>
+          )}
+        </Link>
+      )
+    }
+  },
+  {
+    ...columnLayout.transaction,
+    cell: ({ txHash }) =>
+      txHash ? (
+        <Link className={'DataList__Entity'} href={`/transaction/${txHash}`}>
+          <Identifier styles={['highlight-both']}>{txHash}</Identifier>
+        </Link>
+      ) : (
+        <NotActive />
+      )
+  },
+  {
+    ...columnLayout.timestamp,
+    cell: ({ timestamp }) =>
+      timestamp ? <TimeDelta showTimestampTooltip endDate={new Date(timestamp)} /> : <NotActive />
+  }
+]
+
+export default function Marketplace() {
+  const [mode, setMode] = useState<ListScrollMode>('continuous')
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
+  const [order, setOrder] = useState<'asc' | 'desc'>('asc')
+  useEffect(() => setMode(readListScrollMode(storageKey)), [])
+
+  const query = useInfiniteQuery({
+    queryKey: ['dpnsMarketplace', mode, page, pageSize, order],
+    initialPageParam: page + 1,
+    queryFn: ({ pageParam }) => getMarketplaceNames(pageParam, pageSize, order),
+    getNextPageParam: ({ pagination, resultSet }) =>
+      mode === 'continuous' && resultSet.length && pagination.page * pageSize < pagination.total
+        ? pagination.page + 1
+        : undefined
+  })
+
+  const items = query.data?.pages.flatMap(result => result.resultSet) ?? []
+
+  return (
+    <div className={'ListPage'}>
+      <div className={'InfoBlock'}>
+        {query.isError && !query.data ? (
+          <div className={'ListPage__Error'}>
+            <ErrorMessageBlock onRetry={() => query.refetch()} />
+          </div>
+        ) : (
+          <DataList
+            title={'DPNS Marketplace'}
+            items={items}
+            columns={columns}
+            pinFirst
+            rowKey={listing => listing.identifier}
+            loading={query.isPending}
+            emptyMessage={'No DPNS names are listed for sale.'}
+            sort={{ order_by: 'price', order }}
+            sortDefault={defaultSort}
+            onSortChange={next => {
+              setOrder(next.order === 'desc' ? 'desc' : 'asc')
+              setPage(0)
+            }}
+            paging={{
+              mode,
+              onModeChange: next => {
+                writeListScrollMode(storageKey, next)
+                setMode(next)
+                setPage(0)
+              },
+              page,
+              pageSize,
+              total: Math.max(0, query.data?.pages[0]?.pagination.total ?? 0),
+              onPageChange: setPage,
+              onPageSizeChange: size => {
+                setPageSize(size)
+                setPage(0)
+              },
+              hasMore: query.hasNextPage && !query.isFetchNextPageError,
+              loadingMore: query.isFetchingNextPage,
+              onLoadMore: () => {
+                if (!query.isFetching) void query.fetchNextPage()
+              }
+            }}
+          />
+        )}
+        {query.isFetchNextPageError && (
+          <div className={'ListPage__Error'}>
+            <ErrorMessageBlock
+              inline
+              text={"Couldn't load more —"}
+              onRetry={() => query.fetchNextPage()}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
