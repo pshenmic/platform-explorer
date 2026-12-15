@@ -20,13 +20,14 @@ module.exports = class ContestedDAO {
       .as('sub')
 
     const documentsPrefundingIndexeKeysSubquery = this.knex(prefundedDocumentsSubquery)
-      .select('id', 'data_contract_id', 'data')
+      .select('id', 'data_contract_id', 'data', 'document_type_name')
       .select(this.knex.raw('jsonb_object_keys(prefunded_voting_balance) as key'))
       .as('sub')
 
     const dataContractsWithContestedDocs = this.knex(documentsPrefundingIndexeKeysSubquery)
       .select('schema', 'data_contracts.id as data_contract_id', 'sub.id as document_id',
-        'data', 'data_contracts.identifier as data_contract_identifier', 'sub.key as key')
+        'data', 'data_contracts.identifier as data_contract_identifier', 'sub.key as key',
+        'sub.document_type_name as document_type_name')
       .leftJoin('data_contracts', 'sub.data_contract_id', 'data_contracts.id')
       .as('data_contracts_with_contested')
 
@@ -34,6 +35,7 @@ module.exports = class ContestedDAO {
       .select('index_element', 'data_contract_identifier', 'data_contract_id', 'data', 'document_id', 'data_contracts_with_contested.key as key')
       .select(this.knex.raw('index_element->>\'name\' as name'))
       .whereRaw('index_element->>\'name\' = data_contracts_with_contested.key')
+      .whereRaw('key_value.key = data_contracts_with_contested.document_type_name')
       .fromRaw('?, jsonb_each(schema) AS key_value(key, value), jsonb_array_elements(value->\'indices\') AS index_element', dataContractsWithContestedDocs)
       .as('index_elements')
 
@@ -205,12 +207,12 @@ module.exports = class ContestedDAO {
     }
 
     const documentsPrefundingIndexeKeysSubquery = this.knex(prefundedDocumentsSubquery)
-      .select('id', 'data_contract_id', 'data', 'state_transition_hash')
+      .select('id', 'data_contract_id', 'data', 'document_type_name', 'state_transition_hash')
       .select(this.knex.raw('jsonb_object_keys(prefunded_voting_balance) as key'))
       .as('sub')
 
     const dataContractsWithContestedDocs = this.knex(documentsPrefundingIndexeKeysSubquery)
-      .select('schema', 'sub.id as document_id', 'data', 'sub.key as key')
+      .select('schema', 'sub.id as document_id', 'data', 'sub.key as key', 'sub.document_type_name as document_type_name')
       .leftJoin('data_contracts', 'sub.data_contract_id', 'data_contracts.id')
       .as('data_contracts_with_contested')
 
@@ -218,6 +220,7 @@ module.exports = class ContestedDAO {
       .select('index_element', 'data', 'document_id', 'data_contracts_with_contested.key as key')
       .select(this.knex.raw('index_element->>\'name\' as name'))
       .whereRaw('index_element->>\'name\' = data_contracts_with_contested.key')
+      .whereRaw('key_value.key = data_contracts_with_contested.document_type_name')
       .fromRaw('?, jsonb_each(schema) AS key_value(key, value), jsonb_array_elements(value->\'indices\') AS index_element', dataContractsWithContestedDocs)
       .as('index_elements')
 
@@ -351,12 +354,12 @@ module.exports = class ContestedDAO {
       .as('sub')
 
     const documentsPrefundingIndexeKeysSubquery = this.knex(prefundedDocumentsSubquery)
-      .select('id', 'data_contract_id', 'data')
+      .select('id', 'data_contract_id', 'data', 'document_type_name')
       .select(this.knex.raw('jsonb_object_keys(prefunded_voting_balance) as key'))
       .as('sub')
 
     const dataContractsWithContestedDocs = this.knex(documentsPrefundingIndexeKeysSubquery)
-      .select('schema', 'sub.id as document_id', 'data', 'sub.key as key')
+      .select('schema', 'sub.id as document_id', 'data', 'sub.key as key', 'sub.document_type_name as document_type_name')
       .leftJoin('data_contracts', 'sub.data_contract_id', 'data_contracts.id')
       .as('data_contracts_with_contested')
 
@@ -364,6 +367,7 @@ module.exports = class ContestedDAO {
       .select('index_element', 'data', 'document_id', 'data_contracts_with_contested.key as key')
       .select(this.knex.raw('index_element->>\'name\' as name'))
       .whereRaw('index_element->>\'name\' = data_contracts_with_contested.key')
+      .whereRaw('key_value.key = data_contracts_with_contested.document_type_name')
       .fromRaw('?, jsonb_each(schema) AS key_value(key, value), jsonb_array_elements(value->\'indices\') AS index_element', dataContractsWithContestedDocs)
       .as('index_elements')
 
@@ -445,12 +449,12 @@ module.exports = class ContestedDAO {
       .as('sub')
 
     const documentsPrefundingIndexeKeysSubquery = this.knex(prefundedDocumentsSubquery)
-      .select('id', 'data_contract_id', 'data', 'state_transition_hash')
+      .select('id', 'data_contract_id', 'data', 'document_type_name', 'state_transition_hash')
       .select(this.knex.raw('jsonb_object_keys(prefunded_voting_balance) as key'))
       .as('sub')
 
     const dataContractsWithContestedDocs = this.knex(documentsPrefundingIndexeKeysSubquery)
-      .select('schema', 'sub.id as document_id', 'data', 'sub.key as key')
+      .select('schema', 'sub.id as document_id', 'data', 'sub.key as key', 'sub.document_type_name as document_type_name')
       .leftJoin('data_contracts', 'sub.data_contract_id', 'data_contracts.id')
       .as('data_contracts_with_contested')
 
@@ -458,6 +462,7 @@ module.exports = class ContestedDAO {
       .select('index_element', 'data', 'document_id', 'data_contracts_with_contested.key as key')
       .select(this.knex.raw('index_element->>\'name\' as name'))
       .whereRaw('index_element->>\'name\' = data_contracts_with_contested.key')
+      .whereRaw('key_value.key = data_contracts_with_contested.document_type_name')
       .fromRaw('?, jsonb_each(schema) AS key_value(key, value), jsonb_array_elements(value->\'indices\') AS index_element', dataContractsWithContestedDocs)
       .as('index_elements')
 

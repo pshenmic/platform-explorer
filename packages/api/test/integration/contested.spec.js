@@ -58,36 +58,41 @@ describe('Contested documents routes', () => {
       block_hash: block.hash,
       block_height: block.height
     })
-    dataContract = await fixtures.dataContract(knex, {
-      owner: identity.identifier,
-      schema: {
-        domain: {
-          type: 'object',
-          indices: [
+    const contestedDocumentType = {
+      type: 'object',
+      indices: [
+        {
+          name: 'parentNameAndLabel',
+          unique: true,
+          contested: {
+            resolution: 0,
+            description: 'If the normalized label part of this index is less than 20 characters (all alphabet a-z, A-Z, 0, 1, and -) then a masternode vote contest takes place to give out the name',
+            fieldMatches: [
+              {
+                field: 'normalizedLabel',
+                regexPattern: '^[a-zA-Z01-]{3,19}$'
+              }
+            ]
+          },
+          properties: [
             {
-              name: 'parentNameAndLabel',
-              unique: true,
-              contested: {
-                resolution: 0,
-                description: 'If the normalized label part of this index is less than 20 characters (all alphabet a-z, A-Z, 0, 1, and -) then a masternode vote contest takes place to give out the name',
-                fieldMatches: [
-                  {
-                    field: 'normalizedLabel',
-                    regexPattern: '^[a-zA-Z01-]{3,19}$'
-                  }
-                ]
-              },
-              properties: [
-                {
-                  normalizedParentDomainName: 'asc'
-                },
-                {
-                  normalizedLabel: 'asc'
-                }
-              ]
+              normalizedParentDomainName: 'asc'
+            },
+            {
+              normalizedLabel: 'asc'
             }
           ]
         }
+      ]
+    }
+
+    dataContract = await fixtures.dataContract(knex, {
+      owner: identity.identifier,
+      schema: {
+        domain: contestedDocumentType,
+        type_name: contestedDocumentType,
+        other_type: contestedDocumentType,
+        tombstone: contestedDocumentType
       }
     })
 

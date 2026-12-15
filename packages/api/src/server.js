@@ -20,6 +20,7 @@ const ContestedResourcesController = require('./controllers/ContestedResourcesCo
 const TokensController = require('./controllers/TokensController')
 const PlatformAddressesController = require('./controllers/PlatformAddressesController')
 const { DashPlatformSDK } = require('dash-platform-sdk')
+const { DashPlatformShielded } = require('dash-platform-shielded')
 
 function errorHandler (err, req, reply) {
   if (err instanceof ServiceNotAvailableError) {
@@ -49,7 +50,8 @@ module.exports = {
         poolLimit: 5,
         dapiUrl: (process.env.DAPI_URL ?? 'http://127.0.0.1:1443').split(',')
       },
-      network: process.env.NETWORK ?? 'testnet'
+      network: process.env.NETWORK ?? 'testnet',
+      shielded: new DashPlatformShielded()
     })
 
     fastify = Fastify()
