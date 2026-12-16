@@ -1,4 +1,5 @@
 import { ResponseErrorInternalServer, ResponseErrorNotFound, ResponseErrorTimeout } from './Errors'
+import { currentProvider, providers } from './apiProvider'
 import type {
   Block,
   ContestedResource,
@@ -26,8 +27,6 @@ type SortOrder = 'asc' | 'desc'
 type QueryValue = string | number | boolean | string[] | null | undefined
 export type QueryFilters = Record<string, QueryValue>
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL
-
 const fetchWrapper = (url: string, options: RequestInit): Promise<Response> => {
   const controller = new AbortController()
   return new Promise((resolve, reject) => {
@@ -46,13 +45,14 @@ const fetchWrapper = (url: string, options: RequestInit): Promise<Response> => {
 }
 
 const call = async <T>(path: string, method: HttpMethod, body?: unknown): Promise<T> => {
+  const baseUrl = method === 'GET' ? providers[currentProvider] : providers.Official
   try {
     const retryable = method === 'GET' && path.split('?')[0].replace(/^\//, '') !== 'status'
     const delays = [500, 1500]
     let response: Response
     for (let attempt = 0; ; attempt++) {
       try {
-        response = await fetchWrapper(`${BASE_URL}/${path}`, {
+        response = await fetchWrapper(`${baseUrl}/${path}`, {
           method,
           headers: body ? { 'content-type': 'application/json' } : undefined,
           body: body ? JSON.stringify(body) : undefined
