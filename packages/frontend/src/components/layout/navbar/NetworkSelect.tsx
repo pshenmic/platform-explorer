@@ -1,62 +1,77 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Dropdown from './Dropdown'
 import { networks } from '../../../constants/networks'
 import { useActiveNetwork } from 'src/contexts'
+import { useOutsideClick } from '../../../hooks/useOutsideClick'
+import { currentProvider, type ApiProvider } from '../../../util/apiProvider'
 
 import './NetworkSelect.css'
 
 function NetworkSelect() {
   const { name: network } = useActiveNetwork()
-  const [open, setOpen] = useState(false)
+  const [menu, setMenu] = useState<'hover' | 'open' | null>(null)
+  const open = menu !== null
+  const [provider, setProvider] = useState<ApiProvider>('Official')
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const cancelClose = () => {
+  const cancelClose = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current)
-  }
+  }, [])
 
-  const openMenu = () => {
-    cancelClose()
-    setOpen(true)
-  }
+  const close = useCallback(() => setMenu(null), [])
+  useOutsideClick({ ref: rootRef, handler: close, enabled: open })
 
   const scheduleClose = () => {
+    if (menu !== 'hover') return
     cancelClose()
-    closeTimer.current = setTimeout(() => setOpen(false), 220)
+    closeTimer.current = setTimeout(() => {
+      if (!rootRef.current?.matches(':focus-within')) close()
+    }, 220)
   }
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+    setProvider(currentProvider)
+    return cancelClose
+  }, [cancelClose])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      close()
+      if (rootRef.current?.contains(document.activeElement)) buttonRef.current?.focus()
     }
     document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointerDown)
-      cancelClose()
-    }
-  }, [])
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, close])
 
   return (
     <div
       ref={rootRef}
       className={'NetworkSelect'}
-      onMouseEnter={openMenu}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close()
+      }}
+      onMouseEnter={() => {
+        cancelClose()
+        if (!open && window.matchMedia('(hover: hover)').matches) setMenu('hover')
+      }}
       onMouseLeave={scheduleClose}
     >
       <button
+        ref={buttonRef}
         type={'button'}
         className={'NetworkSelect__Button'}
         aria-expanded={open}
-        aria-haspopup={'listbox'}
-        aria-label={'Network'}
-        onClick={() => setOpen(v => !v)}
+        aria-label={`Network: ${network}, API: ${provider}`}
+        onClick={() => {
+          cancelClose()
+          setMenu(menu === 'open' ? null : 'open')
+        }}
       >
         {network || ''}
         <svg
@@ -78,10 +93,10 @@ function NetworkSelect() {
       </button>
       <div
         className={`NetworkSelect__DropdownWrapper${open ? ' NetworkSelect__DropdownWrapperActive' : ''}`}
-        role={'listbox'}
-        aria-label={'Networks'}
+        role={'group'}
+        aria-label={'Network and API provider'}
       >
-        <Dropdown active={network} data={networks} />
+        <Dropdown active={network} data={networks} provider={provider} open={open} />
       </div>
     </div>
   )
