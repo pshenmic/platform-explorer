@@ -2184,9 +2184,11 @@ describe('Utils', () => {
 
   describe('getPlatformQuorums()', () => {
     const TenderdashRPC = require('../../src/tenderdashRpc')
+    const quorumsService = require('../../src/services/QuorumsService')
+    const { VALIDATORS_CACHE_LIFE_INTERVAL } = require('../../src/constants')
     const PLATFORM_KEY = 'platform_quorums'
 
-    after(() => mock.restoreAll())
+    after(() => { mock.restoreAll(); mock.timers.reset() })
 
     const entry = (hash, creationHeight) => ({ [hash]: { creationHeight, minedBlockHash: 'm', numValidMembers: 3, healthRatio: '1.00' } })
 
@@ -2212,46 +2214,61 @@ describe('Utils', () => {
       throw new Error('rebuild did not settle')
     }
 
-    it('shares one rebuild across concurrent callers and refreshes live fields each rebuild', async () => {
+    it('returns cached quorums and rebuilds fresh on a cache miss', async () => {
       const infoCalls = []
       setup(['aaa', 'bbb'], infoCalls)
       clear()
 
-      const results = await Promise.all(Array.from({ length: 5 }, () => utils.getPlatformQuorums()))
-      await settled()
-
-      // single-flight: 5 concurrent callers must not multiply the per-quorum RPCs
+      const result = await utils.getPlatformQuorums()
       assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'bbb'])
-      assert.deepEqual(results[0].quorums.map(q => q.quorumHash), ['BBB', 'AAA'])
-      assert.equal(results[0].quorums.find(q => q.quorumHash === 'AAA').isCurrent, true)
+      assert.deepEqual(result.quorums.map(q => q.quorumHash), ['BBB', 'AAA'])
+      assert.equal(result.quorums.find(q => q.quorumHash === 'AAA').isCurrent, true)
 
-      // a rebuild re-fetches quorum info so live fields (member.valid) stay fresh
+      // cache hit: no new RPCs
+      await utils.getPlatformQuorums()
+      assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'bbb'])
+
+      // cache miss: rebuild re-fetches info so live fields (member.valid) stay fresh
       cache.delete(PLATFORM_KEY)
       await utils.getPlatformQuorums()
-      await settled()
       assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'aaa', 'bbb', 'bbb'])
     })
 
-    it('serves stale during a pending rebuild but drops it once the rebuild fails', async () => {
+    it('surfaces the backend error instead of serving stale data', async () => {
       const infoCalls = []
       setup(['aaa'], infoCalls)
       clear()
       await utils.getPlatformQuorums()
-      await settled()
 
       mock.method(TenderdashRPC, 'getValidators', async () => { throw new Error('backend down') })
       cache.delete(PLATFORM_KEY)
 
-      // first request after expiry still gets the last good copy while the rebuild runs
-      const result = await utils.getPlatformQuorums()
-      assert.deepEqual(result.quorums.map(q => q.quorumHash), ['AAA'])
-
-      // let the failed background rebuild settle (it drops the stale copy)
-      await new Promise(resolve => setImmediate(resolve))
-      await new Promise(resolve => setImmediate(resolve))
-
-      // stale is gone: the next request waits for a rebuild and surfaces the error
       await assert.rejects(utils.getPlatformQuorums(), /backend down/)
+    })
+
+    it('background refresher keeps the cache warm without any requests', async () => {
+      mock.timers.enable({ apis: ['setInterval'] })
+      const infoCalls = []
+      setup(['aaa'], infoCalls)
+      clear()
+
+      quorumsService.start()
+      await settled()
+      assert.deepEqual(infoCalls.slice(), ['aaa'])
+
+      // expire the cache with no user request: the timer rebuilds it in the background
+      cache.delete(PLATFORM_KEY)
+      mock.timers.tick(VALIDATORS_CACHE_LIFE_INTERVAL)
+      await settled()
+      assert.deepEqual(infoCalls.slice(), ['aaa', 'aaa'])
+
+      // once stopped, expiry no longer triggers a rebuild
+      quorumsService.stop()
+      cache.delete(PLATFORM_KEY)
+      mock.timers.tick(VALIDATORS_CACHE_LIFE_INTERVAL)
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(cache.get(PLATFORM_KEY), undefined)
+      assert.deepEqual(infoCalls.slice(), ['aaa', 'aaa'])
     })
   })
 })

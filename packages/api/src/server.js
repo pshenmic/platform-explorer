@@ -13,6 +13,7 @@ const IdentitiesController = require('./controllers/IdentitiesController')
 const DataContractsController = require('./controllers/DataContractsController')
 const ValidatorsController = require('./controllers/ValidatorsController')
 const { getKnex } = require('./utils')
+const quorumsService = require('./services/QuorumsService')
 const BlocksDAO = require('./dao/BlocksDAO')
 const RateController = require('./controllers/RateController')
 const MasternodeVotesController = require('./controllers/MasternodeVotesController')
@@ -117,11 +118,14 @@ module.exports = {
 
     await fastify.ready()
 
+    quorumsService.start()
+
     return fastify
   },
   stop: async () => {
     console.log('Server stopped')
 
+    quorumsService.stop()
     await fastify.close()
     await knex.destroy()
   },
