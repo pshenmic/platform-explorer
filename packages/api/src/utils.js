@@ -2401,13 +2401,10 @@ const blocksUntilCorePayment = (proTxHash, masternodes) => {
   return position === -1 ? null : position + 1
 }
 
-const getPlatformQuorums = async () => {
-  const cached = cache.get(PLATFORM_QUORUMS_CACHE_KEY)
+let platformQuorumsStale = null
+let platformQuorumsInflight = null
 
-  if (cached) {
-    return cached
-  }
-
+const buildPlatformQuorums = async () => {
   const { quorumHash: currentQuorumHash, quorumType } = await TenderdashRPC.getValidators()
 
   const quorumsList = await DashCoreRPC.getQuorumsListExtended()
@@ -2438,8 +2435,39 @@ const getPlatformQuorums = async () => {
   }
 
   cache.set(PLATFORM_QUORUMS_CACHE_KEY, platformQuorums, VALIDATORS_CACHE_LIFE_INTERVAL)
+  platformQuorumsStale = platformQuorums
 
   return platformQuorums
+}
+
+// Single-flight: concurrent callers share one rebuild instead of fanning out RPCs each.
+// A failed rebuild drops the stale copy so callers stop serving old data and surface 503.
+const refreshPlatformQuorums = () => {
+  if (!platformQuorumsInflight) {
+    platformQuorumsInflight = buildPlatformQuorums()
+      .catch((e) => { platformQuorumsStale = null; throw e })
+      .finally(() => { platformQuorumsInflight = null })
+  }
+
+  return platformQuorumsInflight
+}
+
+const getPlatformQuorums = async () => {
+  const cached = cache.get(PLATFORM_QUORUMS_CACHE_KEY)
+
+  if (cached) {
+    return cached
+  }
+
+  // Serve the last good copy only while a rebuild is pending; once a rebuild fails
+  // the copy is dropped (above) and the next request waits for fresh data or 503.
+  if (platformQuorumsStale) {
+    refreshPlatformQuorums().catch(() => {})
+
+    return platformQuorumsStale
+  }
+
+  return refreshPlatformQuorums()
 }
 
 const buildProposerSchedule = (quorums, currentQuorumHash, lastProposer, lastHeight, count) => {

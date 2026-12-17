@@ -1,4 +1,4 @@
-const { describe, it, mock, before } = require('node:test')
+const { describe, it, mock, before, after } = require('node:test')
 const assert = require('node:assert').strict
 const utils = require('../../src/utils')
 const DashCoreRPC = require('../../src/dashcoreRpc')
@@ -1983,6 +1983,8 @@ describe('Utils', () => {
       mock.method(DashCoreRPC, 'getBlockHash', async () => 'blockHash')
     })
 
+    after(() => mock.restoreAll())
+
     it('should return the ban height of a validator banned before it left the list', async () => {
       mock.method(DashCoreRPC, 'getProTxInfo', async (proTxHash, blockHash, fallback = true) =>
         fallback
@@ -2177,6 +2179,79 @@ describe('Utils', () => {
       const sdk = createSdk([status, status], [], [proposerCount(3n)])
 
       assert.equal(await utils.getPendingEpochReward(sdk, proTxHash, epoch), null)
+    })
+  })
+
+  describe('getPlatformQuorums()', () => {
+    const TenderdashRPC = require('../../src/tenderdashRpc')
+    const PLATFORM_KEY = 'platform_quorums'
+
+    after(() => mock.restoreAll())
+
+    const entry = (hash, creationHeight) => ({ [hash]: { creationHeight, minedBlockHash: 'm', numValidMembers: 3, healthRatio: '1.00' } })
+
+    const setup = (hashes, infoCalls) => {
+      mock.method(TenderdashRPC, 'getValidators', async () => ({ quorumHash: 'aaa', quorumType: 6, validators: [] }))
+      mock.method(DashCoreRPC, 'getQuorumsListExtended', async () => ({ llmq_25_67: hashes.map((h, i) => entry(h, (i + 1) * 100)) }))
+      mock.method(DashCoreRPC, 'getQuorumInfo', async (hash) => {
+        infoCalls.push(hash)
+        return { height: 100, quorumPublicKey: `pk-${hash}`, type: 6, quorumIndex: 0, members: [{ proTxHash: 'm1', valid: true }] }
+      })
+    }
+
+    const clear = () => {
+      cache.delete(PLATFORM_KEY)
+    }
+
+    // wait for a background (stale-while-revalidate) rebuild to repopulate the cache
+    const settled = async () => {
+      for (let i = 0; i < 500; i++) {
+        if (cache.get(PLATFORM_KEY)) return
+        await new Promise(resolve => setImmediate(resolve))
+      }
+      throw new Error('rebuild did not settle')
+    }
+
+    it('shares one rebuild across concurrent callers and refreshes live fields each rebuild', async () => {
+      const infoCalls = []
+      setup(['aaa', 'bbb'], infoCalls)
+      clear()
+
+      const results = await Promise.all(Array.from({ length: 5 }, () => utils.getPlatformQuorums()))
+      await settled()
+
+      // single-flight: 5 concurrent callers must not multiply the per-quorum RPCs
+      assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'bbb'])
+      assert.deepEqual(results[0].quorums.map(q => q.quorumHash), ['BBB', 'AAA'])
+      assert.equal(results[0].quorums.find(q => q.quorumHash === 'AAA').isCurrent, true)
+
+      // a rebuild re-fetches quorum info so live fields (member.valid) stay fresh
+      cache.delete(PLATFORM_KEY)
+      await utils.getPlatformQuorums()
+      await settled()
+      assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'aaa', 'bbb', 'bbb'])
+    })
+
+    it('serves stale during a pending rebuild but drops it once the rebuild fails', async () => {
+      const infoCalls = []
+      setup(['aaa'], infoCalls)
+      clear()
+      await utils.getPlatformQuorums()
+      await settled()
+
+      mock.method(TenderdashRPC, 'getValidators', async () => { throw new Error('backend down') })
+      cache.delete(PLATFORM_KEY)
+
+      // first request after expiry still gets the last good copy while the rebuild runs
+      const result = await utils.getPlatformQuorums()
+      assert.deepEqual(result.quorums.map(q => q.quorumHash), ['AAA'])
+
+      // let the failed background rebuild settle (it drops the stale copy)
+      await new Promise(resolve => setImmediate(resolve))
+      await new Promise(resolve => setImmediate(resolve))
+
+      // stale is gone: the next request waits for a rebuild and surfaces the error
+      await assert.rejects(utils.getPlatformQuorums(), /backend down/)
     })
   })
 })
