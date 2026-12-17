@@ -1,4 +1,4 @@
-const { describe, it, mock, before } = require('node:test')
+const { describe, it, mock, before, after } = require('node:test')
 const assert = require('node:assert').strict
 const utils = require('../../src/utils')
 const DashCoreRPC = require('../../src/dashcoreRpc')
@@ -1983,6 +1983,8 @@ describe('Utils', () => {
       mock.method(DashCoreRPC, 'getBlockHash', async () => 'blockHash')
     })
 
+    after(() => mock.restoreAll())
+
     it('should return the ban height of a validator banned before it left the list', async () => {
       mock.method(DashCoreRPC, 'getProTxInfo', async (proTxHash, blockHash, fallback = true) =>
         fallback
@@ -2016,7 +2018,7 @@ describe('Utils', () => {
     })
   })
   describe('buildProposerSchedule()', () => {
-    // three quorums of three members each, newest first, as getPlatformQuorums sorts them
+    // three quorums of three members each, newest first, as QuorumsService sorts them
     const quorums = [
       { quorumHash: 'CCC', creationHeight: 300, members: [{ proTxHash: 'C1' }, { proTxHash: 'C2' }, { proTxHash: 'C3' }] },
       { quorumHash: 'BBB', creationHeight: 200, members: [{ proTxHash: 'B3' }, { proTxHash: 'B1' }, { proTxHash: 'B2' }] },

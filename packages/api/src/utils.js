@@ -2,11 +2,8 @@ const crypto = require('crypto')
 const StateTransitionEnum = require('./enums/StateTransitionEnum')
 const DocumentActionEnum = require('./enums/DocumentActionEnum')
 const net = require('net')
-const { TCP_CONNECT_TIMEOUT, NETWORK, DPNS_CONTRACT, DPNS_CONTRACT_CACHE_KEY, DAPI_DOCUMENTS_QUERY_LIMIT, BANNED_STATE_CACHE_KEY, PLATFORM_QUORUMS_CACHE_KEY, VALIDATORS_CACHE_LIFE_INTERVAL, PROTX_LIST_CACHE_KEY, PROTX_LIST_CACHE_LIFE_INTERVAL, CORE_BLOCK_HASH_CACHE_KEY, CORE_BLOCK_HASH_CACHE_MAX_ENTRIES, CORE_BLOCK_HASH_CACHE_LIFE_INTERVAL, CORE_NETWORK_CACHE_KEY, CORE_NETWORK_CACHE_LIFE_INTERVAL, DUFFS_PER_DASH, CORE_BLOCKS_PER_DAY, CORE_GENESIS_BLOCK_SUBSIDY, CORE_SUBSIDY_HALVING_INTERVAL, POOLS_ROOT_TREE, EPOCH_KEY_OFFSET } = require('./constants')
+const { TCP_CONNECT_TIMEOUT, NETWORK, DPNS_CONTRACT, DPNS_CONTRACT_CACHE_KEY, DAPI_DOCUMENTS_QUERY_LIMIT, BANNED_STATE_CACHE_KEY, PROTX_LIST_CACHE_KEY, PROTX_LIST_CACHE_LIFE_INTERVAL, CORE_BLOCK_HASH_CACHE_KEY, CORE_BLOCK_HASH_CACHE_MAX_ENTRIES, CORE_BLOCK_HASH_CACHE_LIFE_INTERVAL, CORE_NETWORK_CACHE_KEY, CORE_NETWORK_CACHE_LIFE_INTERVAL, DUFFS_PER_DASH, CORE_BLOCKS_PER_DAY, CORE_GENESIS_BLOCK_SUBSIDY, CORE_SUBSIDY_HALVING_INTERVAL, POOLS_ROOT_TREE, EPOCH_KEY_OFFSET } = require('./constants')
 const DashCoreRPC = require('./dashcoreRpc')
-const TenderdashRPC = require('./tenderdashRpc')
-const Quorum = require('./models/Quorum')
-const QuorumTypeEnum = require('./enums/QuorumTypeEnum')
 const cache = require('./cache')
 const { base58 } = require('@scure/base')
 const Intervals = require('./enums/IntervalsEnum')
@@ -2401,47 +2398,6 @@ const blocksUntilCorePayment = (proTxHash, masternodes) => {
   return position === -1 ? null : position + 1
 }
 
-const getPlatformQuorums = async () => {
-  const cached = cache.get(PLATFORM_QUORUMS_CACHE_KEY)
-
-  if (cached) {
-    return cached
-  }
-
-  const { quorumHash: currentQuorumHash, quorumType } = await TenderdashRPC.getValidators()
-
-  const quorumsList = await DashCoreRPC.getQuorumsListExtended()
-
-  const quorums = await Promise.all(
-    (quorumsList[QuorumTypeEnum[quorumType]] ?? []).map(async (quorumEntry) => {
-      const [quorumHash] = Object.keys(quorumEntry)
-
-      const quorumInfo = await DashCoreRPC.getQuorumInfo(quorumHash, quorumType)
-
-      return Quorum.fromObject({
-        ...quorumInfo,
-        ...quorumEntry[quorumHash],
-        quorumHash: quorumHash.toUpperCase(),
-        members: (quorumInfo?.members ?? []).map(member => ({
-          ...member,
-          proTxHash: member.proTxHash.toUpperCase()
-        })),
-        isCurrent: quorumHash.toUpperCase() === currentQuorumHash?.toUpperCase()
-      })
-    })
-  )
-
-  const platformQuorums = {
-    quorumType,
-    currentQuorumHash: currentQuorumHash?.toUpperCase() ?? null,
-    quorums: quorums.sort((a, b) => b.creationHeight - a.creationHeight)
-  }
-
-  cache.set(PLATFORM_QUORUMS_CACHE_KEY, platformQuorums, VALIDATORS_CACHE_LIFE_INTERVAL)
-
-  return platformQuorums
-}
-
 const buildProposerSchedule = (quorums, currentQuorumHash, lastProposer, lastHeight, count) => {
   const currentIndex = quorums.findIndex(quorum => quorum.quorumHash === currentQuorumHash)
 
@@ -2803,7 +2759,6 @@ module.exports = {
   getProTxList,
   blocksUntilCorePayment,
   getFinalPoSeBanHeight,
-  getPlatformQuorums,
   buildProposerSchedule,
   calculateInterval,
   iso8601duration,
