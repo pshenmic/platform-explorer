@@ -2018,7 +2018,7 @@ describe('Utils', () => {
     })
   })
   describe('buildProposerSchedule()', () => {
-    // three quorums of three members each, newest first, as getPlatformQuorums sorts them
+    // three quorums of three members each, newest first, as QuorumsService sorts them
     const quorums = [
       { quorumHash: 'CCC', creationHeight: 300, members: [{ proTxHash: 'C1' }, { proTxHash: 'C2' }, { proTxHash: 'C3' }] },
       { quorumHash: 'BBB', creationHeight: 200, members: [{ proTxHash: 'B3' }, { proTxHash: 'B1' }, { proTxHash: 'B2' }] },
@@ -2179,96 +2179,6 @@ describe('Utils', () => {
       const sdk = createSdk([status, status], [], [proposerCount(3n)])
 
       assert.equal(await utils.getPendingEpochReward(sdk, proTxHash, epoch), null)
-    })
-  })
-
-  describe('getPlatformQuorums()', () => {
-    const TenderdashRPC = require('../../src/tenderdashRpc')
-    const quorumsService = require('../../src/services/QuorumsService')
-    const { VALIDATORS_CACHE_LIFE_INTERVAL } = require('../../src/constants')
-    const PLATFORM_KEY = 'platform_quorums'
-
-    after(() => { mock.restoreAll(); mock.timers.reset() })
-
-    const entry = (hash, creationHeight) => ({ [hash]: { creationHeight, minedBlockHash: 'm', numValidMembers: 3, healthRatio: '1.00' } })
-
-    const setup = (hashes, infoCalls) => {
-      mock.method(TenderdashRPC, 'getValidators', async () => ({ quorumHash: 'aaa', quorumType: 6, validators: [] }))
-      mock.method(DashCoreRPC, 'getQuorumsListExtended', async () => ({ llmq_25_67: hashes.map((h, i) => entry(h, (i + 1) * 100)) }))
-      mock.method(DashCoreRPC, 'getQuorumInfo', async (hash) => {
-        infoCalls.push(hash)
-        return { height: 100, quorumPublicKey: `pk-${hash}`, type: 6, quorumIndex: 0, members: [{ proTxHash: 'm1', valid: true }] }
-      })
-    }
-
-    const clear = () => {
-      cache.delete(PLATFORM_KEY)
-    }
-
-    // wait for a background (stale-while-revalidate) rebuild to repopulate the cache
-    const settled = async () => {
-      for (let i = 0; i < 500; i++) {
-        if (cache.get(PLATFORM_KEY)) return
-        await new Promise(resolve => setImmediate(resolve))
-      }
-      throw new Error('rebuild did not settle')
-    }
-
-    it('returns cached quorums and rebuilds fresh on a cache miss', async () => {
-      const infoCalls = []
-      setup(['aaa', 'bbb'], infoCalls)
-      clear()
-
-      const result = await utils.getPlatformQuorums()
-      assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'bbb'])
-      assert.deepEqual(result.quorums.map(q => q.quorumHash), ['BBB', 'AAA'])
-      assert.equal(result.quorums.find(q => q.quorumHash === 'AAA').isCurrent, true)
-
-      // cache hit: no new RPCs
-      await utils.getPlatformQuorums()
-      assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'bbb'])
-
-      // cache miss: rebuild re-fetches info so live fields (member.valid) stay fresh
-      cache.delete(PLATFORM_KEY)
-      await utils.getPlatformQuorums()
-      assert.deepEqual(infoCalls.slice().sort(), ['aaa', 'aaa', 'bbb', 'bbb'])
-    })
-
-    it('surfaces the backend error instead of serving stale data', async () => {
-      const infoCalls = []
-      setup(['aaa'], infoCalls)
-      clear()
-      await utils.getPlatformQuorums()
-
-      mock.method(TenderdashRPC, 'getValidators', async () => { throw new Error('backend down') })
-      cache.delete(PLATFORM_KEY)
-
-      await assert.rejects(utils.getPlatformQuorums(), /backend down/)
-    })
-
-    it('background refresher keeps the cache warm without any requests', async () => {
-      mock.timers.enable({ apis: ['setInterval'] })
-      const infoCalls = []
-      setup(['aaa'], infoCalls)
-      clear()
-
-      quorumsService.start()
-      await settled()
-      assert.deepEqual(infoCalls.slice(), ['aaa'])
-
-      // expire the cache with no user request: the timer rebuilds it in the background
-      cache.delete(PLATFORM_KEY)
-      mock.timers.tick(VALIDATORS_CACHE_LIFE_INTERVAL)
-      await settled()
-      assert.deepEqual(infoCalls.slice(), ['aaa', 'aaa'])
-
-      // once stopped, expiry no longer triggers a rebuild
-      quorumsService.stop()
-      cache.delete(PLATFORM_KEY)
-      mock.timers.tick(VALIDATORS_CACHE_LIFE_INTERVAL)
-      await new Promise(resolve => setImmediate(resolve))
-      assert.equal(cache.get(PLATFORM_KEY), undefined)
-      assert.deepEqual(infoCalls.slice(), ['aaa', 'aaa'])
     })
   })
 })

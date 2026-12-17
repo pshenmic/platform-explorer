@@ -10,12 +10,11 @@ const { base58 } = require('@scure/base')
 const DashCoreRPC = require('../dashcoreRpc')
 const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
-const { getPlatformQuorums } = require('../utils')
 
 const API_VERSION = require('../../package.json').version
 
 class MainController {
-  constructor (knex, sdk) {
+  constructor (knex, sdk, quorumsService) {
     this.blocksDAO = new BlocksDAO(knex, sdk)
     this.dataContractsDAO = new DataContractsDAO(knex, sdk)
     this.documentsDAO = new DocumentsDAO(knex, sdk)
@@ -25,6 +24,7 @@ class MainController {
     this.tokensDAO = new TokensDAO(knex, sdk)
     this.platformAddressesDAO = new PlatformAddressesDAO(knex, sdk)
     this.sdk = sdk
+    this.quorumsService = quorumsService
   }
 
   getStatus = async (request, response) => {
@@ -278,13 +278,13 @@ class MainController {
   }
 
   getQuorums = async (request, response) => {
-    const { quorums } = await getPlatformQuorums()
+    const { quorums } = await this.quorumsService.get()
 
     response.send(quorums.map(({ members, ...quorum }) => quorum))
   }
 
   getCurrentQuorum = async (request, response) => {
-    const { quorums } = await getPlatformQuorums()
+    const { quorums } = await this.quorumsService.get()
 
     const currentQuorum = quorums.find(quorum => quorum.isCurrent)
 
@@ -298,7 +298,7 @@ class MainController {
   getQuorumByHash = async (request, response) => {
     const { hash } = request.params
 
-    const { quorums } = await getPlatformQuorums()
+    const { quorums } = await this.quorumsService.get()
 
     const quorum = quorums.find(quorum => quorum.quorumHash === hash.toUpperCase())
 

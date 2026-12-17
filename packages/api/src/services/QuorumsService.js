@@ -76,4 +76,4 @@ class QuorumsService {
   }
 }
 
-module.exports = new QuorumsService()
+module.exports = QuorumsService

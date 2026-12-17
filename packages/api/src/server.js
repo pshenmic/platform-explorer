@@ -13,7 +13,7 @@ const IdentitiesController = require('./controllers/IdentitiesController')
 const DataContractsController = require('./controllers/DataContractsController')
 const ValidatorsController = require('./controllers/ValidatorsController')
 const { getKnex } = require('./utils')
-const quorumsService = require('./services/QuorumsService')
+const QuorumsService = require('./services/QuorumsService')
 const BlocksDAO = require('./dao/BlocksDAO')
 const RateController = require('./controllers/RateController')
 const MasternodeVotesController = require('./controllers/MasternodeVotesController')
@@ -43,6 +43,7 @@ function errorHandler (err, req, reply) {
 
 let knex
 let fastify
+let quorumsService
 
 module.exports = {
   start: async () => {
@@ -71,14 +72,16 @@ module.exports = {
 
     await knex.raw('select 1+1')
 
-    const mainController = new MainController(knex, sdk)
+    quorumsService = new QuorumsService()
+
+    const mainController = new MainController(knex, sdk, quorumsService)
     const epochController = new EpochController(knex, sdk)
-    const blocksController = new BlocksController(knex, sdk)
+    const blocksController = new BlocksController(knex, sdk, quorumsService)
     const transactionsController = new TransactionsController(knex, sdk)
     const dataContractsController = new DataContractsController(knex, sdk)
     const documentsController = new DocumentsController(knex, sdk)
     const identitiesController = new IdentitiesController(knex, sdk)
-    const validatorsController = new ValidatorsController(knex, sdk)
+    const validatorsController = new ValidatorsController(knex, sdk, quorumsService)
     const rateController = new RateController()
     const masternodeVotesController = new MasternodeVotesController(knex, sdk)
     const contestedResourcesController = new ContestedResourcesController(knex, sdk)
