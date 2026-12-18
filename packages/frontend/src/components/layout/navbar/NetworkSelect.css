@@ -71,6 +71,13 @@
   pointer-events: all;
 }
 
+@media screen and (max-width: 30em) {
+  .NetworkSelect__DropdownWrapper {
+    left: 0;
+    right: auto;
+  }
+}
+
 .InternalNavigation {
   position: relative;
   width: auto;
