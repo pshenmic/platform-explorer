@@ -33,6 +33,11 @@ export const NETWORK_OPTIONS: Record<string, NetworkOption> = {
   }
 }
 
+export const activeNetwork =
+  NETWORK_OPTIONS[NETWORKS_ENUM.MAINNET].explorerBaseUrl === process.env.NEXT_PUBLIC_BASE_URL
+    ? NETWORKS_ENUM.MAINNET
+    : NETWORKS_ENUM.TESTNET
+
 export const networks = [
   NETWORK_OPTIONS[NETWORKS_ENUM.MAINNET],
   NETWORK_OPTIONS[NETWORKS_ENUM.TESTNET]
