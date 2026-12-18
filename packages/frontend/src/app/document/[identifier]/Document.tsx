@@ -129,7 +129,7 @@ function Document({ identifier }: DocumentProps) {
   return (
     <PageDataContainer className={'Document'} title={'Document info'}>
       <div className={'Document__InfoBlocks'}>
-        <DocumentTotalCard className={'Document__InfoBlock'} document={document} rate={rate.data} />
+        <DocumentTotalCard className={'Document__InfoBlock'} document={document} rate={rate} />
 
         <div className={'Document__InfoBlock Document__Data'}>
           <div className={'Document__DataTitle'}>Data</div>
