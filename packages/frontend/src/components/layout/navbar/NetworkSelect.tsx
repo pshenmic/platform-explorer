@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Dropdown from './Dropdown'
 import { networks } from '../../../constants/networks'
 import { useActiveNetwork } from 'src/contexts'
@@ -13,9 +13,9 @@ function NetworkSelect() {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const cancelClose = () => {
+  const cancelClose = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current)
-  }
+  }, [])
 
   const openMenu = () => {
     cancelClose()
@@ -41,14 +41,18 @@ function NetworkSelect() {
       document.removeEventListener('pointerdown', onPointerDown)
       cancelClose()
     }
-  }, [])
+  }, [cancelClose])
 
   return (
     <div
       ref={rootRef}
       className={'NetworkSelect'}
-      onMouseEnter={openMenu}
-      onMouseLeave={scheduleClose}
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') openMenu()
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse') scheduleClose()
+      }}
     >
       <button
         type={'button'}
