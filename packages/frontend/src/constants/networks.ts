@@ -19,7 +19,7 @@ export const NETWORK_OPTIONS: Record<string, NetworkOption> = {
     name: NETWORKS_ENUM.MAINNET,
     subname: '',
     disabled: false,
-    explorerBaseUrl: process.env.NEXT_PUBLIC_MAINNET_BASE_URL || 'https://platform-explorer.com',
+    explorerBaseUrl: 'https://platform-explorer.com',
     l1explorerBaseUrl: 'https://dashscan.io',
     dataContractPE: process.env.NEXT_PUBLIC_MAINNET_PLATFORM_EXPLORER_DATA_CONTRACT_IDENTITY
   },
@@ -27,8 +27,7 @@ export const NETWORK_OPTIONS: Record<string, NetworkOption> = {
     name: NETWORKS_ENUM.TESTNET,
     subname: '',
     disabled: false,
-    explorerBaseUrl:
-      process.env.NEXT_PUBLIC_TESTNET_BASE_URL || 'https://testnet.platform-explorer.com',
+    explorerBaseUrl: 'https://testnet.platform-explorer.com',
     l1explorerBaseUrl: 'https://testnet.dashscan.io',
     dataContractPE: process.env.NEXT_PUBLIC_TESTNET_PLATFORM_EXPLORER_DATA_CONTRACT_IDENTITY
   }
@@ -40,10 +39,7 @@ export const networks = [
 ]
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/+$/, '')
-const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '')
-
 export const activeNetwork =
-  networks.find(network => network.explorerBaseUrl.replace(/\/+$/, '') === baseUrl)?.name ??
-  (apiUrl === 'https://platform-explorer.pshenmic.dev'
+  baseUrl === NETWORK_OPTIONS[NETWORKS_ENUM.MAINNET].explorerBaseUrl
     ? NETWORKS_ENUM.MAINNET
-    : NETWORKS_ENUM.TESTNET)
+    : NETWORKS_ENUM.TESTNET
