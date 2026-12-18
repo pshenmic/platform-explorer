@@ -437,6 +437,20 @@ module.exports = ({
       }
     },
     {
+      path: '/search/ai',
+      method: 'POST',
+      handler: mainController.aiSearch,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['query'],
+          properties: {
+            query: { type: 'string', minLength: 1, maxLength: 1000 }
+          }
+        }
+      }
+    },
+    {
       path: '/transaction/decode',
       method: 'POST',
       handler: transactionsController.decode,

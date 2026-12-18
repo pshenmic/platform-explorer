@@ -2655,6 +2655,11 @@ const getDpnsContract = async (sdk) => {
 }
 
 const getAliasInfo = async (aliasText, sdk) => {
+  // without sdk (AI DAO tools) the DPNS vote state is skipped, not fetched
+  if (!sdk) {
+    return { alias: aliasText, contestedState: null }
+  }
+
   const [label, domain] = aliasText.split('.')
 
   const normalizedLabel = convertToHomographSafeChars(label ?? '')
@@ -2701,6 +2706,11 @@ const getAliasDocumentForIdentifier = async (identifier, sdk) => {
 
 const getAliasDocumentForIdentifiers = async (identifiers, sdk) => {
   const identifiersWithoutDuplicates = identifiers.filter((item, pos) => identifiers.indexOf(item) === pos)
+
+  // without sdk (AI DAO tools) DPNS aliases are skipped; callers treat null as no alias
+  if (!sdk) {
+    return Object.fromEntries(identifiersWithoutDuplicates.map(identifier => [identifier, null]))
+  }
 
   if (identifiersWithoutDuplicates.length < 2) {
     const [identifier] = identifiersWithoutDuplicates

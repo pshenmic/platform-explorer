@@ -27,6 +27,7 @@
     "knex": "^2.5.1",
     "mmdb-lib": "^3.0.2",
     "node-fetch": "^2.6.11",
+    "openai": "^4.104.0",
     "pg": "^8.11.3"
   },
   "devDependencies": {

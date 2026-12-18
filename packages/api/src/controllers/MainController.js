@@ -10,6 +10,7 @@ const { base58 } = require('@scure/base')
 const DashCoreRPC = require('../dashcoreRpc')
 const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
+const AiSearchService = require('../services/AiSearchService')
 
 const API_VERSION = require('../../package.json').version
 
@@ -25,6 +26,7 @@ class MainController {
     this.platformAddressesDAO = new PlatformAddressesDAO(knex, sdk)
     this.sdk = sdk
     this.quorumsService = quorumsService
+    this.aiSearchService = new AiSearchService(knex, null, sdk)
   }
 
   getStatus = async (request, response) => {
@@ -247,6 +249,12 @@ class MainController {
     }
 
     response.send(result)
+  }
+
+  aiSearch = async (request, response) => {
+    const { query } = request.body
+
+    response.send({ answer: await this.aiSearchService.search(query) })
   }
 
   getQuorumInfo = async (request, response) => {

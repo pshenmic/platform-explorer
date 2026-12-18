@@ -38,6 +38,18 @@ module.exports = {
   WITHDRAWAL_CONTRACT: '4fJLR2GYTPFdomuTVvNy3VRrvWgvkKPzqehEBpNf2nk6',
   NETWORK: process.env.NETWORK ?? 'testnet',
   GEOIP_DB_PATH: process.env.GEOIP_DB_PATH ?? 'geoip/dbip-city-ipv4.mmdb',
+  // AI search: QwenCloud through the OpenAI-compatible API. Token Plan keys
+  // (sk-sp-) are served by their own endpoint, QWENCLOUD_BASE_URL overrides both.
+  QWENCLOUD_API_KEY: process.env.QWENCLOUD_API_KEY ?? process.env.QWEN_API_KEY ?? process.env.DASHSCOPE_API_KEY,
+  QWENCLOUD_BASE_URL: process.env.QWENCLOUD_BASE_URL ?? null,
+  QWENCLOUD_PAYG_BASE_URL: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+  QWENCLOUD_TOKEN_PLAN_BASE_URL: 'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1',
+  AI_SEARCH_MODEL: process.env.AI_SEARCH_MODEL ?? 'qwen3.7-plus',
+  AI_SEARCH_MAX_ROUNDS: 10,
+  AI_SEARCH_FORCE_ANSWER_ROUND: 4,
+  AI_SEARCH_MAX_TOKENS: 2048,
+  AI_SEARCH_MAX_ROWS: 100,
+  AI_SEARCH_SQL_TIMEOUT_MS: 1500,
   get genesisTime () {
     if (!genesisTime || isNaN(genesisTime)) {
       return TenderdashRPC.getBlockByHeight(1).then((blockInfo) => {

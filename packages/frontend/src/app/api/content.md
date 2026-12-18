@@ -65,6 +65,7 @@ Reference:
 * [Rate](#rate)
 * [Masternode Votes](#masternode-votes)
 * [Search](#search)
+* [AI Search](#ai-search)
 * [Decode Raw Transaction](#decode-raw-transaction)
 * [Identity Nonce](#identity-nonce)
 * [Identity Contract Nonce](#identity-contract-nonce)
@@ -3099,6 +3100,48 @@ GET /search?query=xyz
 | 200 | OK |
 | 404 | Requested resource not found. |
 | 500 | Internal Server Error |
+
+___
+### AI Search
+
+<!-- endpoint: POST /search/ai -->
+Chat assistant over the indexed data. An in-process LLM agent (QwenCloud via the OpenAI-compatible API) answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included). Requires `QWENCLOUD_API_KEY` on the API side (optionally `QWENCLOUD_BASE_URL`, `AI_SEARCH_MODEL`).
+
+#### Request body
+
+| Parameter | Description |
+| --- | --- |
+| `query` | Required question in natural language, 1–1000 characters. |
+
+#### Response notes
+
+- The model sees the table schemas with their indexes and approximate row counts, and must filter/sort by indexed columns, with `LIMIT` 100.
+- Six semantic explorer tools (`shielded_pool`, `shielded_flow_series`, `activity_series`, `list_objects`, `lookup_object`, `chain_stats`) wrap the optimized DAOs with uniform domain-level contracts: ISO periods, granularity/kind enums, server-side unit conversion (credits → DASH) and flow-vs-balance semantics; aggregates and custom joins use `run_sql`.
+- Queries run in a read-only transaction with a statement timeout; invalid or too slow queries are retried with the error fed back to the model.
+- Guardrails: a moderation call running in parallel with the first round rejects gibberish, injections and off-topic requests before any SQL; LIKE patterns may only end with a single `%` wildcard, anything else is rejected before execution.
+- The response is the answer text only: `{ "answer": "..." }`, Markdown, in the language of the question.
+- Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated.
+- Period methods default to the last 30 days when start/end are omitted; after 4 tool rounds with data in hand the model must compose the answer instead of querying further.
+
+```http
+POST /search/ai
+Content-Type: application/json
+
+{"query": "сколько документов создано за последние 7 дней?"}
+```
+
+```json
+{
+  "answer": "643 документа за последние 7 дней — на 12% больше, чем за предыдущие 7 дней."
+}
+```
+
+#### Status codes
+
+| Status | Meaning |
+| --- | --- |
+| 200 | OK |
+| 500 | Internal Server Error (including missing `QWENCLOUD_API_KEY`) |
 
 ___
 ### Transactions history
