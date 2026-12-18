@@ -18,7 +18,7 @@
   width: 150px;
 }
 
-.PublicKeyCard__InfoLine {
+.InfoLine.PublicKeyCard__InfoLine {
   justify-content: flex-start;
   margin-bottom: var(--pe-space-3_5);
 }
@@ -56,7 +56,7 @@
     width: 100%;
   }
 
-  .PublicKeyCard__InfoLine {
+  .InfoLine.PublicKeyCard__InfoLine {
     flex-wrap: wrap;
     justify-content: space-between;
   }
