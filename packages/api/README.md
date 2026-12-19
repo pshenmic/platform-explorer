@@ -2461,28 +2461,26 @@ Response codes:
 ```
 ___
 ### AI Search
-Chat assistant over the indexed data. An in-process LLM agent (QwenCloud via the OpenAI-compatible API) answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included). Requires `QWENCLOUD_API_KEY` (and optionally `QWENCLOUD_BASE_URL`, `AI_SEARCH_MODEL`).
+Chat assistant over the indexed data. An in-process LLM agent answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included).
 
 * `query` required, the question in natural language (1..1000 chars)
-* Queries run in a read-only transaction with a statement timeout; invalid or too slow queries are retried with the error fed back to the model
-* Guardrails: a moderation call running in parallel with the first round rejects gibberish, injections and off-topic requests before any SQL; LIKE patterns may only end with a single `%` wildcard, anything else is rejected before execution
 * The response is the answer text only: `{ "answer": "..." }`, Markdown, in the language of the question
 * Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated
 
 ```
 POST /search/ai
 {
-  "query": "сколько документов создано за последние 7 дней?"
+  "query": "How many documents were created in the last 7 days?"
 }
 
 {
-  "answer": "643 документа за последние 7 дней — на 12% больше, чем за предыдущие 7 дней."
+  "answer": "643 documents in the last 7 days — 12% more than in the previous 7 days."
 }
 ```
 Response codes:
 ```
 200: OK
-500: Internal Server Error (including missing QWENCLOUD_API_KEY)
+500: Internal Server Error
 ```
 ___
 ### Transactions history

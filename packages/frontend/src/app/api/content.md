@@ -3114,9 +3114,9 @@ Chat assistant over the indexed data. An in-process LLM agent (QwenCloud via the
 | `query` | Required question in natural language, 1–1000 characters. |
 
 #### Response notes
+Chat assistant over the indexed data. An in-process LLM agent answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included).
 
-- Queries run in a read-only transaction with a statement timeout; invalid or too slow queries are retried with the error fed back to the model.
-- Guardrails: a moderation call running in parallel with the first round rejects gibberish, injections and off-topic requests before any SQL; LIKE patterns may only end with a single `%` wildcard, anything else is rejected before execution.
+* `query` required, the question in natural language (1..1000 chars)
 - The response is the answer text only: `{ "answer": "..." }`, Markdown, in the language of the question.
 - Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated.
 
@@ -3124,12 +3124,12 @@ Chat assistant over the indexed data. An in-process LLM agent (QwenCloud via the
 POST /search/ai
 Content-Type: application/json
 
-{"query": "сколько документов создано за последние 7 дней?"}
+{"query": "How many documents were created in the last 7 days?"}
 ```
 
 ```json
 {
-  "answer": "643 документа за последние 7 дней — на 12% больше, чем за предыдущие 7 дней."
+  "answer": "643 documents in the last 7 days — 12% more than in the previous 7 days."
 }
 ```
 
@@ -3138,7 +3138,7 @@ Content-Type: application/json
 | Status | Meaning |
 | --- | --- |
 | 200 | OK |
-| 500 | Internal Server Error (including missing `QWENCLOUD_API_KEY`) |
+| 500 | Internal Server Error|
 
 ___
 ### Transactions history
