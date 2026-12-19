@@ -32,26 +32,26 @@ module.exports = class AiSearchDAO {
 
   getSchema = async () => {
     if (!this.schema) {
-      const rows = await this.knex('information_schema.columns')
-        .select('table_name', 'column_name', 'data_type')
-        .where('table_schema', 'public')
-        .whereRaw('table_name NOT LIKE ?', ['knex_%'])
-        .whereNot('table_name', 'refinery_schema_history')
-        .orderBy('table_name')
-        .orderBy('ordinal_position')
-
-      const indexes = await this.knex('pg_indexes')
-        .select('tablename', 'indexdef')
-        .where('schemaname', 'public')
-        .whereRaw('tablename NOT LIKE ?', ['knex_%'])
-        .whereNot('tablename', 'refinery_schema_history')
-        .orderBy('tablename')
-
-      // row counts let the model plan indexed filters instead of full scans
-      const sizeRows = await this.knex('pg_class')
-        .select('relname', 'reltuples')
-        .whereRaw("relnamespace = 'public'::regnamespace")
-        .where('relkind', 'r')
+      const [rows, indexes, sizeRows] = await Promise.all([
+        this.knex('information_schema.columns')
+          .select('table_name', 'column_name', 'data_type')
+          .where('table_schema', 'public')
+          .whereRaw('table_name NOT LIKE ?', ['knex_%'])
+          .whereNot('table_name', 'refinery_schema_history')
+          .orderBy('table_name')
+          .orderBy('ordinal_position'),
+        this.knex('pg_indexes')
+          .select('tablename', 'indexdef')
+          .where('schemaname', 'public')
+          .whereRaw('tablename NOT LIKE ?', ['knex_%'])
+          .whereNot('tablename', 'refinery_schema_history')
+          .orderBy('tablename'),
+        // row counts let the model plan indexed filters instead of full scans
+        this.knex('pg_class')
+          .select('relname', 'reltuples')
+          .whereRaw("relnamespace = 'public'::regnamespace")
+          .where('relkind', 'r')
+      ])
 
       const sizes = new Map(sizeRows.map(({ relname, reltuples }) => [relname, reltuples]))
 

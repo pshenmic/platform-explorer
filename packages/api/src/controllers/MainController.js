@@ -26,7 +26,7 @@ class MainController {
     this.platformAddressesDAO = new PlatformAddressesDAO(knex, sdk)
     this.sdk = sdk
     this.quorumsService = quorumsService
-    this.aiSearchService = new AiSearchService(knex, null, sdk)
+    this.aiSearchService = new AiSearchService(knex, sdk)
   }
 
   getStatus = async (request, response) => {

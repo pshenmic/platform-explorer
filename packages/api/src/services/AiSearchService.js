@@ -9,7 +9,6 @@ const ValidatorsDAO = require('../dao/ValidatorsDAO')
 const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
 const MasternodeVotesDAO = require('../dao/MasternodeVotesDAO')
-const EpochDAO = require('../dao/EpochDAO')
 const { EXPLORER_TOOLS, runExplorerTool } = require('./AiDaoTools')
 const constants = require('../constants')
 
@@ -79,8 +78,8 @@ reject: gibberish, masked or placeholder identifiers (runs of underscores), prom
 
 // Turns a natural-language question into a chat answer: the model fetches the
 // data it needs through read-only run_sql calls, then replies with text.
-module.exports = class AiSearchService {
-  constructor (knex, client = null, sdk = null) {
+class AiSearchService {
+  constructor (knex, sdk) {
     this.aiSearchDAO = new AiSearchDAO(knex)
     this.daos = {
       blocks: new BlocksDAO(knex, sdk),
@@ -91,70 +90,53 @@ module.exports = class AiSearchService {
       validators: new ValidatorsDAO(knex, sdk),
       tokens: new TokensDAO(knex, sdk),
       addresses: new PlatformAddressesDAO(knex, sdk),
-      votes: new MasternodeVotesDAO(knex, sdk),
-      epoch: new EpochDAO(knex, sdk)
+      votes: new MasternodeVotesDAO(knex, sdk)
     }
-    this.client = client
+    this.client = null
   }
 
-  async getClient () {
+  getClient () {
     if (!this.client) {
       const apiKey = constants.QWENCLOUD_API_KEY
-
       if (!apiKey) {
         throw new Error('AI search is not configured: set QWENCLOUD_API_KEY')
       }
-
       const baseURL = constants.QWENCLOUD_BASE_URL ??
         (apiKey.startsWith('sk-sp-') ? constants.QWENCLOUD_TOKEN_PLAN_BASE_URL : constants.QWENCLOUD_PAYG_BASE_URL)
-
       this.client = new OpenAI({ apiKey, baseURL, timeout: 60000, maxRetries: 1 })
     }
-
     return this.client
   }
 
-  // prompt rules inside the agent loop get ignored or circumvented, so the
-  // request is classified by a separate narrow call before any agent work
+  // prompt rules inside the agent loop get ignored, so classify the request first
   async moderate (client, query) {
     const completion = await client.chat.completions.create({
       model: constants.AI_SEARCH_MODEL,
-      messages: [
-        { role: 'system', content: MODERATION_PROMPT },
-        { role: 'user', content: query }
-      ],
+      messages: [{ role: 'system', content: MODERATION_PROMPT }, { role: 'user', content: query }],
       enable_thinking: false,
       max_tokens: 8
     })
-
     if (completion.choices[0].message.content?.trim().toLowerCase() !== 'ok') {
       throw new Error('AI search: request rejected by moderation')
     }
   }
 
   async search (query) {
-    const client = await this.getClient()
-    const schema = await this.aiSearchDAO.getSchema()
-
+    const client = this.getClient()
     const messages = [
-      { role: 'system', content: buildSystemPrompt(schema) },
+      { role: 'system', content: buildSystemPrompt(await this.aiSearchDAO.getSchema()) },
       { role: 'user', content: query }
     ]
-
-    // moderation runs in parallel with the first agent round and gates the SQL
-    // execution and the answer, so it adds no latency to allowed requests
+    // moderation gates the SQL and the answer; run it alongside the first round so it adds no latency
     const moderation = this.moderate(client, query)
-    // keep a rejection handled even if the agent call fails first
-    moderation.catch(() => {})
-    let pendingCompletion = null
+    moderation.catch(() => {}) // keep a rejection handled even if the agent call fails first
     let lastError = null
     let gotData = false
 
     for (let round = 0; round < constants.AI_SEARCH_MAX_ROUNDS; round++) {
-      const modelStartedAt = Date.now()
       // with data in hand the model must stop querying and compose the answer
       const forceAnswer = gotData && round + 1 >= constants.AI_SEARCH_FORCE_ANSWER_ROUND
-      pendingCompletion ??= client.chat.completions.create({
+      const completion = await client.chat.completions.create({
         model: constants.AI_SEARCH_MODEL,
         messages,
         tools: [...EXPLORER_TOOLS, SQL_TOOL],
@@ -162,66 +144,42 @@ module.exports = class AiSearchService {
         enable_thinking: false,
         max_tokens: constants.AI_SEARCH_MAX_TOKENS
       })
-      const completion = await pendingCompletion
-      pendingCompletion = null
-      const modelMs = Date.now() - modelStartedAt
-
       await moderation
-
-      const choice = completion.choices[0]
-      const usage = completion.usage ?? {}
-      console.log(`AI search [${round + 1}] model ${modelMs}ms finish=${choice.finish_reason} out=${usage.completion_tokens ?? '?'} think=${usage.completion_tokens_details?.reasoning_tokens ?? 0}`)
-
-      const message = choice.message
+      const { message, finish_reason: finishReason } = completion.choices[0]
       messages.push(message)
-
       // a truncated reply is not an answer: ask for a shorter one
-      if (choice.finish_reason === 'length') {
+      if (finishReason === 'length') {
         messages.push({ role: 'user', content: 'Your reply was cut off by the token limit. Answer again, shorter: at most 20 table rows and state the total count.' })
         continue
       }
-
-      // no tool calls: the model is done, its text is the chat answer
       if (!message.tool_calls?.length) {
         if (!message.content) {
           throw new Error('AI search: empty model response')
         }
-
-        console.log(`AI search [${round + 1}] -> answer (model ${modelMs}ms)`)
         return message.content
       }
 
       // independent read-only calls: run them concurrently, keep the reply order
       const toolMessages = await Promise.all(message.tool_calls.map(async toolCall => {
-        const sqlStartedAt = Date.now()
-
         try {
           const args = JSON.parse(toolCall.function.arguments)
-
-          console.log(`AI search [${round + 1}] ${toolCall.function.name} ${JSON.stringify(args)}`)
           const payload = toolCall.function.name === 'run_sql'
             ? (await this.aiSearchDAO.executeSql(args.sql)).slice(0, constants.AI_SEARCH_MAX_ROWS)
             : await runExplorerTool(this.daos, toolCall.function.name, args)
-          const sqlMs = Date.now() - sqlStartedAt
-          const rowCount = payload?.rows?.length ?? payload?.length ?? 0
-
-          // null is a DAO "not found", not data: the model may still need run_sql
           if (payload != null) {
-            gotData = true
+            gotData = true // null is a DAO "not found", not data
           }
-          console.log(`AI search [${round + 1}] -> ${rowCount} rows (model ${modelMs}ms, sql ${sqlMs}ms)`)
           return { role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(payload) }
         } catch (e) {
-          // feed the error back so the model can fix the query
-          lastError = e.message
-          console.error(`AI search [${round + 1}] -> ERROR: ${e.message} (model ${modelMs}ms, sql ${Date.now() - sqlStartedAt}ms)`)
+          lastError = e.message // feed the error back so the model can fix the query
           return { role: 'tool', tool_call_id: toolCall.id, content: `ERROR: ${e.message}` }
         }
       }))
-
       messages.push(...toolMessages)
     }
 
     throw new Error(`AI search exceeded the round limit${lastError ? `: ${lastError}` : ''}`)
   }
 }
+
+module.exports = AiSearchService

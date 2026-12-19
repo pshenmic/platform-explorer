@@ -6,8 +6,7 @@ const { getShieldedDirection } = require('../enums/ShieldedTransitionEnum')
 
 // The model speaks domain concepts, not house DAO signatures: every house
 // quirk (boolean direction, Date objects, credits, type maps) is absorbed here.
-const CREDITS_PER_DASH = 10e10
-const dash = v => Number((Number(v ?? 0) / CREDITS_PER_DASH).toFixed(2))
+const dash = v => Number((Number(v ?? 0) / constants.CREDITS_PER_DASH).toFixed(2))
 
 const GRANULARITY_MS = { hour: 3600000, day: 86400000, week: 604800000, month: 2592000000 }
 const DEFAULT_PERIOD_MS = 30 * 86400000
@@ -90,7 +89,7 @@ const PERIOD_ARG = {
 const GRANULARITY_ARG = { type: 'string', enum: Object.keys(GRANULARITY_MS), description: 'bucket size, default day' }
 const PAGE_ARGS = {
   page: { type: 'integer', minimum: 1 },
-  limit: { type: 'integer', minimum: 1, maximum: 100 },
+  limit: { type: 'integer', minimum: 1, maximum: constants.AI_SEARCH_MAX_ROWS },
   order: { type: 'string', enum: ['asc', 'desc'] }
 }
 
@@ -315,7 +314,7 @@ const HANDLERS = {
   chain_stats: chainStats
 }
 
-const runExplorerTool = async (daos, name, args = {}) => {
+const runExplorerTool = async (daos, name, args) => {
   const handler = HANDLERS[name]
 
   if (!handler) {

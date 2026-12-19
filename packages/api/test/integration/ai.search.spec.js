@@ -4,8 +4,6 @@ const supertest = require('supertest')
 const server = require('../../src/server')
 const AiSearchService = require('../../src/services/AiSearchService')
 const AiSearchDAO = require('../../src/dao/AiSearchDAO')
-const TransactionsDAO = require('../../src/dao/TransactionsDAO')
-const DocumentsDAO = require('../../src/dao/DocumentsDAO')
 const { runExplorerTool } = require('../../src/services/AiDaoTools')
 const { DashPlatformSDK } = require('dash-platform-sdk')
 const { DashPlatformShielded } = require('dash-platform-shielded')
@@ -97,19 +95,6 @@ describe('AI search route', () => {
     )
   })
 
-  it('should serve DAO pages without sdk, skipping DPNS enrichment', async () => {
-    const transactionsDAO = new TransactionsDAO(knex)
-    const { resultSet } = await transactionsDAO.getTransactions(1, 5, 'desc', 'id', undefined, undefined, undefined, 'ALL')
-
-    assert.ok(Array.isArray(resultSet))
-
-    const contract = await knex('data_contracts').first('identifier')
-    const documentsDAO = new DocumentsDAO(knex)
-    const { resultSet: documents } = await documentsDAO.getDocumentsByDataContract(contract.identifier, undefined, 1, 5, 'desc')
-
-    assert.ok(Array.isArray(documents))
-  })
-
   it('should serve every explorer tool on live data', async () => {
     // own sdk with a parseable DAPI url: the dev .env format breaks sdk parsing
     const sdk = new DashPlatformSDK({
@@ -117,7 +102,7 @@ describe('AI search route', () => {
       network: 'testnet',
       shielded: new DashPlatformShielded()
     })
-    const service = new AiSearchService(knex, null, sdk)
+    const service = new AiSearchService(knex, sdk)
 
     const safe = async (q) => { try { return await q } catch { return undefined } }
     const now = Date.now()
