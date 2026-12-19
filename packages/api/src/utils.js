@@ -2,7 +2,7 @@ const crypto = require('crypto')
 const StateTransitionEnum = require('./enums/StateTransitionEnum')
 const DocumentActionEnum = require('./enums/DocumentActionEnum')
 const net = require('net')
-const { TCP_CONNECT_TIMEOUT, NETWORK, DPNS_CONTRACT, DPNS_CONTRACT_CACHE_KEY, DAPI_DOCUMENTS_QUERY_LIMIT, BANNED_STATE_CACHE_KEY, PROTX_LIST_CACHE_KEY, PROTX_LIST_CACHE_LIFE_INTERVAL, CORE_BLOCK_HASH_CACHE_KEY, CORE_BLOCK_HASH_CACHE_MAX_ENTRIES, CORE_BLOCK_HASH_CACHE_LIFE_INTERVAL, CORE_NETWORK_CACHE_KEY, CORE_NETWORK_CACHE_LIFE_INTERVAL, DUFFS_PER_DASH, CORE_BLOCKS_PER_DAY, CORE_GENESIS_BLOCK_SUBSIDY, CORE_SUBSIDY_HALVING_INTERVAL, POOLS_ROOT_TREE, EPOCH_KEY_OFFSET } = require('./constants')
+const { TCP_CONNECT_TIMEOUT, NETWORK, DPNS_CONTRACT, DPNS_CONTRACT_CACHE_KEY, DAPI_DOCUMENTS_QUERY_LIMIT, BANNED_STATE_CACHE_KEY, PROTX_LIST_CACHE_KEY, PROTX_LIST_CACHE_LIFE_INTERVAL, CORE_BLOCK_HASH_CACHE_KEY, CORE_BLOCK_HASH_CACHE_MAX_ENTRIES, CORE_BLOCK_HASH_CACHE_LIFE_INTERVAL, CORE_NETWORK_CACHE_KEY, CORE_NETWORK_CACHE_LIFE_INTERVAL, DUFFS_PER_DASH, CREDITS_PER_DASH, CORE_BLOCKS_PER_DAY, CORE_GENESIS_BLOCK_SUBSIDY, CORE_SUBSIDY_HALVING_INTERVAL, POOLS_ROOT_TREE, EPOCH_KEY_OFFSET } = require('./constants')
 const DashCoreRPC = require('./dashcoreRpc')
 const cache = require('./cache')
 const { base58 } = require('@scure/base')
@@ -2527,6 +2527,8 @@ const iso8601duration = function (milliseconds) {
   return parts.join('')
 }
 
+const creditsToDash = credits => Number((Number(credits ?? 0) / CREDITS_PER_DASH).toFixed(2))
+
 const buildIndexBuffer = (name) => {
   const lengthBuffer = Buffer.alloc(1)
   lengthBuffer.writeUInt8(name.length, 0)
@@ -2762,6 +2764,7 @@ module.exports = {
   buildProposerSchedule,
   calculateInterval,
   iso8601duration,
+  creditsToDash,
   getAliasInfo,
   getAliasStateByVote,
   buildIndexBuffer,

@@ -9,23 +9,13 @@ const ValidatorsDAO = require('../dao/ValidatorsDAO')
 const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
 const MasternodeVotesDAO = require('../dao/MasternodeVotesDAO')
-const { EXPLORER_TOOLS, runExplorerTool } = require('./AiDaoTools')
+const { EXPLORER_TOOLS, runExplorerTool, tool } = require('./AiDaoTools')
 const constants = require('../constants')
 
-const SQL_TOOL = {
-  type: 'function',
-  function: {
-    name: 'run_sql',
-    description: 'Run a single read-only SELECT query against the explorer PostgreSQL database and return the rows as JSON',
-    parameters: {
-      type: 'object',
-      properties: {
-        sql: { type: 'string', description: 'A single SELECT (or WITH ... SELECT) statement, with LIMIT' }
-      },
-      required: ['sql']
-    }
-  }
-}
+const SQL_TOOL = tool('run_sql',
+  'Run a single read-only SELECT query against the explorer PostgreSQL database and return the rows as JSON',
+  { sql: { type: 'string', description: 'A single SELECT (or WITH ... SELECT) statement, with LIMIT' } },
+  ['sql'])
 
 const buildSystemPrompt = (schema) => `You are the AI assistant of the Dash Platform blockchain explorer: a chat helper that answers questions about the indexed blockchain data.
 

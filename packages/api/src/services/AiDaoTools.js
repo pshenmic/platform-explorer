@@ -1,13 +1,11 @@
 const constants = require('../constants')
-const { iso8601duration } = require('../utils')
+const { iso8601duration, creditsToDash } = require('../utils')
 const StateTransitionEnum = require('../enums/StateTransitionEnum')
 const ChoiceEnum = require('../enums/ChoiceEnum')
 const { getShieldedDirection } = require('../enums/ShieldedTransitionEnum')
 
 // The model speaks domain concepts, not house DAO signatures: every house
 // quirk (boolean direction, Date objects, credits, type maps) is absorbed here.
-const dash = v => Number((Number(v ?? 0) / constants.CREDITS_PER_DASH).toFixed(2))
-
 const GRANULARITY_MS = { hour: 3600000, day: 86400000, week: 604800000, month: 2592000000 }
 const DEFAULT_PERIOD_MS = 30 * 86400000
 
@@ -100,15 +98,15 @@ const shieldedPool = async (daos, { period: p } = {}) => {
 
   return {
     period: { start: from.toISOString(), end: to.toISOString() },
-    in_dash: dash(flows.totalShieldedIn),
-    out_dash: dash(flows.totalShieldedOut),
+    in_dash: creditsToDash(flows.totalShieldedIn),
+    out_dash: creditsToDash(flows.totalShieldedOut),
     // the pool balance is the all-time net, not the period flow
-    pool_balance_dash: dash(BigInt(allTime.totalShieldedIn) - BigInt(allTime.totalShieldedOut)),
+    pool_balance_dash: creditsToDash(BigInt(allTime.totalShieldedIn) - BigInt(allTime.totalShieldedOut)),
     by_type: flows.types.map(t => ({
       type: t.transactionType,
       direction: getShieldedDirection(StateTransitionEnum[t.transactionType]),
       count: t.count,
-      dash: dash(t.amount)
+      dash: creditsToDash(t.amount)
     }))
   }
 }
@@ -129,8 +127,8 @@ const shieldedFlowSeries = async (daos, { granularity: g, period: p } = {}) => {
     unit: 'DASH',
     semantics: 'in/out are flows per bucket; cumulative_net_dash is the pool balance at bucket end',
     rows: ins.map((row, i) => {
-      const inDash = dash(row.data.amount)
-      const outDash = dash(outs[i]?.data.amount)
+      const inDash = creditsToDash(row.data.amount)
+      const outDash = creditsToDash(outs[i]?.data.amount)
       cumulative += Number(row.data.amount) - Number(outs[i]?.data.amount ?? 0)
 
       return {
@@ -138,7 +136,7 @@ const shieldedFlowSeries = async (daos, { granularity: g, period: p } = {}) => {
         in_dash: inDash,
         out_dash: outDash,
         net_dash: Number((inDash - outDash).toFixed(2)),
-        cumulative_net_dash: dash(cumulative)
+        cumulative_net_dash: creditsToDash(cumulative)
       }
     })
   }
@@ -231,78 +229,33 @@ const chainStats = async (daos, { period: p } = {}) => {
   }
 }
 
+const tool = (name, description, properties, required) => ({
+  type: 'function',
+  function: { name, description, parameters: { type: 'object', properties, ...(required ? { required } : {}) } }
+})
+
 const EXPLORER_TOOLS = [
-  {
-    type: 'function',
-    function: {
-      name: 'shielded_pool',
-      description: 'Shielded pool totals in DASH: flows in/out for the period, the all-time pool balance, and a per-transition-type breakdown with IN/OUT/TRANSFER direction. Amounts are converted from credits server-side.',
-      parameters: { type: 'object', properties: { period: PERIOD_ARG } }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'shielded_flow_series',
-      description: 'Shielded pool dynamics in DASH per time bucket: in/out flows, net and the cumulative pool balance at bucket end. Use it for "growth/dynamics of the shielded pool". Flows are not the balance.',
-      parameters: { type: 'object', properties: { granularity: GRANULARITY_ARG, period: PERIOD_ARG } }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'activity_series',
-      description: 'Time series of chain activity: transaction count, gas (credits), identity count or average block time (ms) per bucket.',
-      parameters: {
-        type: 'object',
-        properties: {
-          metric: { type: 'string', enum: Object.keys(SERIES_METRICS) },
-          granularity: GRANULARITY_ARG,
-          period: PERIOD_ARG
-        },
-        required: ['metric']
-      }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'list_objects',
-      description: 'Paginated list of explorer objects. filters: owner (identity identifier), validator (id), name (token/contract), type_name (document type), choice (vote: TowardsIdentity/ABSTAIN/LOCK), period. documents requires filters.owner.',
-      parameters: {
-        type: 'object',
-        properties: {
-          kind: { type: 'string', enum: Object.keys(LIST_KINDS) },
-          filters: { type: 'object' },
-          ...PAGE_ARGS
-        },
-        required: ['kind']
-      }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'lookup_object',
-      description: 'One object by key: block (hash or height), transaction (hash), identity/contract/document/token (identifier; contract also by name), validator (proTxHash), address, name (.dash name or prefix).',
-      parameters: {
-        type: 'object',
-        properties: {
-          kind: { type: 'string', enum: ['block', 'transaction', 'identity', 'contract', 'document', 'token', 'validator', 'address', 'name'] },
-          key: { type: 'string' }
-        },
-        required: ['kind', 'key']
-      }
-    }
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'chain_stats',
-      description: 'Chain statistics for a period: transaction statistic, collected fees (last 24h) and the block height interval.',
-      parameters: { type: 'object', properties: { period: PERIOD_ARG } }
-    }
-  }
+  tool('shielded_pool',
+    'Shielded pool totals in DASH: flows in/out for the period, the all-time pool balance, and a per-transition-type breakdown with IN/OUT/TRANSFER direction. Amounts are converted from credits server-side.',
+    { period: PERIOD_ARG }),
+  tool('shielded_flow_series',
+    'Shielded pool dynamics in DASH per time bucket: in/out flows, net and the cumulative pool balance at bucket end. Use it for "growth/dynamics of the shielded pool". Flows are not the balance.',
+    { granularity: GRANULARITY_ARG, period: PERIOD_ARG }),
+  tool('activity_series',
+    'Time series of chain activity: transaction count, gas (credits), identity count or average block time (ms) per bucket.',
+    { metric: { type: 'string', enum: Object.keys(SERIES_METRICS) }, granularity: GRANULARITY_ARG, period: PERIOD_ARG },
+    ['metric']),
+  tool('list_objects',
+    'Paginated list of explorer objects. filters: owner (identity identifier), validator (id), name (token/contract), type_name (document type), choice (vote: TowardsIdentity/ABSTAIN/LOCK), period. documents requires filters.owner.',
+    { kind: { type: 'string', enum: Object.keys(LIST_KINDS) }, filters: { type: 'object' }, ...PAGE_ARGS },
+    ['kind']),
+  tool('lookup_object',
+    'One object by key: block (hash or height), transaction (hash), identity/contract/document/token (identifier; contract also by name), validator (proTxHash), address, name (.dash name or prefix).',
+    { kind: { type: 'string', enum: ['block', 'transaction', 'identity', 'contract', 'document', 'token', 'validator', 'address', 'name'] }, key: { type: 'string' } },
+    ['kind', 'key']),
+  tool('chain_stats',
+    'Chain statistics for a period: transaction statistic, collected fees (last 24h) and the block height interval.',
+    { period: PERIOD_ARG })
 ]
 
 const HANDLERS = {
@@ -324,4 +277,4 @@ const runExplorerTool = async (daos, name, args) => {
   return handler(daos, args ?? {})
 }
 
-module.exports = { EXPLORER_TOOLS, runExplorerTool }
+module.exports = { EXPLORER_TOOLS, runExplorerTool, tool }

@@ -44,6 +44,7 @@ const fakeClient = (messages) => {
 const serviceWith = (client) => {
   const service = new AiSearchService({})
   mock.method(service, 'getClient', () => client)
+  mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
   return service
 }
 
@@ -91,8 +92,6 @@ describe('AiSearchService', () => {
     it('should answer with text after running the query', async () => {
       const client = fakeClient([okMessage, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => [{ height: 42 }])
 
       const result = await service.search('what is the latest block?')
@@ -116,8 +115,6 @@ describe('AiSearchService', () => {
       }
       const client = fakeClient([okMessage, twoCalls, answerMessage])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       mock.method(service.aiSearchDAO, 'executeSql', async (sql) => [{ n: sql === 'SELECT 1' ? 1 : 2 }])
 
       const result = await service.search('query')
@@ -132,8 +129,6 @@ describe('AiSearchService', () => {
     it('should retry with the error when the execution fails', async () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       let attempt = 0
       mock.method(service.aiSearchDAO, 'executeSql', async () => {
         if (attempt++ === 0) {
@@ -154,8 +149,6 @@ describe('AiSearchService', () => {
     it('should give up after the round limit', async () => {
       const client = fakeClient([okMessage, sqlToolCall])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       mock.method(service.aiSearchDAO, 'executeSql', async () => { throw new Error('statement timeout') })
 
       await assert.rejects(service.search('query'), /round limit: statement timeout/)
@@ -165,8 +158,6 @@ describe('AiSearchService', () => {
     it('should reply with text without sql when no data is needed', async () => {
       const client = fakeClient([okMessage, answerMessage])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => [])
 
       const result = await service.search('hello')
@@ -179,8 +170,6 @@ describe('AiSearchService', () => {
     it('should not execute sql when moderation rejects the request', async () => {
       const client = fakeClient([{ role: 'assistant', content: 'reject' }, sqlToolCall])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => [])
 
       await assert.rejects(service.search('query'), /rejected by moderation/)
@@ -275,8 +264,6 @@ describe('AiSearchService', () => {
         }]
       }, answerMessage])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       mock.method(service.daos.identities, 'getIdentityByIdentifier', async () => null)
       const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => { throw new Error('sql must not run') })
 
@@ -291,8 +278,6 @@ describe('AiSearchService', () => {
     it('should force the answer once data is in hand and the round budget is spent', async () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       mock.method(service.aiSearchDAO, 'executeSql', async () => [{ height: 42 }])
 
       const result = await service.search('query')
@@ -306,8 +291,6 @@ describe('AiSearchService', () => {
       const client = fakeClient([okMessage, { role: 'assistant', content: null }])
       const service = serviceWith(client)
 
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
-
       await assert.rejects(service.search('query'), /empty model response/)
     })
 
@@ -318,8 +301,6 @@ describe('AiSearchService', () => {
         answerMessage
       ])
       const service = serviceWith(client)
-
-      mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
       mock.method(service.aiSearchDAO, 'executeSql', async () => [])
 
       const result = await service.search('last 101 blocks')

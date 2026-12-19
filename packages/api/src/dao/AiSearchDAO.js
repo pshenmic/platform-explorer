@@ -56,12 +56,10 @@ module.exports = class AiSearchDAO {
       const sizes = new Map(sizeRows.map(({ relname, reltuples }) => [relname, reltuples]))
 
       const tables = new Map()
-
       for (const { table_name: table, column_name: column, data_type: type } of rows) {
         if (!tables.has(table)) {
           tables.set(table, { columns: [], indexes: [] })
         }
-
         tables.get(table).columns.push(`${column} ${type}`)
       }
 
@@ -71,10 +69,8 @@ module.exports = class AiSearchDAO {
 
       this.schema = [...tables]
         .map(([table, { columns, indexes }]) => {
-          const reltuples = sizes.get(table)
-          // reltuples is -1 until the first ANALYZE
+          const reltuples = sizes.get(table) // -1 until the first ANALYZE
           const size = reltuples >= 0 ? ` ~${Math.round(reltuples)} rows` : ''
-
           return `${table}(${columns.join(', ')})${size}${indexes.map(indexdef => `\n  index: ${indexdef}`).join('')}`
         })
         .join('\n')
