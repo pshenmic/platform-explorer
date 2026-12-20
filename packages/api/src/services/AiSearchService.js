@@ -87,12 +87,11 @@ class AiSearchService {
 
   getClient () {
     if (!this.client) {
-      const apiKey = constants.QWENCLOUD_API_KEY
-      if (!apiKey) {
-        throw new Error('AI search is not configured: set QWENCLOUD_API_KEY')
+      const apiKey = constants.OPENAI_API_KEY
+      const baseURL = constants.OPENAI_BASE_URL
+      if (!apiKey || !baseURL) {
+        throw new Error('AI search is not configured: set OPENAI_API_KEY and OPENAI_BASE_URL')
       }
-      const baseURL = constants.QWENCLOUD_BASE_URL ??
-        (apiKey.startsWith('sk-sp-') ? constants.QWENCLOUD_TOKEN_PLAN_BASE_URL : constants.QWENCLOUD_PAYG_BASE_URL)
       this.client = new OpenAI({ apiKey, baseURL, timeout: 60000, maxRetries: 1 })
     }
     return this.client

@@ -104,8 +104,8 @@ services:
       DASHCORE_PASS: ${CORE_RPC_PASSWORD:?CORE_RPC_PASSWORD must be set}
       EPOCH_CHANGE_TIME: ${EPOCH_CHANGE_TIME:-3600000}
       TCP_CONNECT_TIMEOUT: ${TCP_CONNECT_TIMEOUT:-400}
-      QWENCLOUD_API_KEY: ${QWENCLOUD_API_KEY:-}
-      QWENCLOUD_BASE_URL: ${QWENCLOUD_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       AI_SEARCH_MODEL: ${AI_SEARCH_MODEL:-}
     # No `ports:` here on purpose — a fixed host port cannot be published by
     # more than one replica. haproxy fronts these and publishes API_PORT.

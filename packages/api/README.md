@@ -22,11 +22,10 @@ DASHCORE_PASS=password
 EPOCH_CHANGE_TIME=3600000
 ```
 
-Optional, enables the AI chat endpoint (`POST /search/ai`). Uses QwenCloud (OpenAI-compatible API) via the `openai` SDK:
+Optional, enables the AI chat endpoint (`POST /search/ai`). Works with any OpenAI-compatible API via the `openai` SDK:
 ```
-QWENCLOUD_API_KEY=sk-your-key-here
-# Override the endpoint if needed (Token Plan sk-sp- keys are routed automatically):
-# QWENCLOUD_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+OPENAI_API_KEY=sk-your-key-here
+OPENAI_BASE_URL=https://your-provider.example/v1
 # AI_SEARCH_MODEL=qwen3.7-plus
 ```
 

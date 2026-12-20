@@ -312,37 +312,33 @@ describe('AiSearchService', () => {
       assert.ok(correction)
     })
 
-    it('should route the endpoint by key type', async () => {
+    it('should use the configured endpoint and require both key and base url', () => {
       const saved = {
-        QWENCLOUD_API_KEY: constants.QWENCLOUD_API_KEY,
-        QWENCLOUD_BASE_URL: constants.QWENCLOUD_BASE_URL
+        OPENAI_API_KEY: constants.OPENAI_API_KEY,
+        OPENAI_BASE_URL: constants.OPENAI_BASE_URL
       }
 
       try {
-        constants.QWENCLOUD_BASE_URL = null
+        constants.OPENAI_API_KEY = 'sk-test'
+        constants.OPENAI_BASE_URL = 'https://gateway.example/v1'
+        assert.equal(new AiSearchService({}).getClient().baseURL, 'https://gateway.example/v1')
 
-        constants.QWENCLOUD_API_KEY = 'sk-sp-test'
-        assert.match((await new AiSearchService({}).getClient()).baseURL, /token-plan/)
-
-        constants.QWENCLOUD_API_KEY = 'sk-test'
-        assert.match((await new AiSearchService({}).getClient()).baseURL, /dashscope-intl/)
-
-        constants.QWENCLOUD_BASE_URL = 'https://gateway.example/v1'
-        assert.equal((await new AiSearchService({}).getClient()).baseURL, 'https://gateway.example/v1')
+        constants.OPENAI_BASE_URL = undefined
+        assert.throws(() => new AiSearchService({}).getClient(), /not configured/)
       } finally {
         Object.assign(constants, saved)
       }
     })
 
     it('should fail clearly when no api key is configured', async () => {
-      const saved = constants.QWENCLOUD_API_KEY
-      constants.QWENCLOUD_API_KEY = undefined
+      const saved = constants.OPENAI_API_KEY
+      constants.OPENAI_API_KEY = undefined
 
       try {
         const service = new AiSearchService({})
         await assert.rejects(service.search('query'), /not configured/)
       } finally {
-        constants.QWENCLOUD_API_KEY = saved
+        constants.OPENAI_API_KEY = saved
       }
     })
   })

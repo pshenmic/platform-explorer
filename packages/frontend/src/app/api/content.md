@@ -3105,7 +3105,7 @@ ___
 ### AI Search
 
 <!-- endpoint: POST /search/ai -->
-Chat assistant over the indexed data. An in-process LLM agent (QwenCloud via the OpenAI-compatible API) answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included). Requires `QWENCLOUD_API_KEY` on the API side (optionally `QWENCLOUD_BASE_URL`, `AI_SEARCH_MODEL`).
+Chat assistant over the indexed data. An in-process LLM agent (any OpenAI-compatible API) answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included). Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` on the API side (optionally `AI_SEARCH_MODEL`).
 
 #### Request body
 
