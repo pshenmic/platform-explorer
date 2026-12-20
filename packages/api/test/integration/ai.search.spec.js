@@ -2,9 +2,9 @@ const { describe, it, before, after, mock } = require('node:test')
 const assert = require('node:assert').strict
 const supertest = require('supertest')
 const server = require('../../src/server')
-const AiSearchService = require('../../src/services/AiSearchService')
-const AiSearchDAO = require('../../src/dao/AiSearchDAO')
-const { runExplorerTool } = require('../../src/services/AiDaoTools')
+const AiSearchService = require('../../src/ai/AiSearchService')
+const AiSearchDAO = require('../../src/ai/AiSearchDAO')
+const { runExplorerTool } = require('../../src/ai/tools')
 const { DashPlatformSDK } = require('dash-platform-sdk')
 const { DashPlatformShielded } = require('dash-platform-shielded')
 const tenderdashRpc = require('../../src/tenderdashRpc')
@@ -38,6 +38,33 @@ describe('AI search route', () => {
   after(async () => {
     await server.stop()
     await knex.destroy()
+  })
+
+  it('should attach a chart of indexed transactions in the Markdown answer', async context => {
+    const call = (name, args) => ({
+      role: 'assistant',
+      tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(args) } }]
+    })
+    const messages = [
+      { role: 'assistant', content: 'ok' },
+      call('activity_series', {
+        metric: 'transactions',
+        period: { start: '2026-01-01T00:00:00Z', end: '2026-01-03T00:00:00Z' }
+      }),
+      call('create_chart', { type: 'line', title: 'Transactions', source: 'activity_series', label: 'timestamp', value: 'value' }),
+      { role: 'assistant', content: 'Daily transaction counts.' }
+    ]
+    const create = async () => ({ choices: [{ message: messages.shift() }] })
+    context.mock.method(AiSearchService.prototype, 'getClient', () => ({ chat: { completions: { create } } }))
+
+    const { body } = await client.post('/search/ai')
+      .send({ query: 'Plot daily transaction counts on January 1 and 2, 2026' })
+      .expect(200)
+
+    assert.deepEqual(Object.keys(body), ['answer'])
+    assert.match(body.answer, /^Daily transaction counts\.\n\n```mermaid\nxychart/)
+    assert.match(body.answer, /x-axis \["2026-01-01", "2026-01-02"\]/)
+    assert.match(body.answer, /line \[\d+, \d+\]\n```$/)
   })
 
   it('should return the chat answer text', async () => {

@@ -10,7 +10,7 @@ const { base58 } = require('@scure/base')
 const DashCoreRPC = require('../dashcoreRpc')
 const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
-const AiSearchService = require('../services/AiSearchService')
+const AiSearchService = require('../ai/AiSearchService')
 
 const API_VERSION = require('../../package.json').version
 

@@ -3105,7 +3105,7 @@ ___
 ### AI Search
 
 <!-- endpoint: POST /search/ai -->
-Chat assistant over the indexed data. An in-process LLM agent (any OpenAI-compatible API) answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included). Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` on the API side (optionally `AI_SEARCH_MODEL`).
+The assistant answers questions about indexed blockchain data using explorer tools and read-only SQL. Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` on the API side (optionally `AI_SEARCH_MODEL`).
 
 #### Request body
 
@@ -3114,10 +3114,9 @@ Chat assistant over the indexed data. An in-process LLM agent (any OpenAI-compat
 | `query` | Required question in natural language, 1–1000 characters. |
 
 #### Response notes
-Chat assistant over the indexed data. An in-process LLM agent answers the question as text: it runs read-only SQL queries against the database when it needs data, then replies with a human-readable Markdown answer (tables included).
-
-* `query` required, the question in natural language (1..1000 chars)
-- The response is the answer text only: `{ "answer": "..." }`, Markdown, in the language of the question.
+- The response is `{ "answer": "..." }` with Markdown in the language of the question.
+- Ask for a chart in `query`, for example “Plot daily transaction counts over the last week.” The answer includes a fenced `mermaid` block built from rows retrieved during the request. Clients can render it with Mermaid.
+- Line and bar charts show trends and comparisons (up to 100 points). Pie charts show shares (up to 12 slices). Sankey diagrams show positive flows without cycles (up to 20 links). Flowcharts, sequence diagrams and timelines show relationships, interactions and events (up to 12 rows).
 - Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated.
 
 ```http

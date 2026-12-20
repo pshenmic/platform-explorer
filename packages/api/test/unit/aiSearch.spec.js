@@ -1,8 +1,8 @@
 const { describe, it, mock } = require('node:test')
 const assert = require('node:assert').strict
-const AiSearchService = require('../../src/services/AiSearchService')
-const AiSearchDAO = require('../../src/dao/AiSearchDAO')
-const { runExplorerTool } = require('../../src/services/AiDaoTools')
+const AiSearchService = require('../../src/ai/AiSearchService')
+const AiSearchDAO = require('../../src/ai/AiSearchDAO')
+const { runExplorerTool } = require('../../src/ai/tools')
 const constants = require('../../src/constants')
 
 const sqlToolCall = {
@@ -20,6 +20,12 @@ const sqlToolCall = {
 
 const answerMessage = { role: 'assistant', content: 'The latest block is 42.' }
 const okMessage = { role: 'assistant', content: 'ok' }
+
+const toolMessage = (name, args) => ({
+  role: 'assistant',
+  content: null,
+  tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(args) } }]
+})
 
 // scripted OpenAI client: returns the given messages one by one and records
 // the requests it received
@@ -44,7 +50,7 @@ const fakeClient = (messages) => {
 const serviceWith = (client) => {
   const service = new AiSearchService({})
   mock.method(service, 'getClient', () => client)
-  mock.method(service.aiSearchDAO, 'getSchema', async () => 'blocks(height integer)')
+  mock.method(service.daos.aiSearch, 'getSchema', async () => 'blocks(height integer)')
   return service
 }
 
@@ -92,7 +98,7 @@ describe('AiSearchService', () => {
     it('should answer with text after running the query', async () => {
       const client = fakeClient([okMessage, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-      const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => [{ height: 42 }])
+      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [{ height: 42 }])
 
       const result = await service.search('what is the latest block?')
 
@@ -115,7 +121,7 @@ describe('AiSearchService', () => {
       }
       const client = fakeClient([okMessage, twoCalls, answerMessage])
       const service = serviceWith(client)
-      mock.method(service.aiSearchDAO, 'executeSql', async (sql) => [{ n: sql === 'SELECT 1' ? 1 : 2 }])
+      mock.method(service.daos.aiSearch, 'executeSql', async (sql) => [{ n: sql === 'SELECT 1' ? 1 : 2 }])
 
       const result = await service.search('query')
 
@@ -130,7 +136,7 @@ describe('AiSearchService', () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
       let attempt = 0
-      mock.method(service.aiSearchDAO, 'executeSql', async () => {
+      mock.method(service.daos.aiSearch, 'executeSql', async () => {
         if (attempt++ === 0) {
           throw new Error('column does not exist')
         }
@@ -149,7 +155,7 @@ describe('AiSearchService', () => {
     it('should give up after the round limit', async () => {
       const client = fakeClient([okMessage, sqlToolCall])
       const service = serviceWith(client)
-      mock.method(service.aiSearchDAO, 'executeSql', async () => { throw new Error('statement timeout') })
+      mock.method(service.daos.aiSearch, 'executeSql', async () => { throw new Error('statement timeout') })
 
       await assert.rejects(service.search('query'), /round limit: statement timeout/)
       assert.equal(client.requests.length, constants.AI_SEARCH_MAX_ROUNDS + 1)
@@ -178,7 +184,7 @@ describe('AiSearchService', () => {
     it('should reply with text without sql when no data is needed', async () => {
       const client = fakeClient([okMessage, answerMessage])
       const service = serviceWith(client)
-      const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => [])
+      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
 
       const result = await service.search('hello')
 
@@ -190,7 +196,7 @@ describe('AiSearchService', () => {
     it('should not execute sql when moderation rejects the request', async () => {
       const client = fakeClient([{ role: 'assistant', content: 'reject' }, sqlToolCall])
       const service = serviceWith(client)
-      const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => [])
+      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
 
       await assert.rejects(service.search('query'), /rejected by moderation/)
       assert.equal(executeSql.mock.callCount(), 0)
@@ -285,7 +291,7 @@ describe('AiSearchService', () => {
       }, answerMessage])
       const service = serviceWith(client)
       mock.method(service.daos.identities, 'getIdentityByIdentifier', async () => null)
-      const executeSql = mock.method(service.aiSearchDAO, 'executeSql', async () => { throw new Error('sql must not run') })
+      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => { throw new Error('sql must not run') })
 
       const result = await service.search('who is MISSING?')
 
@@ -298,7 +304,7 @@ describe('AiSearchService', () => {
     it('should force the answer once data is in hand and the round budget is spent', async () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-      mock.method(service.aiSearchDAO, 'executeSql', async () => [{ height: 42 }])
+      mock.method(service.daos.aiSearch, 'executeSql', async () => [{ height: 42 }])
 
       const result = await service.search('query')
 
@@ -321,7 +327,7 @@ describe('AiSearchService', () => {
         answerMessage
       ])
       const service = serviceWith(client)
-      mock.method(service.aiSearchDAO, 'executeSql', async () => [])
+      mock.method(service.daos.aiSearch, 'executeSql', async () => [])
 
       const result = await service.search('last 101 blocks')
 
@@ -363,8 +369,122 @@ describe('AiSearchService', () => {
     })
   })
 
-  describe('explorer tool input guards', () => {
+  describe('charts', () => {
+    const chart = { type: 'line', title: 'Transactions', source: 'activity_series', label: 'timestamp', value: 'value' }
+    const render = (rows, options = {}) => runExplorerTool({}, 'create_chart', {
+      ...chart, source: 'run_sql', label: 'name', ...options
+    }, new Map([['run_sql', rows]]))
+
+    it('should read each activity metric from the field returned by its DAO', async () => {
+      const series = async () => [{ timestamp: '2026-01-01', data: { txs: 0, gas: 42, registeredIdentities: 7, avgBlockTime: null } }]
+      const daos = {
+        transactions: { getHistorySeries: series, getGasHistorySeries: series },
+        identities: { getIdentitiesHistorySeries: series },
+        blocks: { getAvgBlockTimeHistorySeries: series }
+      }
+
+      for (const [metric, expected] of Object.entries({ transactions: 0, gas: 42, identities: 7, avg_block_time: null })) {
+        const { rows } = await runExplorerTool(daos, 'activity_series', { metric })
+        assert.equal(rows[0].value, expected, metric)
+      }
+    })
+
+    it('should attach the chart from this request and keep it out of the model response budget', async () => {
+      const requestChart = toolMessage('create_chart', chart)
+      const client = fakeClient([
+        okMessage, toolMessage('activity_series', { metric: 'transactions' }), requestChart, answerMessage,
+        okMessage, requestChart, answerMessage
+      ])
+      const service = serviceWith(client)
+      mock.method(service.daos.transactions, 'getHistorySeries', async () => [
+        { timestamp: '2026-01-01T00:00:00.000Z', data: { txs: 0 } },
+        { timestamp: '2026-01-02T00:00:00.000Z', data: { txs: 17 } }
+      ])
+
+      const answer = await service.search('Chart daily transactions')
+
+      assert.ok(client.requests[1].tools.some(t => t.function.name === 'create_chart'))
+      assert.ok(answer.startsWith(answerMessage.content))
+      assert.match(answer, /```mermaid\nxychart[\s\S]*line \[0, 17\]\n```$/)
+      const result = client.requests[3].messages.find(m => m.tool_call_id === 'create_chart')
+      assert.doesNotMatch(result.content, /ERROR|xychart/)
+
+      const next = await service.search('Chart them again', [{ role: 'assistant', content: answer }])
+      assert.equal(next, answerMessage.content)
+      assert.match(client.requests[6].messages.find(m => m.tool_call_id === 'create_chart').content, /^ERROR/)
+    })
+
+    it('should chart numeric database strings, signed values and transaction shares', async () => {
+      const bar = await render([{ name: 'A', value: '-1.5' }, { name: 'B', value: '3' }], { type: 'bar' })
+      assert.match(bar, /bar \[-1.5, 3\]/)
+
+      const data = { transactions: [{ transactionType: 'BATCH', count: 10 }, { transactionType: 'TRANSFER', count: 3 }] }
+      const pie = await runExplorerTool({}, 'create_chart', {
+        type: 'pie', source: 'chain_stats', title: 'Транзакции', label: 'transactionType', value: 'count'
+      }, new Map([['chain_stats', data]]))
+      assert.match(pie, /pie showData title Транзакции\n\s*"BATCH" : 10\n\s*"TRANSFER" : 3/)
+    })
+
+    it('should let the model correct the columns and only attach the server-generated plot', async () => {
+      const request = { ...chart, source: 'run_sql', label: 'day', value: 'count' }
+      const client = fakeClient([
+        okMessage, sqlToolCall, toolMessage('create_chart', { ...request, value: 'missing' }),
+        toolMessage('create_chart', request),
+        { role: 'assistant', content: 'Trend\n\n```mermaid\nxychart\n  line [999, 999]\n```' }
+      ])
+      const service = serviceWith(client)
+      mock.method(service.daos.aiSearch, 'executeSql', async () => [{ day: 'Mon', count: 4 }, { day: 'Tue', count: 7 }])
+
+      const answer = await service.search('Plot it')
+
+      assert.match(client.requests[3].messages.find(m => m.tool_call_id === 'create_chart').content, /^ERROR: missing chart column/)
+      assert.equal(answer.match(/```mermaid/g).length, 1)
+      assert.match(answer, /line \[4, 7\]/)
+      assert.doesNotMatch(answer, /999/)
+    })
+
+    it('should use row order for transfers, relationships and events', async () => {
+      const edges = [{ name: 'Alice', to: 'Bob', value: 5 }, { name: 'Bob', to: 'Carol', value: 3 }]
+      const diagram = type => render(edges, { type, target: 'to' })
+      assert.match(await diagram('sankey'), /"Alice","Bob",5\n"Bob","Carol",3/)
+      assert.match(await diagram('flowchart'), /flowchart[\s\S]*Alice[\s\S]*Bob[\s\S]*Carol/)
+      assert.match(await diagram('sequence'), /sequenceDiagram[\s\S]*->>.*: 5[\s\S]*->>.*: 3/)
+      assert.match(await render([{ name: 'Block 7', value: 'Created' }], { type: 'timeline' }), /Block 7 : Created/)
+    })
+
+    it('should reject unsafe labels, missing or misleading values and invalid diagrams', async () => {
+      const rows = [{ name: 'A', value: 2 }, { name: 'B', value: 3 }]
+      await assert.rejects(render(rows, { type: 'constructor' }), /type/)
+      await assert.rejects(render(rows, { title: 'a\n```' }), /label|title/)
+      await assert.rejects(render(rows, { label: 'constructor' }), /field|column/)
+      await assert.rejects(render(rows, { value: 'unknown' }), /field|column/)
+      await assert.rejects(render([]), /rows/)
+      await assert.rejects(render(Array(101).fill(rows[0])), /rows/)
+      for (const name of ['bad"label', '%%{init}%%', '<script>', 'x\nclick n0']) {
+        await assert.rejects(render([{ name, value: 1 }], { type: 'bar' }), /label/)
+      }
+      for (const value of [null, '', NaN, Infinity, false, '1, 2']) {
+        await assert.rejects(render([{ name: 'A', value }], { type: 'bar' }), /numeric|number/)
+      }
+      await assert.rejects(render([{ name: 'A', value: -1 }], { type: 'pie' }), /positive/)
+      await assert.rejects(render([rows[0], rows[0]], { type: 'pie' }), /unique|duplicate/)
+      await assert.rejects(render([
+        { name: 'A', to: 'B', value: 1 }, { name: 'B', to: 'A', value: 1 }
+      ], { type: 'sankey', target: 'to' }), /cycle/)
+    })
+  })
+
+  describe('explorer tool guards', () => {
     const mustNotCall = async () => { throw new Error('must not be called') }
+
+    it('should cap SQL results before returning them to the model', async () => {
+      const rows = Array.from({ length: constants.AI_SEARCH_MAX_ROWS + 1 }, (_, height) => ({ height }))
+      const daos = { aiSearch: { executeSql: async () => rows } }
+
+      const result = await runExplorerTool(daos, 'run_sql', { sql: 'SELECT height FROM blocks' })
+
+      assert.deepEqual(result, rows.slice(0, constants.AI_SEARCH_MAX_ROWS))
+    })
 
     it('should reject LIKE wildcards in names before they reach the DAO', async () => {
       const daos = {
@@ -403,10 +523,17 @@ describe('AiSearchService', () => {
       assert.equal(args[0], 10) // page x limit <= 1000
     })
 
+    it('should reject non-string tool names before dispatch', async () => {
+      const daos = { aiSearch: { executeSql: mustNotCall } }
+
+      await assert.rejects(runExplorerTool(daos, ['run_sql'], { sql: 'SELECT 1' }), /unknown explorer tool/)
+    })
+
     it('should reject prototype keys in enum lookups instead of resolving them', async () => {
       await assert.rejects(runExplorerTool({}, 'constructor', {}), /unknown explorer tool/)
       await assert.rejects(runExplorerTool({}, 'activity_series', { metric: 'constructor' }), /metric must be one of/)
       await assert.rejects(runExplorerTool({}, 'list_objects', { kind: 'constructor' }), /kind must be one of/)
+      await assert.rejects(runExplorerTool({}, 'lookup_object', { kind: 'constructor', key: 'test' }), /kind must be one of/)
       await assert.rejects(runExplorerTool({}, 'shielded_flow_series', { granularity: 'constructor' }), /granularity must be one of/)
     })
   })
