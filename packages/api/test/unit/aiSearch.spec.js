@@ -342,4 +342,52 @@ describe('AiSearchService', () => {
       }
     })
   })
+
+  describe('explorer tool input guards', () => {
+    const mustNotCall = async () => { throw new Error('must not be called') }
+
+    it('should reject LIKE wildcards in names before they reach the DAO', async () => {
+      const daos = {
+        identities: { getIdentitiesByDPNSName: mustNotCall },
+        tokens: { getTokensByName: mustNotCall },
+        contracts: { getDataContractByName: mustNotCall }
+      }
+
+      await assert.rejects(runExplorerTool(daos, 'lookup_object', { kind: 'name', key: '%' }), /key must be/)
+      await assert.rejects(runExplorerTool(daos, 'lookup_object', { kind: 'name', key: 'a_b' }), /key must be/)
+      await assert.rejects(runExplorerTool(daos, 'lookup_object', { kind: 'contract', key: '%' }), /key must be/)
+      await assert.rejects(runExplorerTool(daos, 'list_objects', { kind: 'tokens', filters: { name: '%' } }), /filters.name must be/)
+    })
+
+    it('should reject malformed keys and filters', async () => {
+      await assert.rejects(runExplorerTool({}, 'lookup_object', { kind: 'identity', key: "x'; DROP TABLE blocks;--" }), /key must be/)
+      await assert.rejects(runExplorerTool({}, 'lookup_object', { kind: 'block', key: 'not a hash' }), /key must be/)
+      await assert.rejects(runExplorerTool({}, 'list_objects', { kind: 'documents', filters: { owner: 'bad owner' } }), /filters.owner must be/)
+      await assert.rejects(runExplorerTool({}, 'list_objects', { kind: 'blocks', filters: { validator: 'bad validator!' } }), /filters.validator must be/)
+    })
+
+    it('should cap series buckets and reject inverted periods', async () => {
+      const wide = { start: '2020-01-01T00:00:00Z', end: '2026-01-01T00:00:00Z' }
+
+      await assert.rejects(runExplorerTool({}, 'activity_series', { metric: 'transactions', granularity: 'hour', period: wide }), /at most 100 buckets/)
+      await assert.rejects(runExplorerTool({}, 'shielded_flow_series', { granularity: 'day', period: wide }), /at most 100 buckets/)
+      await assert.rejects(runExplorerTool({}, 'chain_stats', { period: { start: '2026-01-02T00:00:00Z', end: '2026-01-01T00:00:00Z' } }), /before period.end/)
+    })
+
+    it('should clamp deep pages to bound the offset scan', async () => {
+      let args
+      const daos = { blocks: { getBlocks: async (...a) => { args = a; return { resultSet: [], pagination: { total: 0 } } } } }
+
+      await runExplorerTool(daos, 'list_objects', { kind: 'blocks', page: 999999, limit: 100 })
+
+      assert.equal(args[0], 10) // page x limit <= 1000
+    })
+
+    it('should reject prototype keys in enum lookups instead of resolving them', async () => {
+      await assert.rejects(runExplorerTool({}, 'constructor', {}), /unknown explorer tool/)
+      await assert.rejects(runExplorerTool({}, 'activity_series', { metric: 'constructor' }), /metric must be one of/)
+      await assert.rejects(runExplorerTool({}, 'list_objects', { kind: 'constructor' }), /kind must be one of/)
+      await assert.rejects(runExplorerTool({}, 'shielded_flow_series', { granularity: 'constructor' }), /granularity must be one of/)
+    })
+  })
 })

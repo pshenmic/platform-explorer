@@ -4,24 +4,34 @@ const StateTransitionEnum = require('../enums/StateTransitionEnum')
 const ChoiceEnum = require('../enums/ChoiceEnum')
 const { getShieldedDirection } = require('../enums/ShieldedTransitionEnum')
 
+// Tool args come from the model and are untrusted, while the DAOs assume
+// pre-validated input: one text rule for every key/filter — alnum, dot, dash,
+// no LIKE wildcards, quotes or spaces. Period dates are checked by period().
+const SAFE_TEXT = /^[A-Za-z0-9.-]{0,100}$/
+const TEXT_ERROR = 'must be at most 100 chars of letters, digits, dot or dash'
+
 // The model speaks domain concepts, not house DAO signatures: every house
 // quirk (boolean direction, Date objects, credits, type maps) is absorbed here.
 const GRANULARITY_MS = { hour: 3600000, day: 86400000, week: 604800000, month: 2592000000 }
 const DEFAULT_PERIOD_MS = 30 * 86400000
 
 const period = ({ start, end } = {}) => {
-  const from = start ?? Date.now() - DEFAULT_PERIOD_MS
-  const to = end ?? Date.now()
+  const from = new Date(start ?? Date.now() - DEFAULT_PERIOD_MS)
+  const to = new Date(end ?? Date.now())
 
-  if (isNaN(new Date(from).getTime()) || isNaN(new Date(to).getTime())) {
+  if (isNaN(from.getTime()) || isNaN(to.getTime())) {
     throw new Error('period.start/period.end must be ISO timestamps, e.g. 2026-11-18T00:00:00Z')
   }
 
-  return [new Date(from), new Date(to)]
+  if (from >= to) {
+    throw new Error('period.start must be before period.end')
+  }
+
+  return [from, to]
 }
 
 const granularity = (g = 'day') => {
-  const ms = GRANULARITY_MS[g]
+  const ms = Object.hasOwn(GRANULARITY_MS, g) ? GRANULARITY_MS[g] : undefined
 
   if (!ms) {
     throw new Error(`granularity must be one of: ${Object.keys(GRANULARITY_MS).join(', ')}`)
@@ -30,11 +40,33 @@ const granularity = (g = 'day') => {
   return [iso8601duration(ms), ms]
 }
 
-const pageLimitOrder = ({ page = 1, limit = 20, order = 'desc' } = {}) => [
-  Math.max(Number(page) || 1, 1),
-  Math.min(Math.max(Number(limit) || 20, 1), constants.AI_SEARCH_MAX_ROWS),
-  order === 'asc' ? 'asc' : 'desc'
-]
+// an unbounded period x granularity would blow up generate_series and its
+// lateral subqueries
+const MAX_SERIES_BUCKETS = 100
+
+const seriesWindow = (p, g) => {
+  const [from, to] = period(p)
+  const [interval, ms] = granularity(g)
+
+  if ((to - from) / ms > MAX_SERIES_BUCKETS) {
+    throw new Error(`period too wide for granularity "${g}": at most ${MAX_SERIES_BUCKETS} buckets, narrow the period or coarsen the granularity`)
+  }
+
+  return [from, to, interval, ms]
+}
+
+// bound the offset scan: deep pages must narrow filters instead
+const MAX_OFFSET = 1000
+
+const pageLimitOrder = ({ page = 1, limit = 20, order = 'desc' } = {}) => {
+  const cappedLimit = Math.min(Math.max(Number(limit) || 20, 1), constants.AI_SEARCH_MAX_ROWS)
+
+  return [
+    Math.min(Math.max(Number(page) || 1, 1), Math.max(1, Math.floor(MAX_OFFSET / cappedLimit))),
+    cappedLimit,
+    order === 'asc' ? 'asc' : 'desc'
+  ]
+}
 
 const projectBlock = b => ({
   height: b.header.height,
@@ -84,7 +116,7 @@ const PERIOD_ARG = {
     end: { type: 'string', description: 'ISO timestamp' }
   }
 }
-const GRANULARITY_ARG = { type: 'string', enum: Object.keys(GRANULARITY_MS), description: 'bucket size, default day' }
+const GRANULARITY_ARG = { type: 'string', enum: Object.keys(GRANULARITY_MS), description: 'bucket size, default day; period/granularity must fit at most 100 buckets' }
 const PAGE_ARGS = {
   page: { type: 'integer', minimum: 1 },
   limit: { type: 'integer', minimum: 1, maximum: constants.AI_SEARCH_MAX_ROWS },
@@ -112,8 +144,7 @@ const shieldedPool = async (daos, { period: p } = {}) => {
 }
 
 const shieldedFlowSeries = async (daos, { granularity: g, period: p } = {}) => {
-  const [from, to] = period(p)
-  const [interval, ms] = granularity(g)
+  const [from, to, interval, ms] = seriesWindow(p, g)
   const [ins, outs, allTime] = await Promise.all([
     daos.transactions.getShieldHistorySeries(from, to, interval, ms, true),
     daos.transactions.getShieldHistorySeries(from, to, interval, ms, false),
@@ -150,15 +181,14 @@ const SERIES_METRICS = {
 }
 
 const activitySeries = async (daos, { metric, granularity: g, period: p } = {}) => {
-  const entry = SERIES_METRICS[metric]
+  const entry = Object.hasOwn(SERIES_METRICS, metric) ? SERIES_METRICS[metric] : undefined
 
   if (!entry) {
     throw new Error(`metric must be one of: ${Object.keys(SERIES_METRICS).join(', ')}`)
   }
 
   const [dao, method, unit] = entry
-  const [from, to] = period(p)
-  const [interval, ms] = granularity(g)
+  const [from, to, interval, ms] = seriesWindow(p, g)
   const rows = await daos[dao][method](from, to, interval, ms)
 
   return { unit, rows: rows.map(r => ({ timestamp: r.timestamp, value: r.data.amount })) }
@@ -189,18 +219,24 @@ const LIST_KINDS = {
 const LIST_PROJECT = { blocks: projectBlock, transactions: projectTx, documents: projectDoc }
 
 const listObjects = async (daos, { kind, filters = {}, page, limit, order } = {}) => {
-  const entry = LIST_KINDS[kind]
+  const entry = Object.hasOwn(LIST_KINDS, kind) ? LIST_KINDS[kind] : undefined
 
   if (!entry) {
     throw new Error(`kind must be one of: ${Object.keys(LIST_KINDS).join(', ')}`)
+  }
+
+  for (const [field, value] of Object.entries(filters)) {
+    if (typeof value === 'string' && !SAFE_TEXT.test(value)) {
+      throw new Error(`filters.${field} ${TEXT_ERROR}`)
+    }
   }
 
   return lean(await entry(daos, filters, pageLimitOrder({ page, limit, order })), LIST_PROJECT[kind])
 }
 
 const lookupObject = async (daos, { kind, key } = {}) => {
-  if (key == null || key === '') {
-    throw new Error('lookup requires a key (hash, height, identifier, proTxHash, address or .dash name)')
+  if (typeof key !== 'string' || key === '' || !SAFE_TEXT.test(key)) {
+    throw new Error(`key ${TEXT_ERROR}`)
   }
 
   switch (kind) {
@@ -268,7 +304,9 @@ const HANDLERS = {
 }
 
 const runExplorerTool = async (daos, name, args) => {
-  const handler = HANDLERS[name]
+  // hasOwn: a prototype key like "constructor" would resolve to a function and
+  // leak the daos object back to the model as the tool result
+  const handler = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : undefined
 
   if (!handler) {
     throw new Error(`unknown explorer tool: ${name}`)
