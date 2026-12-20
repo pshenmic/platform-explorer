@@ -252,9 +252,9 @@ class MainController {
   }
 
   aiSearch = async (request, response) => {
-    const { query } = request.body
+    const { query, history } = request.body
 
-    response.send({ answer: await this.aiSearchService.search(query) })
+    response.send({ answer: await this.aiSearchService.search(query, history) })
   }
 
   getQuorumInfo = async (request, response) => {

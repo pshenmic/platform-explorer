@@ -445,7 +445,22 @@ module.exports = ({
           type: 'object',
           required: ['query'],
           properties: {
-            query: { type: 'string', minLength: 1, maxLength: 1000 }
+            query: { type: 'string', minLength: 1, maxLength: 1000 },
+            // client-side dialogue history: final user/assistant turns only,
+            // the browser owns storage and TTL expiry
+            history: {
+              type: 'array',
+              maxItems: 20,
+              items: {
+                type: 'object',
+                required: ['role', 'content'],
+                additionalProperties: false,
+                properties: {
+                  role: { type: 'string', enum: ['user', 'assistant'] },
+                  content: { type: 'string', minLength: 1, maxLength: 4000 }
+                }
+              }
+            }
           }
         }
       }

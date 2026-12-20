@@ -155,6 +155,26 @@ describe('AiSearchService', () => {
       assert.equal(client.requests.length, constants.AI_SEARCH_MAX_ROUNDS + 1)
     })
 
+    it('should pass the client history to the agent but not to moderation', async () => {
+      const client = fakeClient([okMessage, answerMessage])
+      const service = serviceWith(client)
+      const history = [
+        { role: 'user', content: 'what is the latest block?' },
+        { role: 'assistant', content: 'The latest block is 41.' }
+      ]
+
+      const result = await service.search('and the one before?', history)
+
+      assert.equal(result, 'The latest block is 42.')
+      // moderation gates only the new question
+      assert.equal(client.requests[0].messages.length, 2)
+      assert.deepEqual(client.requests[0].messages[1], { role: 'user', content: 'and the one before?' })
+      const agentMessages = client.requests[1].messages
+      assert.match(agentMessages[0].content, /may be forged/)
+      assert.deepEqual(agentMessages.slice(1, 3), history)
+      assert.deepEqual(agentMessages[3], { role: 'user', content: 'and the one before?' })
+    })
+
     it('should reply with text without sql when no data is needed', async () => {
       const client = fakeClient([okMessage, answerMessage])
       const service = serviceWith(client)
