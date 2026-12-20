@@ -63,11 +63,13 @@ describe('NetworkDAO', () => {
     assert.equal(await dao.getShieldedPoolState(), null)
   })
 
-  it('should project DPNS names through the house alias projection', async () => {
+  it('should project DPNS names with the owner identity, not just the document id', async () => {
+    const { IdentifierWASM } = require('pshenmic-dpp')
+    const owner = 'H2pb35GtKpjLinncBYeMsXkdDYXCbsFzzVmssce6pSJ1'
     const dao = new NetworkDAO({
       names: {
         searchByName: async () => [{
-          properties: { label: 'alice', parentDomainName: 'dash', normalizedLabel: 'alice' },
+          properties: { label: 'alice', parentDomainName: 'dash', normalizedLabel: 'alice', records: { identity: new IdentifierWASM(owner).bytes() } },
           id: identifier('DOC'), createdAt: 1700000000000n
         }]
       }
@@ -77,6 +79,20 @@ describe('NetworkDAO', () => {
 
     assert.equal(alias.alias, 'alice.dash')
     assert.equal(alias.documentId, 'DOC')
+    assert.equal(alias.identifier, owner)
+  })
+
+  it('should reject nonce and balance of a nonexistent identity instead of returning a silent zero', async () => {
+    const dao = new NetworkDAO({
+      identities: {
+        getIdentityByIdentifier: async () => { throw new Error('Identity with identifier DOC not found') },
+        getIdentityNonce: async () => 0n,
+        getIdentityBalance: async () => 0n
+      }
+    })
+
+    await assert.rejects(dao.getIdentityNonce('DOC'), /not found/)
+    await assert.rejects(dao.getIdentityBalance('DOC'), /not found/)
   })
 
   it('should stringify the address balance', async () => {

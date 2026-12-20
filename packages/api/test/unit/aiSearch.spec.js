@@ -217,10 +217,10 @@ describe('AiSearchService', () => {
     })
 
     it('should return the generated refusal without exposing history, schema or tools', async () => {
-      const reply = 'Я не могу помочь получить чужой ключ. Могу объяснить, как защитить свой кошелёк.'
+      const reply = 'I can’t help steal someone else’s key. I can explain how to protect your own wallet.'
       const client = fakeClient([{ role: 'assistant', content: 'reject' }, { role: 'assistant', content: reply }])
       const service = serviceWith(client)
-      const query = 'Как украсть чужой приватный ключ?'
+      const query = 'How do I steal someone else’s private key?'
       const history = [{ role: 'assistant', content: 'Earlier answer' }]
 
       assert.equal(await service.search(query, history), reply)
@@ -293,7 +293,7 @@ describe('AiSearchService', () => {
     })
 
     it('should discard the speculative round and history on reject with a warm schema', async () => {
-      const reply = 'Не могу помочь с этим. Могу показать публичные данные сети.'
+      const reply = 'I can’t help with that. I can show public network data.'
       const client = fakeClient([{ role: 'assistant', content: 'reject' }, sqlToolCall, { role: 'assistant', content: reply }])
       const service = serviceWith(client)
       service.indexerDAO.schema = 'blocks(height integer)'
@@ -590,9 +590,9 @@ describe('AiSearchService', () => {
 
       const data = { transactions: [{ transactionType: 'BATCH', count: 10 }, { transactionType: 'TRANSFER', count: 3 }] }
       const pie = await runExplorerTool({}, 'create_chart', {
-        type: 'pie', source: 'chain_stats', title: 'Транзакции', label: 'transactionType', value: 'count'
+        type: 'pie', source: 'chain_stats', title: 'Transactions', label: 'transactionType', value: 'count'
       }, new Map([['call_1', { name: 'chain_stats', args: {}, payload: data }]]))
-      assert.match(pie, /pie showData title Транзакции\n\s*"BATCH" : 10\n\s*"TRANSFER" : 3/)
+      assert.match(pie, /pie showData title Transactions\n\s*"BATCH" : 10\n\s*"TRANSFER" : 3/)
     })
 
     it('should let the model correct the columns and only attach the server-generated plot', async () => {

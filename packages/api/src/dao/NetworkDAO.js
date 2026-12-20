@@ -1,5 +1,6 @@
 const { creditsToDash, getAliasFromDocument } = require('../utils')
 const { AI_SEARCH_MAX_ROWS } = require('../constants')
+const { IdentifierWASM } = require('pshenmic-dpp')
 const Epoch = require('../models/Epoch')
 
 // Live read-only access to the network through the SDK (gRPC), the counterpart
@@ -23,6 +24,13 @@ const projectDocument = document => ({
 
 const tokenBalance = balance => balance != null ? String(balance) : null
 
+// the alias projection must carry the owner identity: without it the model
+// mistakes the document id for an identity id and queries a nonexistent one
+const projectAlias = document => ({
+  ...getAliasFromDocument(document),
+  identifier: new IdentifierWASM(document.properties.records.identity).base58()
+})
+
 module.exports = class NetworkDAO {
   constructor (sdk) {
     this.sdk = sdk
@@ -42,13 +50,25 @@ module.exports = class NetworkDAO {
 
   getIdentityByPublicKeyHash = async hex => projectIdentity(await this.sdk.identities.getIdentityByPublicKeyHash(hex))
 
+  // the SDK silently returns 0 for a nonexistent identity; the existence
+  // check makes a wrong key loud instead of plausible
   getIdentityBalance = async identifier => {
-    const balance = await this.sdk.identities.getIdentityBalance(identifier)
+    const [, balance] = await Promise.all([
+      this.sdk.identities.getIdentityByIdentifier(identifier),
+      this.sdk.identities.getIdentityBalance(identifier)
+    ])
 
     return { balance: String(balance), balance_dash: creditsToDash(balance) }
   }
 
-  getIdentityNonce = async identifier => Number(await this.sdk.identities.getIdentityNonce(identifier))
+  getIdentityNonce = async identifier => {
+    const [, nonce] = await Promise.all([
+      this.sdk.identities.getIdentityByIdentifier(identifier),
+      this.sdk.identities.getIdentityNonce(identifier)
+    ])
+
+    return Number(nonce)
+  }
 
   getIdentityPublicKeys = async identifier => (await this.sdk.identities.getIdentityPublicKeys(identifier)).map(key => ({
     key_id: key.keyId,
@@ -85,9 +105,9 @@ module.exports = class NetworkDAO {
   }
 
   // names
-  searchNames = async name => (await this.sdk.names.searchByName(name)).map(getAliasFromDocument)
+  searchNames = async name => (await this.sdk.names.searchByName(name)).map(projectAlias)
 
-  getNamesByIdentity = async identifier => (await this.sdk.names.searchByIdentity(identifier)).map(getAliasFromDocument)
+  getNamesByIdentity = async identifier => (await this.sdk.names.searchByIdentity(identifier)).map(projectAlias)
 
   // tokens
   getTokenTotalSupply = async identifier => {

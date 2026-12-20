@@ -9,6 +9,7 @@ const { DashPlatformSDK } = require('dash-platform-sdk')
 const { DashPlatformShielded } = require('dash-platform-shielded')
 const tenderdashRpc = require('../../src/tenderdashRpc')
 const cache = require('../../src/cache')
+const constants = require('../../src/constants')
 const { getKnex } = require('../../src/utils')
 
 describe('AI search route', () => {
@@ -216,7 +217,19 @@ describe('AI search route', () => {
       ['lookup_object', { kind: 'validator', key: validator?.pro_tx_hash }],
       ['lookup_object', { kind: 'address', key: address?.address }],
       ['lookup_object', { kind: 'name', key: alias?.alias ?? 'owl352-testnet.dash' }],
-      ['chain_stats', { period }]
+      ['chain_stats', { period }],
+      ['live_query', { kind: 'node_status' }],
+      ['live_query', { kind: 'total_credits' }],
+      ['live_query', { kind: 'epochs', count: 1 }],
+      ['live_query', { kind: 'quorums' }],
+      ['live_query', { kind: 'identity', key: identity?.identifier }],
+      ['live_query', { kind: 'identity_nonce', key: identity?.identifier }],
+      ['live_query', { kind: 'name', key: alias?.alias ?? 'owl352-testnet.dash' }],
+      // the indexer stores base58; the tool must convert it for the SDK
+      ['live_query', { kind: 'address', key: address?.address }],
+      ['live_query', { kind: 'shielded_pool' }],
+      ['live_query', { kind: 'token_supply', key: token?.identifier }],
+      ['live_query', { kind: 'documents', contract: constants.DPNS_CONTRACT, type_name: 'domain', where: [['records.identity', '=', identity?.identifier ?? '11111111111111111111111111111111']], limit: 1 }]
     ]
 
     for (const [name, args] of calls) {

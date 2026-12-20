@@ -2,6 +2,7 @@ const { shieldedPool, shieldedFlowSeries, activitySeries, chainStats } = require
 const { listObjects, lookupObject } = require('./objects')
 const runSql = require('./runSql')
 const createChart = require('./charts')
+const liveQuery = require('./live')
 
 const tools = {
   shielded_pool: shieldedPool,
@@ -11,7 +12,8 @@ const tools = {
   lookup_object: lookupObject,
   chain_stats: chainStats,
   run_sql: runSql,
-  create_chart: createChart
+  create_chart: createChart,
+  live_query: liveQuery
 }
 
 const EXPLORER_TOOLS = Object.entries(tools).map(([name, { description, properties, required }]) => ({
