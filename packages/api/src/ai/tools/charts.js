@@ -110,11 +110,26 @@ const relationships = (rows, { type, label, target, value }, title) => {
   ]
 }
 
+// A tool may run several times per request; a chart must address the intended
+// call, so a bare tool name is only accepted when it matches exactly one result.
+const sourcePayload = (results, source) => {
+  const direct = results?.get(source)
+  if (direct) return direct.payload
+
+  const matches = [...(results ?? [])].filter(([, entry]) => entry.name === source)
+  if (matches.length === 1) return matches[0][1].payload
+  if (matches.length > 1) {
+    const calls = matches.map(([id, entry]) => `${id} ${JSON.stringify(entry.args).slice(0, 100)}`).join('; ')
+    throw new Error(`source "${source}" matches ${matches.length} calls: ${calls}. Pass the tool_call_id as source`)
+  }
+  throw new Error(`no earlier result for source "${source}": call the data tool first`)
+}
+
 module.exports = {
   description: 'Attach a Mermaid chart using columns of an earlier data tool result in this request. Supply column names only. Rows stay in result order. The server attaches the chart to your final text.',
   properties: {
     type: { type: 'string', enum: Object.keys(MAX_ROWS) },
-    source: { type: 'string', description: 'Data tool name, e.g. activity_series or run_sql. Uses its latest result.' },
+    source: { type: 'string', description: 'Data tool name when it ran once, or the tool_call_id of the intended call when it ran several times' },
     title: { type: 'string', description: 'Short plain title in the user language, include units' },
     label: { type: 'string', description: 'Column for category, timestamp or source node' },
     value: { type: 'string', description: 'Column for number, timeline event or sequence message. Optional edge label for flowchart.' },
@@ -126,7 +141,7 @@ module.exports = {
     const { type, source, label, value } = args
     if (typeof type !== 'string' || !Object.hasOwn(MAX_ROWS, type)) throw new Error('unknown chart type')
 
-    const data = results?.get(source)
+    const data = sourcePayload(results, source)
     const rows = Array.isArray(data) ? data : data?.rows ?? data?.transactions ?? data?.by_type
     const min = type === 'line' ? 2 : 1
     if (!Array.isArray(rows) || rows.length < min || rows.length > MAX_ROWS[type]) {

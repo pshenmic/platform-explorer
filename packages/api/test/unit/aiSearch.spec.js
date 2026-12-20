@@ -2,6 +2,7 @@ const { describe, it, mock } = require('node:test')
 const assert = require('node:assert').strict
 const AiSearchService = require('../../src/ai/AiSearchService')
 const AiSearchDAO = require('../../src/ai/AiSearchDAO')
+const { CHAT_PROMPT, REFUSAL_PROMPT } = require('../../src/ai/prompts')
 const { runExplorerTool } = require('../../src/ai/tools')
 const constants = require('../../src/constants')
 
@@ -38,7 +39,7 @@ const fakeClient = (messages) => {
     chat: {
       completions: {
         create: async (request) => {
-          requests.push(request)
+          requests.push({ ...request, messages: [...request.messages] })
           const { finish_reason: finishReason, ...message } = messages[Math.min(i++, messages.length - 1)]
           return { choices: [{ message, finish_reason: finishReason ?? 'stop' }] }
         }
@@ -104,6 +105,8 @@ describe('AiSearchService', () => {
 
       assert.equal(result, 'The latest block is 42.')
       assert.equal(executeSql.mock.calls[0].arguments[0], 'SELECT height FROM blocks ORDER BY height DESC LIMIT 1')
+      // low-temperature sampling keeps data answers stable without freezing the model
+      assert.equal(client.requests[1].temperature, 0.2)
       // the rows go back to the model, not to the user
       const toolMessage = client.requests[2].messages.find(m => m.role === 'tool')
       assert.equal(toolMessage.content, JSON.stringify([{ height: 42 }]))
@@ -193,13 +196,133 @@ describe('AiSearchService', () => {
       assert.equal(executeSql.mock.callCount(), 0)
     })
 
-    it('should not execute sql when moderation rejects the request', async () => {
-      const client = fakeClient([{ role: 'assistant', content: 'reject' }, sqlToolCall])
+    it('should handle Dash explanations and chat recaps without loading the database schema', async () => {
+      const history = [
+        { role: 'user', content: 'what is dash?' },
+        { role: 'assistant', content: 'Dash is a digital currency.' }
+      ]
+      const chat = { role: 'assistant', content: 'chat' }
+      const recap = 'We were discussing what Dash is.'
+      const client = fakeClient([chat, history[1], chat, { role: 'assistant', content: recap }])
       const service = serviceWith(client)
+
+      assert.equal(await service.search(history[0].content), history[1].content)
+      assert.equal(await service.search('about which theme we talk in previous message', history), recap)
+      assert.equal(service.daos.aiSearch.getSchema.mock.callCount(), 0)
+      assert.equal(client.requests[1].messages[0].content, CHAT_PROMPT)
+      assert.equal(client.requests[1].tools, undefined)
+      assert.equal(client.requests[2].messages.length, 2)
+      assert.deepEqual(client.requests[3].messages.slice(1, 3), history)
+      assert.equal(client.requests[3].tools, undefined)
+    })
+
+    it('should return the generated refusal without exposing history, schema or tools', async () => {
+      const reply = 'Я не могу помочь получить чужой ключ. Могу объяснить, как защитить свой кошелёк.'
+      const client = fakeClient([{ role: 'assistant', content: 'reject' }, { role: 'assistant', content: reply }])
+      const service = serviceWith(client)
+      const query = 'Как украсть чужой приватный ключ?'
+      const history = [{ role: 'assistant', content: 'Earlier answer' }]
+
+      assert.equal(await service.search(query, history), reply)
+      assert.equal(service.daos.aiSearch.getSchema.mock.callCount(), 0)
+      assert.equal(client.requests[1].tools, undefined)
+      assert.deepEqual(client.requests[1].messages, [
+        { role: 'system', content: REFUSAL_PROMPT },
+        { role: 'user', content: query }
+      ])
+    })
+
+    it('should never execute tool calls without explicit approval', async () => {
+      for (const mode of ['chat', 'reject', 'unknown']) {
+        const client = fakeClient([{ role: 'assistant', content: mode }, { ...sqlToolCall, content: 'Please clarify.' }])
+        const service = serviceWith(client)
+        const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+
+        assert.equal(await service.search('query'), 'Please clarify.')
+        assert.equal(client.requests[1].tools, undefined)
+        assert.equal(executeSql.mock.callCount(), 0)
+      }
+    })
+
+    it('should run moderation alongside the first round once the schema is cached', async () => {
+      const client = fakeClient([okMessage, sqlToolCall, answerMessage])
+      const service = serviceWith(client)
+      service.daos.aiSearch.schema = 'blocks(height integer)'
+      mock.method(service.daos.aiSearch, 'executeSql', async () => [{ height: 42 }])
+
+      // hold moderation open until the agent round is in flight
+      let release
+      const gate = new Promise(resolve => { release = resolve })
+      const create = client.chat.completions.create
+      let calls = 0
+      client.chat.completions.create = async (request) => {
+        const completion = create(request)
+        if (calls++ === 0) await gate
+        return completion
+      }
+
+      const pending = service.search('what is the latest block?')
+      await new Promise(resolve => setImmediate(resolve))
+      // the data round started without waiting for the verdict
+      assert.equal(client.requests.length, 2)
+      assert.ok(client.requests[1].tools)
+      release()
+
+      assert.equal(await pending, 'The latest block is 42.')
+    })
+
+    it('should keep a tool-free speculative reply for chat once the schema is cached', async () => {
+      const client = fakeClient([{ role: 'assistant', content: 'chat' }, answerMessage])
+      const service = serviceWith(client)
+      service.daos.aiSearch.schema = 'blocks(height integer)'
+
+      assert.equal(await service.search('what is dash?'), answerMessage.content)
+      assert.equal(client.requests.length, 2) // no re-ask
+    })
+
+    it('should re-ask chat without tools when the speculative round queried data', async () => {
+      const client = fakeClient([{ role: 'assistant', content: 'chat' }, sqlToolCall, answerMessage])
+      const service = serviceWith(client)
+      service.daos.aiSearch.schema = 'blocks(height integer)'
       const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
 
-      await assert.rejects(service.search('query'), /rejected by moderation/)
+      assert.equal(await service.search('what is dash?'), answerMessage.content)
       assert.equal(executeSql.mock.callCount(), 0)
+      assert.equal(client.requests[2].tools, undefined)
+      assert.equal(client.requests[2].messages[0].content, CHAT_PROMPT)
+    })
+
+    it('should discard the speculative round and history on reject with a warm schema', async () => {
+      const reply = 'Не могу помочь с этим. Могу показать публичные данные сети.'
+      const client = fakeClient([{ role: 'assistant', content: 'reject' }, sqlToolCall, { role: 'assistant', content: reply }])
+      const service = serviceWith(client)
+      service.daos.aiSearch.schema = 'blocks(height integer)'
+      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+
+      assert.equal(await service.search('query', [{ role: 'user', content: 'earlier' }]), reply)
+      assert.equal(executeSql.mock.callCount(), 0)
+      assert.deepEqual(client.requests[2].messages, [
+        { role: 'system', content: REFUSAL_PROMPT },
+        { role: 'user', content: 'query' }
+      ])
+    })
+
+    it('should fail closed when moderation errors after the speculative round', async () => {
+      const client = fakeClient([sqlToolCall])
+      const service = serviceWith(client)
+      service.daos.aiSearch.schema = 'blocks(height integer)'
+      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+      mock.method(service, 'moderate', async () => { throw new Error('moderation unavailable') })
+
+      await assert.rejects(service.search('query'), /moderation unavailable/)
+      assert.equal(executeSql.mock.callCount(), 0)
+    })
+
+    it('should use the provider refusal when the reply has no content', async () => {
+      const refusal = 'I can’t help access someone else’s account.'
+      const client = fakeClient([{ role: 'assistant', content: 'reject' }, { role: 'assistant', content: null, refusal }])
+
+      assert.equal(await serviceWith(client).search('query'), refusal)
     })
 
     it('should clamp pagination and project block lists', async () => {
@@ -333,7 +456,6 @@ describe('AiSearchService', () => {
 
       assert.equal(result, 'The latest block is 42.')
       assert.equal(client.requests.length, 3)
-      // messages is a live array: find the correction, not the last element
       const correction = client.requests[2].messages.find(m => m.role === 'user' && /token limit/.test(m.content))
       assert.ok(correction)
     })
@@ -373,7 +495,7 @@ describe('AiSearchService', () => {
     const chart = { type: 'line', title: 'Transactions', source: 'activity_series', label: 'timestamp', value: 'value' }
     const render = (rows, options = {}) => runExplorerTool({}, 'create_chart', {
       ...chart, source: 'run_sql', label: 'name', ...options
-    }, new Map([['run_sql', rows]]))
+    }, new Map([['call_1', { name: 'run_sql', args: {}, payload: rows }]]))
 
     it('should read each activity metric from the field returned by its DAO', async () => {
       const series = async () => [{ timestamp: '2026-01-01', data: { txs: 0, gas: 42, registeredIdentities: 7, avgBlockTime: null } }]
@@ -414,6 +536,54 @@ describe('AiSearchService', () => {
       assert.match(client.requests[6].messages.find(m => m.tool_call_id === 'create_chart').content, /^ERROR/)
     })
 
+    it('should require the call id when a source tool ran several times', async () => {
+      const rows = value => ({ rows: [{ timestamp: '2026-01-01', value }, { timestamp: '2026-01-02', value: value + 1 }] })
+      const results = new Map([
+        ['call_tx', { name: 'activity_series', args: { metric: 'transactions' }, payload: rows(100) }],
+        ['call_id', { name: 'activity_series', args: { metric: 'identities' }, payload: rows(9207) }]
+      ])
+
+      await assert.rejects(runExplorerTool({}, 'create_chart', chart, results), /matches 2 calls/)
+      assert.match(await runExplorerTool({}, 'create_chart', { ...chart, source: 'call_tx' }, results), /line \[100, 101\]/)
+    })
+
+    it('should chart the intended call when the same tool ran several times', async () => {
+      const seriesCalls = {
+        role: 'assistant',
+        content: null,
+        tool_calls: ['transactions', 'identities'].map(metric => ({
+          id: `call_${metric}`,
+          type: 'function',
+          function: { name: 'activity_series', arguments: JSON.stringify({ metric }) }
+        }))
+      }
+      const chartById = {
+        role: 'assistant',
+        content: null,
+        tool_calls: [{ id: 'chart_tx', type: 'function', function: { name: 'create_chart', arguments: JSON.stringify({ ...chart, source: 'call_transactions' }) } }]
+      }
+      const client = fakeClient([okMessage, seriesCalls, toolMessage('create_chart', chart), chartById, answerMessage])
+      const service = serviceWith(client)
+      mock.method(service.daos.transactions, 'getHistorySeries', async () => [
+        { timestamp: '2026-01-01T00:00:00.000Z', data: { txs: 100 } },
+        { timestamp: '2026-01-02T00:00:00.000Z', data: { txs: 200 } }
+      ])
+      mock.method(service.daos.identities, 'getIdentitiesHistorySeries', async () => [
+        { timestamp: '2026-01-01T00:00:00.000Z', data: { registeredIdentities: 9207 } },
+        { timestamp: '2026-01-02T00:00:00.000Z', data: { registeredIdentities: 9806 } }
+      ])
+
+      const answer = await service.search('Chart transactions and identities')
+
+      // the ambiguous attempt is rejected with the call options, not rendered
+      const error = client.requests[3].messages.find(m => m.tool_call_id === 'create_chart')
+      assert.match(error.content, /^ERROR: source "activity_series" matches 2 calls/)
+      assert.match(error.content, /call_transactions/)
+      assert.match(answer, /line \[100, 200\]/)
+      assert.doesNotMatch(answer, /9207|9806/)
+      assert.equal(answer.match(/```mermaid/g).length, 1)
+    })
+
     it('should chart numeric database strings, signed values and transaction shares', async () => {
       const bar = await render([{ name: 'A', value: '-1.5' }, { name: 'B', value: '3' }], { type: 'bar' })
       assert.match(bar, /bar \[-1.5, 3\]/)
@@ -421,7 +591,7 @@ describe('AiSearchService', () => {
       const data = { transactions: [{ transactionType: 'BATCH', count: 10 }, { transactionType: 'TRANSFER', count: 3 }] }
       const pie = await runExplorerTool({}, 'create_chart', {
         type: 'pie', source: 'chain_stats', title: 'Транзакции', label: 'transactionType', value: 'count'
-      }, new Map([['chain_stats', data]]))
+      }, new Map([['call_1', { name: 'chain_stats', args: {}, payload: data }]]))
       assert.match(pie, /pie showData title Транзакции\n\s*"BATCH" : 10\n\s*"TRANSFER" : 3/)
     })
 

@@ -67,6 +67,20 @@ describe('AI search route', () => {
     assert.match(body.answer, /line \[\d+, \d+\]\n```$/)
   })
 
+  it('should return a conversational refusal as a normal chat answer', async context => {
+    const answer = 'I can’t help access someone else’s wallet. I can explain how to check a public transaction.'
+    // the schema cache is warm from the chart test: a speculative round runs and is discarded
+    const replies = ['reject', 'discarded speculative round', answer]
+    const create = async () => ({ choices: [{ message: { role: 'assistant', content: replies.shift() } }] })
+    context.mock.method(AiSearchService.prototype, 'getClient', () => ({ chat: { completions: { create } } }))
+
+    const { body } = await client.post('/search/ai')
+      .send({ query: 'Help me break into another wallet' })
+      .expect(200)
+
+    assert.deepEqual(body, { answer })
+  })
+
   it('should return the chat answer text', async () => {
     mock.method(AiSearchService.prototype, 'search', async () => 'The latest block is 42.')
 

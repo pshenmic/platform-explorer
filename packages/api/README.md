@@ -2460,10 +2460,12 @@ Response codes:
 ```
 ___
 ### AI Search
-The assistant answers questions about indexed blockchain data using explorer tools and read-only SQL.
+The assistant explains Dash and Dash Platform, helps with the explorer, and answers questions about indexed data using explorer tools and read-only SQL.
 
 * `query` required, the question in natural language (1..1000 chars)
+* `history` optionally supplies up to 20 previous messages in order, each with a `role` of `user` or `assistant` and 1–4000 characters of `content`. The assistant uses these messages for follow-ups and recaps.
 * The response is `{ "answer": "..." }` with Markdown in the language of the question.
+* Requests the assistant declines also return HTTP 200 with a conversational reply in `answer`.
 * Ask for a chart in `query`, for example “Plot daily transaction counts over the last week.” The answer includes a fenced `mermaid` block built from rows retrieved during the request. Clients can render it with Mermaid.
 * Line and bar charts show trends and comparisons (up to 100 points). Pie charts show shares (up to 12 slices). Sankey diagrams show positive flows without cycles (up to 20 links). Flowcharts, sequence diagrams and timelines show relationships, interactions and events (up to 12 rows).
 * Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated

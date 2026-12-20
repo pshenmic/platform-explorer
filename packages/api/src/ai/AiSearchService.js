@@ -10,7 +10,7 @@ const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
 const MasternodeVotesDAO = require('../dao/MasternodeVotesDAO')
 const { EXPLORER_TOOLS, runExplorerTool } = require('./tools')
-const { buildSystemPrompt, MODERATION_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
+const { buildSystemPrompt, CHAT_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
 const constants = require('../constants')
 
 class AiSearchService {
@@ -42,7 +42,6 @@ class AiSearchService {
     return this.client
   }
 
-  // prompt rules inside the agent loop get ignored, so classify the request first
   async moderate (client, query) {
     const completion = await client.chat.completions.create({
       model: constants.AI_SEARCH_MODEL,
@@ -50,21 +49,32 @@ class AiSearchService {
       enable_thinking: false,
       max_tokens: 8
     })
-    if (completion.choices[0].message.content?.trim().toLowerCase() !== 'ok') {
-      throw new Error('AI search: request rejected by moderation')
-    }
+
+    return completion.choices[0].message.content?.trim().toLowerCase()
   }
 
   async search (query, history = []) {
     const client = this.getClient()
-    const messages = [
-      { role: 'system', content: buildSystemPrompt(await this.daos.aiSearch.getSchema()) },
-      ...history,
-      { role: 'user', content: query }
-    ]
-    // moderation gates the SQL and the answer; run it alongside the first round so it adds no latency
+    // moderation gates SQL and the answer; with a warm schema cache it runs
+    // alongside the first round so it adds no latency
     const moderation = this.moderate(client, query)
     moderation.catch(() => {}) // keep a rejection handled even if the agent call fails first
+
+    // cold cache: the verdict decides whether the schema is loaded at all
+    let mode = this.daos.aiSearch.schema != null ? null : await moderation
+    let canUseTools = mode === null || mode === 'ok'
+    // Unknown decisions have the same limited context as a refusal.
+    let canUseHistory = canUseTools || mode === 'chat'
+    let prompt = canUseHistory ? CHAT_PROMPT : REFUSAL_PROMPT
+    if (canUseTools) {
+      prompt = buildSystemPrompt(await this.daos.aiSearch.getSchema())
+    }
+
+    let messages = [
+      { role: 'system', content: prompt },
+      ...(canUseHistory ? history : []),
+      { role: 'user', content: query }
+    ]
     let lastError = null
     // Chart inputs are scoped to this request. History is client-supplied.
     const results = new Map()
@@ -76,22 +86,40 @@ class AiSearchService {
       const completion = await client.chat.completions.create({
         model: constants.AI_SEARCH_MODEL,
         messages,
-        tools: EXPLORER_TOOLS,
+        tools: canUseTools ? EXPLORER_TOOLS : undefined,
         tool_choice: forceAnswer ? 'none' : undefined,
+        temperature: 0.2,
         enable_thinking: false,
         max_tokens: constants.AI_SEARCH_MAX_TOKENS
       })
-      await moderation
       const { message, finish_reason: finishReason } = completion.choices[0]
+
+      if (mode === null) {
+        mode = await moderation
+        canUseTools = mode === 'ok'
+        canUseHistory = canUseTools || mode === 'chat'
+        // CHAT_PROMPT prefixes the full prompt, so a tool-free chat reply is
+        // already compliant; anything else is discarded and re-asked
+        const reusable = canUseHistory && finishReason !== 'length' && !message.tool_calls?.length
+        if (!canUseTools && !reusable) {
+          messages = [
+            { role: 'system', content: canUseHistory ? CHAT_PROMPT : REFUSAL_PROMPT },
+            ...(canUseHistory ? history : []),
+            { role: 'user', content: query }
+          ]
+          continue
+        }
+      }
+
       messages.push(message)
       // a truncated reply is not an answer: ask for a shorter one
       if (finishReason === 'length') {
         messages.push({ role: 'user', content: TRUNCATION_PROMPT })
         continue
       }
-      if (!message.tool_calls?.length) {
+      if (!canUseTools || !message.tool_calls?.length) {
         // A model-written diagram could duplicate a chart or change its values.
-        const content = message.content ?? ''
+        const content = message.content || message.refusal || ''
         const answer = content.replace(/(?:`{3,}|~{3,})[ \t]*mermaid\b[\s\S]*?(?:`{3,}|~{3,}|$)/gi, '')
         if (!charts.size && answer !== content) {
           messages.push({ role: 'user', content: 'Use create_chart for diagrams. If unavailable, give a text answer without Mermaid code.' })
@@ -106,11 +134,12 @@ class AiSearchService {
       // independent read-only calls: run them concurrently, keep the reply order
       const calls = await Promise.all(message.tool_calls.map(async ({ id, function: call }) => {
         try {
-          const payload = await runExplorerTool(this.daos, call.name, JSON.parse(call.arguments), results)
+          const args = JSON.parse(call.arguments)
+          const payload = await runExplorerTool(this.daos, call.name, args, results)
           if (call.name === 'create_chart') {
             return { id, chart: payload, content: 'Chart attached. Reply with text only.' }
           }
-          return { id, name: call.name, payload, content: JSON.stringify(payload) }
+          return { id, name: call.name, args, payload, content: JSON.stringify(payload) }
         } catch (e) {
           lastError = e.message // feed the error back so the model can fix the query
           return { id, content: `ERROR: ${e.message}` }
@@ -118,9 +147,11 @@ class AiSearchService {
       }))
 
       // Publish results only after the round, in call order even if queries raced.
-      for (const { id, name, payload, chart, content } of calls) {
+      // Keyed by call id: the same tool may run several times and a chart must
+      // address the intended result, not the latest one.
+      for (const { id, name, args, payload, chart, content } of calls) {
         if (chart) charts.add(chart)
-        if (payload != null) results.set(name, payload)
+        if (payload != null) results.set(id, { name, args, payload })
         messages.push({ role: 'tool', tool_call_id: id, content })
       }
     }
