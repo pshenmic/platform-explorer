@@ -59,11 +59,12 @@ const GRANULARITY_ARG = { type: 'string', enum: Object.keys(GRANULARITY_MS), des
 const shieldedPool = {
   description: 'Shielded pool totals in DASH: flows in/out for the period, the all-time pool balance, and a per-transition-type breakdown with IN/OUT/TRANSFER direction. Amounts are converted from credits server-side.',
   properties: { period: PERIOD_ARG },
+  deps: ['transactionsDAO'],
 
-  handler: async (daos, { period }) => {
+  handler: async ({ transactionsDAO }, { period }) => {
     const [from, to] = parsePeriod(period)
-    const flows = await daos.transactions.getShieldedStatistic(from, to)
-    const allTime = await daos.transactions.getShieldedStatistic()
+    const flows = await transactionsDAO.getShieldedStatistic(from, to)
+    const allTime = await transactionsDAO.getShieldedStatistic()
 
     return {
       period: { start: from.toISOString(), end: to.toISOString() },
@@ -84,13 +85,14 @@ const shieldedPool = {
 const shieldedFlowSeries = {
   description: 'Shielded pool dynamics in DASH per time bucket: in/out flows, net and the cumulative pool balance at bucket end. Use it for "growth/dynamics of the shielded pool". Flows are not the balance.',
   properties: { granularity: GRANULARITY_ARG, period: PERIOD_ARG },
+  deps: ['transactionsDAO'],
 
-  handler: async (daos, { granularity, period }) => {
+  handler: async ({ transactionsDAO }, { granularity, period }) => {
     const [from, to, interval, ms] = seriesWindow(period, granularity)
     const [ins, outs, allTime] = await Promise.all([
-      daos.transactions.getShieldHistorySeries(from, to, interval, ms, true),
-      daos.transactions.getShieldHistorySeries(from, to, interval, ms, false),
-      daos.transactions.getShieldedStatistic()
+      transactionsDAO.getShieldHistorySeries(from, to, interval, ms, true),
+      transactionsDAO.getShieldHistorySeries(from, to, interval, ms, false),
+      transactionsDAO.getShieldedStatistic()
     ])
 
     const periodNet = ins.reduce((s, r) => s + Number(r.data.amount), 0) - outs.reduce((s, r) => s + Number(r.data.amount), 0)
@@ -117,10 +119,10 @@ const shieldedFlowSeries = {
 }
 
 const SERIES_METRICS = {
-  transactions: ['transactions', 'getHistorySeries', 'txs', 'count'],
-  gas: ['transactions', 'getGasHistorySeries', 'gas', 'credits'],
-  identities: ['identities', 'getIdentitiesHistorySeries', 'registeredIdentities', 'count'],
-  avg_block_time: ['blocks', 'getAvgBlockTimeHistorySeries', 'avgBlockTime', 'ms']
+  transactions: ['transactionsDAO', 'getHistorySeries', 'txs', 'count'],
+  gas: ['transactionsDAO', 'getGasHistorySeries', 'gas', 'credits'],
+  identities: ['identitiesDAO', 'getIdentitiesHistorySeries', 'registeredIdentities', 'count'],
+  avg_block_time: ['blocksDAO', 'getAvgBlockTimeHistorySeries', 'avgBlockTime', 'ms']
 }
 
 const activitySeries = {
@@ -131,15 +133,17 @@ const activitySeries = {
     period: PERIOD_ARG
   },
   required: ['metric'],
+  deps: ['transactionsDAO', 'identitiesDAO', 'blocksDAO'],
 
-  handler: async (daos, { metric, granularity, period }) => {
+  handler: async ({ transactionsDAO, identitiesDAO, blocksDAO }, { metric, granularity, period }) => {
     if (!Object.hasOwn(SERIES_METRICS, metric)) {
       throw new Error(`metric must be one of: ${Object.keys(SERIES_METRICS).join(', ')}`)
     }
 
-    const [dao, method, field, unit] = SERIES_METRICS[metric]
+    const [daoKey, method, field, unit] = SERIES_METRICS[metric]
+    const dao = { transactionsDAO, identitiesDAO, blocksDAO }[daoKey]
     const [from, to, interval, ms] = seriesWindow(period, granularity)
-    const rows = await daos[dao][method](from, to, interval, ms)
+    const rows = await dao[method](from, to, interval, ms)
 
     return { unit, rows: rows.map(r => ({ timestamp: r.timestamp, value: r.data[field] })) }
   }
@@ -148,14 +152,15 @@ const activitySeries = {
 const chainStats = {
   description: 'Chain statistics for a period: transaction statistic, collected fees (last 24h) and the block height interval.',
   properties: { period: PERIOD_ARG },
+  deps: ['transactionsDAO'],
 
-  handler: async (daos, { period }) => {
+  handler: async ({ transactionsDAO }, { period }) => {
     const [from, to] = parsePeriod(period)
 
     return {
-      transactions: await daos.transactions.getTransactionStatistic(from, to),
-      collected_fees_24h: await daos.transactions.getCollectedFees('24h'),
-      height_interval: await daos.transactions.getHeightInterval(from, to)
+      transactions: await transactionsDAO.getTransactionStatistic(from, to),
+      collected_fees_24h: await transactionsDAO.getCollectedFees('24h'),
+      height_interval: await transactionsDAO.getHeightInterval(from, to)
     }
   }
 }

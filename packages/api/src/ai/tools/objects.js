@@ -61,33 +61,33 @@ const pageLimitOrder = ({ page = 1, limit = 20, order = 'desc' }) => {
 }
 
 const LIST_KINDS = {
-  blocks: (daos, { validator, period }, pagination) => daos.blocks.getBlocks(
+  blocks: ({ blocksDAO }, { validator, period }, pagination) => blocksDAO.getBlocks(
     ...pagination, validator, undefined, undefined, undefined, undefined, undefined, period?.start, period?.end
   ),
-  transactions: (daos, { owner, period }, pagination) => daos.transactions.getTransactions(
+  transactions: ({ transactionsDAO }, { owner, period }, pagination) => transactionsDAO.getTransactions(
     ...pagination, 'id', undefined, undefined, owner, 'ALL', undefined, undefined, period?.start, period?.end
   ),
-  identities: (daos, filters, pagination) => daos.identities.getIdentities(...pagination),
-  contracts: (daos, { owner, period }, pagination) => daos.contracts.getDataContracts(
+  identities: ({ identitiesDAO }, filters, pagination) => identitiesDAO.getIdentities(...pagination),
+  contracts: ({ dataContractsDAO }, { owner, period }, pagination) => dataContractsDAO.getDataContracts(
     ...pagination, undefined, owner, undefined, undefined, period?.start, period?.end
   ),
-  documents: (daos, { owner, type_name: typeName, period }, pagination) => {
+  documents: ({ identitiesDAO }, { owner, type_name: typeName, period }, pagination) => {
     if (!owner) {
       throw new Error('documents list requires filters.owner (identity identifier); for a contract use run_sql')
     }
 
-    return daos.identities.getDocumentsByIdentity(owner, typeName, period?.start, period?.end, undefined, ...pagination)
+    return identitiesDAO.getDocumentsByIdentity(owner, typeName, period?.start, period?.end, undefined, ...pagination)
   },
-  tokens: (daos, { owner, name }, pagination) => {
+  tokens: ({ tokensDAO }, { owner, name }, pagination) => {
     if (owner) {
-      return daos.tokens.getTokensByIdentity(owner, ...pagination)
+      return tokensDAO.getTokensByIdentity(owner, ...pagination)
     }
 
-    return name ? daos.tokens.getTokensByName(name, ...pagination) : daos.tokens.getTokens(...pagination)
+    return name ? tokensDAO.getTokensByName(name, ...pagination) : tokensDAO.getTokens(...pagination)
   },
-  validators: (daos, filters, pagination) => daos.validators.getValidators(...pagination),
-  addresses: (daos, filters, pagination) => daos.addresses.getPlatformAddresses(...pagination),
-  votes: (daos, { choice, period, owner }, pagination) => daos.votes.getMasternodeVotes(
+  validators: ({ validatorsDAO }, filters, pagination) => validatorsDAO.getValidators(...pagination),
+  addresses: ({ platformAddressesDAO }, filters, pagination) => platformAddressesDAO.getPlatformAddresses(...pagination),
+  votes: ({ masternodeVotesDAO }, { choice, period, owner }, pagination) => masternodeVotesDAO.getMasternodeVotes(
     choice != null ? ChoiceEnum[choice] : undefined,
     period?.start, period?.end, owner, undefined, undefined, ...pagination
   )
@@ -105,8 +105,9 @@ const listObjects = {
     order: { type: 'string', enum: ['asc', 'desc'] }
   },
   required: ['kind'],
+  deps: ['blocksDAO', 'transactionsDAO', 'identitiesDAO', 'dataContractsDAO', 'documentsDAO', 'tokensDAO', 'validatorsDAO', 'platformAddressesDAO', 'masternodeVotesDAO'],
 
-  handler: async (daos, { kind, filters = {}, page, limit, order }) => {
+  handler: async (deps, { kind, filters = {}, page, limit, order }) => {
     if (!Object.hasOwn(LIST_KINDS, kind)) {
       throw new Error(`kind must be one of: ${Object.keys(LIST_KINDS).join(', ')}`)
     }
@@ -117,30 +118,30 @@ const listObjects = {
       }
     }
 
-    const result = await LIST_KINDS[kind](daos, filters, pageLimitOrder({ page, limit, order }))
+    const result = await LIST_KINDS[kind](deps, filters, pageLimitOrder({ page, limit, order }))
 
     return lean(result, LIST_PROJECT[kind])
   }
 }
 
 const LOOKUP_KINDS = {
-  block: async (daos, key) => {
+  block: async ({ blocksDAO }, key) => {
     const block = /^\d+$/.test(key)
-      ? await daos.blocks.getBlockByHeight(Number(key))
-      : await daos.blocks.getBlockByHash(key)
+      ? await blocksDAO.getBlockByHeight(Number(key))
+      : await blocksDAO.getBlockByHash(key)
 
     return lean(block, projectBlock)
   },
-  transaction: async (daos, key) => lean(await daos.transactions.getTransactionByHash(key), projectTx),
-  identity: (daos, key) => daos.identities.getIdentityByIdentifier(key),
-  contract: (daos, key) => /^[A-Za-z0-9]{43,44}$/.test(key)
-    ? daos.contracts.getDataContractByIdentifier(key)
-    : daos.contracts.getDataContractByName(key),
-  document: async (daos, key) => lean(await daos.documents.getDocumentByIdentifier(key), projectDoc),
-  token: (daos, key) => daos.tokens.getTokenByIdentifier(key),
-  validator: (daos, key) => daos.validators.getValidatorByProTxHash(key, { firstBlockHeight: null }),
-  address: (daos, key) => daos.addresses.getPlatformAddressInfo(key),
-  name: async (daos, key) => (await daos.identities.getIdentitiesByDPNSName(key)) ?? []
+  transaction: async ({ transactionsDAO }, key) => lean(await transactionsDAO.getTransactionByHash(key), projectTx),
+  identity: ({ identitiesDAO }, key) => identitiesDAO.getIdentityByIdentifier(key),
+  contract: ({ dataContractsDAO }, key) => /^[A-Za-z0-9]{43,44}$/.test(key)
+    ? dataContractsDAO.getDataContractByIdentifier(key)
+    : dataContractsDAO.getDataContractByName(key),
+  document: async ({ documentsDAO }, key) => lean(await documentsDAO.getDocumentByIdentifier(key), projectDoc),
+  token: ({ tokensDAO }, key) => tokensDAO.getTokenByIdentifier(key),
+  validator: ({ validatorsDAO }, key) => validatorsDAO.getValidatorByProTxHash(key, { firstBlockHeight: null }),
+  address: ({ platformAddressesDAO }, key) => platformAddressesDAO.getPlatformAddressInfo(key),
+  name: async ({ identitiesDAO }, key) => (await identitiesDAO.getIdentitiesByDPNSName(key)) ?? []
 }
 
 const lookupObject = {
@@ -150,8 +151,9 @@ const lookupObject = {
     key: { type: 'string' }
   },
   required: ['kind', 'key'],
+  deps: ['blocksDAO', 'transactionsDAO', 'identitiesDAO', 'dataContractsDAO', 'documentsDAO', 'tokensDAO', 'validatorsDAO', 'platformAddressesDAO'],
 
-  handler: async (daos, { kind, key }) => {
+  handler: async (deps, { kind, key }) => {
     if (typeof key !== 'string' || key === '' || !SAFE_TEXT.test(key)) {
       throw new Error(`key ${TEXT_ERROR}`)
     }
@@ -160,7 +162,7 @@ const lookupObject = {
       throw new Error(`kind must be one of: ${Object.keys(LOOKUP_KINDS).join(', ')}`)
     }
 
-    return LOOKUP_KINDS[kind](daos, key)
+    return LOOKUP_KINDS[kind](deps, key)
   }
 }
 

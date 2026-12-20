@@ -137,7 +137,7 @@ module.exports = {
   },
   required: ['type', 'source', 'title', 'label'],
 
-  handler: async (daos, args, results) => {
+  handler: async (_, args, results) => {
     const { type, source, label, value } = args
     if (typeof type !== 'string' || !Object.hasOwn(MAX_ROWS, type)) throw new Error('unknown chart type')
 

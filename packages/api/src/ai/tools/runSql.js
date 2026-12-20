@@ -4,9 +4,10 @@ module.exports = {
   description: 'Run a single read-only SELECT query against the explorer PostgreSQL database and return the rows as JSON',
   properties: { sql: { type: 'string', description: 'A single SELECT (or WITH ... SELECT) statement, with LIMIT' } },
   required: ['sql'],
+  deps: ['indexerDAO'],
 
-  handler: async (daos, { sql }) => {
-    const rows = await daos.aiSearch.executeSql(sql)
+  handler: async ({ indexerDAO }, { sql }) => {
+    const rows = await indexerDAO.executeSql(sql)
 
     return rows.slice(0, AI_SEARCH_MAX_ROWS)
   }

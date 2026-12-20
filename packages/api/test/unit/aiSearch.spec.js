@@ -1,7 +1,7 @@
 const { describe, it, mock } = require('node:test')
 const assert = require('node:assert').strict
 const AiSearchService = require('../../src/ai/AiSearchService')
-const AiSearchDAO = require('../../src/ai/AiSearchDAO')
+const IndexerDAO = require('../../src/dao/IndexerDAO')
 const { CHAT_PROMPT, REFUSAL_PROMPT } = require('../../src/ai/prompts')
 const { runExplorerTool } = require('../../src/ai/tools')
 const constants = require('../../src/constants')
@@ -51,15 +51,15 @@ const fakeClient = (messages) => {
 const serviceWith = (client) => {
   const service = new AiSearchService({})
   mock.method(service, 'getClient', () => client)
-  mock.method(service.daos.aiSearch, 'getSchema', async () => 'blocks(height integer)')
+  mock.method(service.indexerDAO, 'getSchema', async () => 'blocks(height integer)')
   return service
 }
 
 describe('AiSearchService', () => {
   describe('assertReadOnlySql()', () => {
     it('should accept a single select or with statement', () => {
-      assert.equal(AiSearchDAO.assertReadOnlySql('SELECT 1;'), 'SELECT 1')
-      assert.equal(AiSearchDAO.assertReadOnlySql('  with x as (select 1) select * from x  '), 'with x as (select 1) select * from x')
+      assert.equal(IndexerDAO.assertReadOnlySql('SELECT 1;'), 'SELECT 1')
+      assert.equal(IndexerDAO.assertReadOnlySql('  with x as (select 1) select * from x  '), 'with x as (select 1) select * from x')
     })
 
     it('should reject writes, multiple statements and server-side functions', () => {
@@ -71,7 +71,7 @@ describe('AiSearchService', () => {
         "SELECT pg_read_file('/etc/passwd')",
         'SELECT lo_import(1)'
       ]) {
-        assert.throws(() => AiSearchDAO.assertReadOnlySql(sql), /single SELECT/)
+        assert.throws(() => IndexerDAO.assertReadOnlySql(sql), /single SELECT/)
       }
     })
 
@@ -83,14 +83,14 @@ describe('AiSearchService', () => {
         // circumvention: a literal prefix does not make inner wildcards index-usable
         "SELECT hash FROM state_transitions WHERE hash LIKE 'a____%'"
       ]) {
-        assert.throws(() => AiSearchDAO.assertReadOnlySql(sql), /LIKE patterns/)
+        assert.throws(() => IndexerDAO.assertReadOnlySql(sql), /LIKE patterns/)
       }
 
       for (const sql of [
         "SELECT hash FROM state_transitions WHERE hash LIKE 'ABC%'",
         "SELECT hash FROM state_transitions WHERE hash LIKE 'ABC'"
       ]) {
-        assert.equal(AiSearchDAO.assertReadOnlySql(sql), sql)
+        assert.equal(IndexerDAO.assertReadOnlySql(sql), sql)
       }
     })
   })
@@ -99,7 +99,7 @@ describe('AiSearchService', () => {
     it('should answer with text after running the query', async () => {
       const client = fakeClient([okMessage, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [{ height: 42 }])
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
 
       const result = await service.search('what is the latest block?')
 
@@ -124,7 +124,7 @@ describe('AiSearchService', () => {
       }
       const client = fakeClient([okMessage, twoCalls, answerMessage])
       const service = serviceWith(client)
-      mock.method(service.daos.aiSearch, 'executeSql', async (sql) => [{ n: sql === 'SELECT 1' ? 1 : 2 }])
+      mock.method(service.indexerDAO, 'executeSql', async (sql) => [{ n: sql === 'SELECT 1' ? 1 : 2 }])
 
       const result = await service.search('query')
 
@@ -139,7 +139,7 @@ describe('AiSearchService', () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
       let attempt = 0
-      mock.method(service.daos.aiSearch, 'executeSql', async () => {
+      mock.method(service.indexerDAO, 'executeSql', async () => {
         if (attempt++ === 0) {
           throw new Error('column does not exist')
         }
@@ -158,7 +158,7 @@ describe('AiSearchService', () => {
     it('should give up after the round limit', async () => {
       const client = fakeClient([okMessage, sqlToolCall])
       const service = serviceWith(client)
-      mock.method(service.daos.aiSearch, 'executeSql', async () => { throw new Error('statement timeout') })
+      mock.method(service.indexerDAO, 'executeSql', async () => { throw new Error('statement timeout') })
 
       await assert.rejects(service.search('query'), /round limit: statement timeout/)
       assert.equal(client.requests.length, constants.AI_SEARCH_MAX_ROUNDS + 1)
@@ -187,7 +187,7 @@ describe('AiSearchService', () => {
     it('should reply with text without sql when no data is needed', async () => {
       const client = fakeClient([okMessage, answerMessage])
       const service = serviceWith(client)
-      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [])
 
       const result = await service.search('hello')
 
@@ -208,7 +208,7 @@ describe('AiSearchService', () => {
 
       assert.equal(await service.search(history[0].content), history[1].content)
       assert.equal(await service.search('about which theme we talk in previous message', history), recap)
-      assert.equal(service.daos.aiSearch.getSchema.mock.callCount(), 0)
+      assert.equal(service.indexerDAO.getSchema.mock.callCount(), 0)
       assert.equal(client.requests[1].messages[0].content, CHAT_PROMPT)
       assert.equal(client.requests[1].tools, undefined)
       assert.equal(client.requests[2].messages.length, 2)
@@ -224,7 +224,7 @@ describe('AiSearchService', () => {
       const history = [{ role: 'assistant', content: 'Earlier answer' }]
 
       assert.equal(await service.search(query, history), reply)
-      assert.equal(service.daos.aiSearch.getSchema.mock.callCount(), 0)
+      assert.equal(service.indexerDAO.getSchema.mock.callCount(), 0)
       assert.equal(client.requests[1].tools, undefined)
       assert.deepEqual(client.requests[1].messages, [
         { role: 'system', content: REFUSAL_PROMPT },
@@ -236,7 +236,7 @@ describe('AiSearchService', () => {
       for (const mode of ['chat', 'reject', 'unknown']) {
         const client = fakeClient([{ role: 'assistant', content: mode }, { ...sqlToolCall, content: 'Please clarify.' }])
         const service = serviceWith(client)
-        const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+        const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [])
 
         assert.equal(await service.search('query'), 'Please clarify.')
         assert.equal(client.requests[1].tools, undefined)
@@ -247,8 +247,8 @@ describe('AiSearchService', () => {
     it('should run moderation alongside the first round once the schema is cached', async () => {
       const client = fakeClient([okMessage, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-      service.daos.aiSearch.schema = 'blocks(height integer)'
-      mock.method(service.daos.aiSearch, 'executeSql', async () => [{ height: 42 }])
+      service.indexerDAO.schema = 'blocks(height integer)'
+      mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
 
       // hold moderation open until the agent round is in flight
       let release
@@ -274,7 +274,7 @@ describe('AiSearchService', () => {
     it('should keep a tool-free speculative reply for chat once the schema is cached', async () => {
       const client = fakeClient([{ role: 'assistant', content: 'chat' }, answerMessage])
       const service = serviceWith(client)
-      service.daos.aiSearch.schema = 'blocks(height integer)'
+      service.indexerDAO.schema = 'blocks(height integer)'
 
       assert.equal(await service.search('what is dash?'), answerMessage.content)
       assert.equal(client.requests.length, 2) // no re-ask
@@ -283,8 +283,8 @@ describe('AiSearchService', () => {
     it('should re-ask chat without tools when the speculative round queried data', async () => {
       const client = fakeClient([{ role: 'assistant', content: 'chat' }, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-      service.daos.aiSearch.schema = 'blocks(height integer)'
-      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+      service.indexerDAO.schema = 'blocks(height integer)'
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [])
 
       assert.equal(await service.search('what is dash?'), answerMessage.content)
       assert.equal(executeSql.mock.callCount(), 0)
@@ -296,8 +296,8 @@ describe('AiSearchService', () => {
       const reply = 'Не могу помочь с этим. Могу показать публичные данные сети.'
       const client = fakeClient([{ role: 'assistant', content: 'reject' }, sqlToolCall, { role: 'assistant', content: reply }])
       const service = serviceWith(client)
-      service.daos.aiSearch.schema = 'blocks(height integer)'
-      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+      service.indexerDAO.schema = 'blocks(height integer)'
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [])
 
       assert.equal(await service.search('query', [{ role: 'user', content: 'earlier' }]), reply)
       assert.equal(executeSql.mock.callCount(), 0)
@@ -310,8 +310,8 @@ describe('AiSearchService', () => {
     it('should fail closed when moderation errors after the speculative round', async () => {
       const client = fakeClient([sqlToolCall])
       const service = serviceWith(client)
-      service.daos.aiSearch.schema = 'blocks(height integer)'
-      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+      service.indexerDAO.schema = 'blocks(height integer)'
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [])
       mock.method(service, 'moderate', async () => { throw new Error('moderation unavailable') })
 
       await assert.rejects(service.search('query'), /moderation unavailable/)
@@ -327,8 +327,8 @@ describe('AiSearchService', () => {
 
     it('should clamp pagination and project block lists', async () => {
       let args
-      const daos = {
-        blocks: {
+      const service = {
+        blocksDAO: {
           getBlocks: async (...a) => {
             args = a
             return {
@@ -339,7 +339,7 @@ describe('AiSearchService', () => {
         }
       }
 
-      const result = await runExplorerTool(daos, 'list_objects', { kind: 'blocks', limit: 500, order: 'sideways' })
+      const result = await runExplorerTool(service, 'list_objects', { kind: 'blocks', limit: 500, order: 'sideways' })
 
       // limit clamped to the row cap, unknown order fell back to desc
       assert.deepEqual(args.slice(0, 3), [1, 100, 'desc'])
@@ -350,21 +350,21 @@ describe('AiSearchService', () => {
     })
 
     it('should resolve dpns names through the identity DAO', async () => {
-      const daos = {
-        identities: {
+      const service = {
+        identitiesDAO: {
           getIdentitiesByDPNSName: async () => [{ identifier: 'ID', alias: 'owl352-testnet.dash', status: 'active' }]
         }
       }
 
-      const result = await runExplorerTool(daos, 'lookup_object', { kind: 'name', key: 'owl352-testnet.dash' })
+      const result = await runExplorerTool(service, 'lookup_object', { kind: 'name', key: 'owl352-testnet.dash' })
 
       assert.deepEqual(result, [{ identifier: 'ID', alias: 'owl352-testnet.dash', status: 'active' }])
     })
 
     it('should convert shielded flows to DASH and call the DAO with boolean directions', async () => {
       const directions = []
-      const daos = {
-        transactions: {
+      const service = {
+        transactionsDAO: {
           getShieldHistorySeries: async (from, to, interval, ms, direction) => {
             directions.push(direction)
             return [{ timestamp: '2026-12-01T00:00:00.000Z', data: { amount: direction ? 20e10 : 10e10 } }]
@@ -373,7 +373,7 @@ describe('AiSearchService', () => {
         }
       }
 
-      const result = await runExplorerTool(daos, 'shielded_flow_series', { granularity: 'week' })
+      const result = await runExplorerTool(service, 'shielded_flow_series', { granularity: 'week' })
 
       // the house DAO takes a boolean, the model never sees it
       assert.deepEqual(directions, [true, false])
@@ -390,16 +390,16 @@ describe('AiSearchService', () => {
     })
 
     it('should reject a list call missing required filters before touching the database', async () => {
-      const daos = { identities: { getDocumentsByIdentity: async () => { throw new Error('must not be called') } } }
+      const service = { identitiesDAO: { getDocumentsByIdentity: async () => { throw new Error('must not be called') } } }
 
-      await assert.rejects(runExplorerTool(daos, 'list_objects', { kind: 'documents' }), /requires filters.owner/)
-      await assert.rejects(runExplorerTool(daos, 'list_objects', { kind: 'documents', filters: { owner: '' } }), /requires filters.owner/)
+      await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'documents' }), /requires filters.owner/)
+      await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'documents', filters: { owner: '' } }), /requires filters.owner/)
     })
 
     it('should pass a not-found single-object lookup through as null, not a projection crash', async () => {
-      const daos = { documents: { getDocumentByIdentifier: async () => null } }
+      const service = { documentsDAO: { getDocumentByIdentifier: async () => null } }
 
-      assert.equal(await runExplorerTool(daos, 'lookup_object', { kind: 'document', key: 'MISSING' }), null)
+      assert.equal(await runExplorerTool(service, 'lookup_object', { kind: 'document', key: 'MISSING' }), null)
     })
 
     it('should not fall through to sql when a DAO lookup finds nothing', async () => {
@@ -413,8 +413,8 @@ describe('AiSearchService', () => {
         }]
       }, answerMessage])
       const service = serviceWith(client)
-      mock.method(service.daos.identities, 'getIdentityByIdentifier', async () => null)
-      const executeSql = mock.method(service.daos.aiSearch, 'executeSql', async () => { throw new Error('sql must not run') })
+      mock.method(service.identitiesDAO, 'getIdentityByIdentifier', async () => null)
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => { throw new Error('sql must not run') })
 
       const result = await service.search('who is MISSING?')
 
@@ -427,7 +427,7 @@ describe('AiSearchService', () => {
     it('should force the answer once data is in hand and the round budget is spent', async () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
-      mock.method(service.daos.aiSearch, 'executeSql', async () => [{ height: 42 }])
+      mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
 
       const result = await service.search('query')
 
@@ -450,7 +450,7 @@ describe('AiSearchService', () => {
         answerMessage
       ])
       const service = serviceWith(client)
-      mock.method(service.daos.aiSearch, 'executeSql', async () => [])
+      mock.method(service.indexerDAO, 'executeSql', async () => [])
 
       const result = await service.search('last 101 blocks')
 
@@ -499,14 +499,14 @@ describe('AiSearchService', () => {
 
     it('should read each activity metric from the field returned by its DAO', async () => {
       const series = async () => [{ timestamp: '2026-01-01', data: { txs: 0, gas: 42, registeredIdentities: 7, avgBlockTime: null } }]
-      const daos = {
-        transactions: { getHistorySeries: series, getGasHistorySeries: series },
-        identities: { getIdentitiesHistorySeries: series },
-        blocks: { getAvgBlockTimeHistorySeries: series }
+      const service = {
+        transactionsDAO: { getHistorySeries: series, getGasHistorySeries: series },
+        identitiesDAO: { getIdentitiesHistorySeries: series },
+        blocksDAO: { getAvgBlockTimeHistorySeries: series }
       }
 
       for (const [metric, expected] of Object.entries({ transactions: 0, gas: 42, identities: 7, avg_block_time: null })) {
-        const { rows } = await runExplorerTool(daos, 'activity_series', { metric })
+        const { rows } = await runExplorerTool(service, 'activity_series', { metric })
         assert.equal(rows[0].value, expected, metric)
       }
     })
@@ -518,7 +518,7 @@ describe('AiSearchService', () => {
         okMessage, requestChart, answerMessage
       ])
       const service = serviceWith(client)
-      mock.method(service.daos.transactions, 'getHistorySeries', async () => [
+      mock.method(service.transactionsDAO, 'getHistorySeries', async () => [
         { timestamp: '2026-01-01T00:00:00.000Z', data: { txs: 0 } },
         { timestamp: '2026-01-02T00:00:00.000Z', data: { txs: 17 } }
       ])
@@ -564,11 +564,11 @@ describe('AiSearchService', () => {
       }
       const client = fakeClient([okMessage, seriesCalls, toolMessage('create_chart', chart), chartById, answerMessage])
       const service = serviceWith(client)
-      mock.method(service.daos.transactions, 'getHistorySeries', async () => [
+      mock.method(service.transactionsDAO, 'getHistorySeries', async () => [
         { timestamp: '2026-01-01T00:00:00.000Z', data: { txs: 100 } },
         { timestamp: '2026-01-02T00:00:00.000Z', data: { txs: 200 } }
       ])
-      mock.method(service.daos.identities, 'getIdentitiesHistorySeries', async () => [
+      mock.method(service.identitiesDAO, 'getIdentitiesHistorySeries', async () => [
         { timestamp: '2026-01-01T00:00:00.000Z', data: { registeredIdentities: 9207 } },
         { timestamp: '2026-01-02T00:00:00.000Z', data: { registeredIdentities: 9806 } }
       ])
@@ -603,7 +603,7 @@ describe('AiSearchService', () => {
         { role: 'assistant', content: 'Trend\n\n```mermaid\nxychart\n  line [999, 999]\n```' }
       ])
       const service = serviceWith(client)
-      mock.method(service.daos.aiSearch, 'executeSql', async () => [{ day: 'Mon', count: 4 }, { day: 'Tue', count: 7 }])
+      mock.method(service.indexerDAO, 'executeSql', async () => [{ day: 'Mon', count: 4 }, { day: 'Tue', count: 7 }])
 
       const answer = await service.search('Plot it')
 
@@ -649,24 +649,24 @@ describe('AiSearchService', () => {
 
     it('should cap SQL results before returning them to the model', async () => {
       const rows = Array.from({ length: constants.AI_SEARCH_MAX_ROWS + 1 }, (_, height) => ({ height }))
-      const daos = { aiSearch: { executeSql: async () => rows } }
+      const service = { indexerDAO: { executeSql: async () => rows } }
 
-      const result = await runExplorerTool(daos, 'run_sql', { sql: 'SELECT height FROM blocks' })
+      const result = await runExplorerTool(service, 'run_sql', { sql: 'SELECT height FROM blocks' })
 
       assert.deepEqual(result, rows.slice(0, constants.AI_SEARCH_MAX_ROWS))
     })
 
     it('should reject LIKE wildcards in names before they reach the DAO', async () => {
-      const daos = {
-        identities: { getIdentitiesByDPNSName: mustNotCall },
-        tokens: { getTokensByName: mustNotCall },
-        contracts: { getDataContractByName: mustNotCall }
+      const service = {
+        identitiesDAO: { getIdentitiesByDPNSName: mustNotCall },
+        tokensDAO: { getTokensByName: mustNotCall },
+        dataContractsDAO: { getDataContractByName: mustNotCall }
       }
 
-      await assert.rejects(runExplorerTool(daos, 'lookup_object', { kind: 'name', key: '%' }), /key must be/)
-      await assert.rejects(runExplorerTool(daos, 'lookup_object', { kind: 'name', key: 'a_b' }), /key must be/)
-      await assert.rejects(runExplorerTool(daos, 'lookup_object', { kind: 'contract', key: '%' }), /key must be/)
-      await assert.rejects(runExplorerTool(daos, 'list_objects', { kind: 'tokens', filters: { name: '%' } }), /filters.name must be/)
+      await assert.rejects(runExplorerTool(service, 'lookup_object', { kind: 'name', key: '%' }), /key must be/)
+      await assert.rejects(runExplorerTool(service, 'lookup_object', { kind: 'name', key: 'a_b' }), /key must be/)
+      await assert.rejects(runExplorerTool(service, 'lookup_object', { kind: 'contract', key: '%' }), /key must be/)
+      await assert.rejects(runExplorerTool(service, 'list_objects', { kind: 'tokens', filters: { name: '%' } }), /filters.name must be/)
     })
 
     it('should reject malformed keys and filters', async () => {
@@ -686,17 +686,17 @@ describe('AiSearchService', () => {
 
     it('should clamp deep pages to bound the offset scan', async () => {
       let args
-      const daos = { blocks: { getBlocks: async (...a) => { args = a; return { resultSet: [], pagination: { total: 0 } } } } }
+      const service = { blocksDAO: { getBlocks: async (...a) => { args = a; return { resultSet: [], pagination: { total: 0 } } } } }
 
-      await runExplorerTool(daos, 'list_objects', { kind: 'blocks', page: 999999, limit: 100 })
+      await runExplorerTool(service, 'list_objects', { kind: 'blocks', page: 999999, limit: 100 })
 
       assert.equal(args[0], 10) // page x limit <= 1000
     })
 
     it('should reject non-string tool names before dispatch', async () => {
-      const daos = { aiSearch: { executeSql: mustNotCall } }
+      const service = { indexerDAO: { executeSql: mustNotCall } }
 
-      await assert.rejects(runExplorerTool(daos, ['run_sql'], { sql: 'SELECT 1' }), /unknown explorer tool/)
+      await assert.rejects(runExplorerTool(service, ['run_sql'], { sql: 'SELECT 1' }), /unknown explorer tool/)
     })
 
     it('should reject prototype keys in enum lookups instead of resolving them', async () => {

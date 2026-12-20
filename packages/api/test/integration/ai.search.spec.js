@@ -3,7 +3,7 @@ const assert = require('node:assert').strict
 const supertest = require('supertest')
 const server = require('../../src/server')
 const AiSearchService = require('../../src/ai/AiSearchService')
-const AiSearchDAO = require('../../src/ai/AiSearchDAO')
+const IndexerDAO = require('../../src/dao/IndexerDAO')
 const { runExplorerTool } = require('../../src/ai/tools')
 const { DashPlatformSDK } = require('dash-platform-sdk')
 const { DashPlatformShielded } = require('dash-platform-shielded')
@@ -132,20 +132,20 @@ describe('AI search route', () => {
   // read-only guarantees against the real database, deliberately no fixtures:
   // the write attempts must be rejected before changing anything
   it('should read data through the DAO', async () => {
-    const dao = new AiSearchDAO(knex)
+    const dao = new IndexerDAO(knex)
     const rows = await dao.executeSql('SELECT count(*)::int AS count FROM blocks')
 
     assert.equal(typeof rows[0].count, 'number')
   })
 
   it('should reject write statements before they reach the database', async () => {
-    const dao = new AiSearchDAO(knex)
+    const dao = new IndexerDAO(knex)
 
     await assert.rejects(dao.executeSql('DELETE FROM blocks'), /single SELECT/)
   })
 
   it('should reject full-scan LIKE patterns before they reach the database', async () => {
-    const dao = new AiSearchDAO(knex)
+    const dao = new IndexerDAO(knex)
 
     await assert.rejects(dao.executeSql("SELECT hash FROM state_transitions WHERE hash LIKE '%a'"), /LIKE patterns/)
     // a literal prefix does not make inner wildcards index-usable
@@ -153,7 +153,7 @@ describe('AI search route', () => {
   })
 
   it('should let the database reject writes hidden in a CTE', async () => {
-    const dao = new AiSearchDAO(knex)
+    const dao = new IndexerDAO(knex)
 
     await assert.rejects(
       dao.executeSql('WITH x AS (UPDATE blocks SET height = height WHERE false RETURNING 1) SELECT count(*) FROM x'),
@@ -220,14 +220,14 @@ describe('AI search route', () => {
     ]
 
     for (const [name, args] of calls) {
-      const result = await runExplorerTool(service.daos, name, args)
+      const result = await runExplorerTool(service, name, args)
 
       assert.notEqual(result, undefined, `${name} ${JSON.stringify(args)}`)
     }
   })
 
   it('should build the schema description from the database', async () => {
-    const dao = new AiSearchDAO(knex)
+    const dao = new IndexerDAO(knex)
     const schema = await dao.getSchema()
 
     assert.match(schema, /blocks\(/)

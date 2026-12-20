@@ -1,5 +1,5 @@
 const OpenAI = require('openai')
-const AiSearchDAO = require('./AiSearchDAO')
+const IndexerDAO = require('../dao/IndexerDAO')
 const BlocksDAO = require('../dao/BlocksDAO')
 const TransactionsDAO = require('../dao/TransactionsDAO')
 const DocumentsDAO = require('../dao/DocumentsDAO')
@@ -9,24 +9,25 @@ const ValidatorsDAO = require('../dao/ValidatorsDAO')
 const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
 const MasternodeVotesDAO = require('../dao/MasternodeVotesDAO')
+const NetworkDAO = require('../dao/NetworkDAO')
 const { EXPLORER_TOOLS, runExplorerTool } = require('./tools')
 const { buildSystemPrompt, CHAT_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
 const constants = require('../constants')
 
 class AiSearchService {
   constructor (knex, sdk) {
-    this.daos = {
-      aiSearch: new AiSearchDAO(knex),
-      blocks: new BlocksDAO(knex, sdk),
-      transactions: new TransactionsDAO(knex, sdk),
-      documents: new DocumentsDAO(knex, sdk),
-      identities: new IdentitiesDAO(knex, sdk),
-      contracts: new DataContractsDAO(knex, sdk),
-      validators: new ValidatorsDAO(knex, sdk),
-      tokens: new TokensDAO(knex, sdk),
-      addresses: new PlatformAddressesDAO(knex, sdk),
-      votes: new MasternodeVotesDAO(knex, sdk)
-    }
+    this.indexerDAO = new IndexerDAO(knex)
+    this.blocksDAO = new BlocksDAO(knex, sdk)
+    this.transactionsDAO = new TransactionsDAO(knex, sdk)
+    this.documentsDAO = new DocumentsDAO(knex, sdk)
+    this.identitiesDAO = new IdentitiesDAO(knex, sdk)
+    this.dataContractsDAO = new DataContractsDAO(knex, sdk)
+    this.validatorsDAO = new ValidatorsDAO(knex, sdk)
+    this.tokensDAO = new TokensDAO(knex, sdk)
+    this.platformAddressesDAO = new PlatformAddressesDAO(knex, sdk)
+    this.masternodeVotesDAO = new MasternodeVotesDAO(knex, sdk)
+    this.networkDAO = new NetworkDAO(sdk)
+    this.sdk = sdk
     this.client = null
   }
 
@@ -61,13 +62,13 @@ class AiSearchService {
     moderation.catch(() => {}) // keep a rejection handled even if the agent call fails first
 
     // cold cache: the verdict decides whether the schema is loaded at all
-    let mode = this.daos.aiSearch.schema != null ? null : await moderation
+    let mode = this.indexerDAO.schema != null ? null : await moderation
     let canUseTools = mode === null || mode === 'ok'
     // Unknown decisions have the same limited context as a refusal.
     let canUseHistory = canUseTools || mode === 'chat'
     let prompt = canUseHistory ? CHAT_PROMPT : REFUSAL_PROMPT
     if (canUseTools) {
-      prompt = buildSystemPrompt(await this.daos.aiSearch.getSchema())
+      prompt = buildSystemPrompt(await this.indexerDAO.getSchema())
     }
 
     let messages = [
@@ -135,7 +136,7 @@ class AiSearchService {
       const calls = await Promise.all(message.tool_calls.map(async ({ id, function: call }) => {
         try {
           const args = JSON.parse(call.arguments)
-          const payload = await runExplorerTool(this.daos, call.name, args, results)
+          const payload = await runExplorerTool(this, call.name, args, results)
           if (call.name === 'create_chart') {
             return { id, chart: payload, content: 'Chart attached. Reply with text only.' }
           }

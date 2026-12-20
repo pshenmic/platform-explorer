@@ -4,7 +4,7 @@ const { AI_SEARCH_SQL_TIMEOUT_MS } = require('../constants')
 // file/program access functions reachable through a plain SELECT.
 const FORBIDDEN_SQL = /\b(pg_read_file|pg_ls_dir|pg_stat_file|lo_import|lo_export|pg_execute_server_program|dblink)\b/i
 
-module.exports = class AiSearchDAO {
+module.exports = class IndexerDAO {
   constructor (knex) {
     this.knex = knex
     this.schema = null
@@ -82,7 +82,7 @@ module.exports = class AiSearchDAO {
   // The statement itself comes from the model, so it cannot be built with the
   // query builder; the READ ONLY transaction is what keeps it safe.
   executeSql = async (sql) => {
-    const statement = AiSearchDAO.assertReadOnlySql(sql)
+    const statement = IndexerDAO.assertReadOnlySql(sql)
 
     const { rows } = await this.knex.transaction(async trx => {
       // second line of defense: the database itself rejects any write

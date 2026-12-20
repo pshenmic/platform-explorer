@@ -23,12 +23,16 @@ const EXPLORER_TOOLS = Object.entries(tools).map(([name, { description, properti
   }
 }))
 
-const runExplorerTool = async (daos, name, args, results) => {
+const runExplorerTool = async (service, name, args, results) => {
   if (typeof name !== 'string' || !Object.hasOwn(tools, name)) {
     throw new Error(`unknown explorer tool: ${name}`)
   }
 
-  return tools[name].handler(daos, args ?? {}, results)
+  // pass only the DAOs the tool declares, not the whole service
+  const { handler, deps = [] } = tools[name]
+  const scope = Object.fromEntries(deps.map(key => [key, service[key]]))
+
+  return handler(scope, args ?? {}, results)
 }
 
 module.exports = { EXPLORER_TOOLS, runExplorerTool }
