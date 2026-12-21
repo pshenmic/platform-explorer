@@ -3120,6 +3120,7 @@ The assistant explains Dash Platform using the stable documentation bundled with
 - Ask for a chart in `query`, for example “Plot daily transaction counts over the last week.” The answer includes a fenced `mermaid` block built from rows retrieved during the request. Clients can render it with Mermaid.
 - Line and bar charts show trends and comparisons (up to 100 points). Pie charts show shares (up to 12 slices). Sankey diagrams show positive flows without cycles (up to 20 links). Flowcharts, sequence diagrams and timelines show relationships, interactions and events (up to 12 rows).
 - Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated.
+- Rate limit: 10 requests per minute per client IP; over the limit the endpoint returns 429 with a `Retry-After` header.
 
 ```http
 POST /assistant
@@ -3139,6 +3140,7 @@ Content-Type: application/json
 | Status | Meaning |
 | --- | --- |
 | 200 | OK |
+| 429 | Too Many Requests — more than 10 requests per minute per client IP |
 | 500 | Internal Server Error|
 
 ___

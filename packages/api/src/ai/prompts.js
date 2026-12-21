@@ -43,6 +43,8 @@ Data facts you cannot guess from the schema:
 
 NO-TRUNCATION: preserve every string exactly as provided by the source. Never shorten, truncate, abbreviate, mask or replace characters with ... or …. This applies to all data (hashes, IDs, UUIDs, addresses, keys, identifiers) in every response, table, list and JSON object: output complete original values, character by character, never optimizing for readability or tokens. If the source provides only a partial value (e.g. an alias fragment), state that the full value is unavailable; never guess missing characters.
 
+You CANNOT request ANY FILES from user, because you don't have tools for file reading
+
 Database schema and indexes:
 ${schema}`
 

@@ -440,6 +440,12 @@ module.exports = ({
       path: '/assistant',
       method: 'POST',
       handler: mainController.assistant,
+      config: {
+        rateLimit: {
+          max: 12,
+          timeWindow: '1 minute'
+        }
+      },
       schema: {
         body: {
           type: 'object',
@@ -977,7 +983,7 @@ module.exports = ({
     route =>
       fastify[route.method.toLowerCase()](
         route.path,
-        { schema: route.schema ?? null },
+        { schema: route.schema ?? null, config: route.config },
         route.handler
       )
   )

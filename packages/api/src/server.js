@@ -1,6 +1,7 @@
 const Fastify = require('fastify')
 const metricsPlugin = require('fastify-metrics')
 const cors = require('@fastify/cors')
+const rateLimit = require('@fastify/rate-limit')
 const schemaTypes = require('./schemas')
 const Routes = require('./routes')
 const ServiceNotAvailableError = require('./errors/ServiceNotAvailableError')
@@ -35,6 +36,11 @@ function errorHandler (err, req, reply) {
     return reply.status(500).send({ error: message, code })
   }
 
+  // the rate-limit plugin signals via a thrown error carrying its own status
+  if (err.statusCode === 429) {
+    return reply.status(429).send({ error: err.message })
+  }
+
   console.error(err)
   reply.status(500)
 
@@ -56,11 +62,16 @@ module.exports = {
       shielded: new DashPlatformShielded()
     })
 
-    fastify = Fastify()
+    // haproxy appends the client IP to X-Forwarded-For; trust only that hop
+    // so per-IP limits key on the real client, not the proxy
+    fastify = Fastify({ trustProxy: 1 })
 
     await fastify.register(cors, {
       // put your options here
     })
+
+    // per-route limits only: routes opt in via config.rateLimit
+    await fastify.register(rateLimit, { global: false })
 
     await fastify.register(metricsPlugin, {
       endpoint: '/metrics'
