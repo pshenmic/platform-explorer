@@ -26,8 +26,12 @@ describe('NetworkDAO', () => {
           receivedLimit = limit
 
           return [{
-            id: identifier('DOC'), dataContractId: identifier('CONTRACT'), ownerId: identifier('OWNER'),
-            revision: 2n, createdAt: 1700000000000n, properties: { name: 'x' }
+            id: identifier('DOC'),
+            dataContractId: identifier('CONTRACT'),
+            ownerId: identifier('OWNER'),
+            revision: 2n,
+            createdAt: 1700000000000n,
+            properties: { name: 'x' }
           }]
         }
       }
@@ -37,8 +41,12 @@ describe('NetworkDAO', () => {
 
     assert.equal(receivedLimit, constants.AI_SEARCH_MAX_ROWS)
     assert.deepEqual(rows, [{
-      identifier: 'DOC', data_contract: 'CONTRACT', owner: 'OWNER', revision: 2,
-      created_at: new Date(1700000000000).toISOString(), data: { name: 'x' }
+      identifier: 'DOC',
+      data_contract: 'CONTRACT',
+      owner: 'OWNER',
+      revision: 2,
+      created_at: new Date(1700000000000).toISOString(),
+      data: { name: 'x' }
     }])
   })
 
@@ -70,7 +78,8 @@ describe('NetworkDAO', () => {
       names: {
         searchByName: async () => [{
           properties: { label: 'alice', parentDomainName: 'dash', normalizedLabel: 'alice', records: { identity: new IdentifierWASM(owner).bytes() } },
-          id: identifier('DOC'), createdAt: 1700000000000n
+          id: identifier('DOC'),
+          createdAt: 1700000000000n
         }]
       }
     })

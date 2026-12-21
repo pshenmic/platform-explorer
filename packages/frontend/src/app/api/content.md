@@ -3105,7 +3105,7 @@ ___
 ### AI Search
 
 <!-- endpoint: POST /search/ai -->
-The assistant explains Dash and Dash Platform, helps with the explorer, and answers questions about indexed data using explorer tools and read-only SQL. Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` on the API side (optionally `AI_SEARCH_MODEL`).
+The assistant explains Dash Platform using the stable documentation bundled with the API. It can combine versioned source links with live network data and historical statistics in the same answer. Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` on the API side (optionally `AI_SEARCH_MODEL`).
 
 #### Request body
 

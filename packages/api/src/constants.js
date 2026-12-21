@@ -38,6 +38,8 @@ module.exports = {
   WITHDRAWAL_CONTRACT: '4fJLR2GYTPFdomuTVvNy3VRrvWgvkKPzqehEBpNf2nk6',
   NETWORK: process.env.NETWORK ?? 'testnet',
   GEOIP_DB_PATH: process.env.GEOIP_DB_PATH ?? 'geoip/dbip-city-ipv4.mmdb',
+  PLATFORM_DOCS_INDEX_PATH: process.env.PLATFORM_DOCS_INDEX_PATH ?? 'platform-docs/index.json',
+  PLATFORM_DOCS_BASE_URL: 'https://api.github.com/repos/dashpay/docs-platform',
   // AI search: any OpenAI-compatible API, both key and endpoint come from env
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
   OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,

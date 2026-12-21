@@ -29,6 +29,11 @@ OPENAI_BASE_URL=https://your-provider.example/v1
 # AI_SEARCH_MODEL=qwen3.7-plus
 ```
 
+For local development, run `npm run platform-docs` from `packages/api` before starting the API.
+This builds `platform-docs/index.json` from the [latest stable Dash Platform docs release](https://github.com/dashpay/docs-platform/releases/latest).
+To change the location, set `PLATFORM_DOCS_INDEX_PATH` for both the build command and the API. Relative paths resolve from `packages/api`.
+Run the command again and restart the API to pick up a newer release. Docker builds handle this step automatically.
+The API loads the local index on first use and never polls GitHub. If the file is missing, documentation search is unavailable and the other tools still work.
 
 ### Deploy
 
@@ -2460,7 +2465,9 @@ Response codes:
 ```
 ___
 ### AI Search
-The assistant explains Dash and Dash Platform, helps with the explorer, and answers questions about indexed data using explorer tools and read-only SQL.
+The assistant explains Dash Platform using the bundled documentation, queries live network state through gRPC and retrieves historical data with explorer tools and read-only SQL.
+
+For example, “How does the shielded pool work and how much DASH is in it now?” can combine a versioned documentation link with a live balance. Documentation search uses up to two lookups per question and three excerpts per lookup, with a combined limit of 7500 bytes of excerpt JSON. Only the final answer and its links belong in the client history.
 
 * `query` required, the question in natural language (1..1000 chars)
 * `history` optionally supplies up to 20 previous messages in order, each with a `role` of `user` or `assistant` and 1–4000 characters of `content`. The assistant uses these messages for follow-ups and recaps.

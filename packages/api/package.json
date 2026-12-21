@@ -10,7 +10,8 @@
     "db:migrate": "node ./test/utils/migrate.js ../indexer/migrations",
     "db:drop": "node ./test/utils/drop.js",
     "lint": "standard .",
-    "geoip": "node scripts/download-geoip.mjs"
+    "geoip": "node scripts/download-geoip.mjs",
+    "platform-docs": "node scripts/download-platform-docs.mjs"
   },
   "dependencies": {
     "@dashevo/dashd-rpc": "github:owl352/dashd-rpc#929a774c66f49f31863b8307f1e5a8b975d37ff4",
@@ -24,7 +25,9 @@
     "dotenv": "^16.3.1",
     "fastify": "^4.21.0",
     "fastify-metrics": "^11.0.0",
+    "fflate": "0.8.4",
     "knex": "^2.5.1",
+    "minisearch": "7.2.0",
     "mmdb-lib": "^3.0.2",
     "node-fetch": "^2.6.11",
     "openai": "^4.104.0",

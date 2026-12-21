@@ -3,6 +3,7 @@ const { listObjects, lookupObject } = require('./objects')
 const runSql = require('./runSql')
 const createChart = require('./charts')
 const liveQuery = require('./live')
+const { searchDocs, DocsContext } = require('./docs')
 
 const tools = {
   shielded_pool: shieldedPool,
@@ -13,7 +14,8 @@ const tools = {
   chain_stats: chainStats,
   run_sql: runSql,
   create_chart: createChart,
-  live_query: liveQuery
+  live_query: liveQuery,
+  search_docs: searchDocs
 }
 
 const EXPLORER_TOOLS = Object.entries(tools).map(([name, { description, properties, required }]) => ({
@@ -24,6 +26,8 @@ const EXPLORER_TOOLS = Object.entries(tools).map(([name, { description, properti
     parameters: { type: 'object', properties, ...(required ? { required } : {}) }
   }
 }))
+
+const DOCS_TOOLS = EXPLORER_TOOLS.filter(tool => tool.function.name === 'search_docs')
 
 const runExplorerTool = async (service, name, args, results) => {
   if (typeof name !== 'string' || !Object.hasOwn(tools, name)) {
@@ -37,4 +41,4 @@ const runExplorerTool = async (service, name, args, results) => {
   return handler(scope, args ?? {}, results)
 }
 
-module.exports = { EXPLORER_TOOLS, runExplorerTool }
+module.exports = { EXPLORER_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool }

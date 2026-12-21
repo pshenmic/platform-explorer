@@ -491,6 +491,124 @@ describe('AiSearchService', () => {
     })
   })
 
+  describe('Platform documentation', () => {
+    const docs = { role: 'assistant', content: 'docs' }
+    const lookup = toolMessage('search_docs', { query: 'identity nonce' })
+    const excerpt = {
+      title: 'Identity / Nonce',
+      text: 'Nonce rules for identities.',
+      version: 'v5.1.0',
+      url: 'https://github.com/dashpay/docs-platform/blob/v5.1.0/docs/protocol-ref/identity.md?plain=1#L10'
+    }
+    const reply = { role: 'assistant', content: 'Правила nonce [D1].' }
+
+    it('should require a lookup without loading the SQL schema and link the actual source', async () => {
+      const client = fakeClient([docs, lookup, reply])
+      const service = serviceWith(client)
+      mock.method(service.platformDocs, 'search', () => [excerpt])
+      const history = [{ role: 'user', content: 'Расскажи про identity' }]
+
+      const answer = await service.search('А как работает nonce?', history)
+
+      assert.equal(service.indexerDAO.getSchema.mock.callCount(), 0)
+      assert.deepEqual(client.requests[1].tools.map(t => t.function.name), ['search_docs'])
+      assert.equal(client.requests[1].tool_choice.function.name, 'search_docs')
+      assert.deepEqual(client.requests[1].messages[1], history[0])
+      assert.match(client.requests[2].messages.at(-1).content, /Nonce rules for identities/)
+      assert.ok(answer.includes(excerpt.url))
+      assert.match(answer, /v5\.1\.0/)
+    })
+
+    it('should discard an ungrounded warm answer and block a forged SQL call in docs mode', async () => {
+      const client = fakeClient([docs, answerMessage, sqlToolCall, lookup, reply])
+      const service = serviceWith(client)
+      service.indexerDAO.schema = 'blocks(height integer)'
+      mock.method(service.platformDocs, 'search', () => [excerpt])
+      const sql = mock.method(service.indexerDAO, 'executeSql', async () => [])
+
+      const answer = await service.search('Explain identity nonce')
+
+      assert.equal(sql.mock.callCount(), 0)
+      assert.ok(answer.includes(excerpt.url))
+      assert.doesNotMatch(JSON.stringify(client.requests.at(-1).messages), /blocks\(height|latest block is 42/)
+    })
+
+    it('should share the excerpt and call limits across parallel lookups for each question', async () => {
+      const parallel = {
+        ...lookup,
+        tool_calls: ['a', 'b', 'c'].map(id => ({ ...lookup.tool_calls[0], id }))
+      }
+      const client = fakeClient([docs, parallel, reply, docs, lookup, reply])
+      const service = serviceWith(client)
+      const search = mock.method(service.platformDocs, 'search', () => [
+        excerpt,
+        ...[1, 2].map(n => ({
+          ...excerpt,
+          text: String(n).repeat(1400) + 'π'.repeat(200),
+          url: excerpt.url + search.mock.callCount() + n
+        }))
+      ])
+
+      await service.search('Explain nonce')
+
+      const calls = client.requests[2].messages.filter(m => m.role === 'tool')
+      const excerpts = calls.slice(0, 2).map(m => m.content)
+      const items = excerpts.flatMap(content => JSON.parse(content))
+
+      assert.equal(search.mock.callCount(), 2)
+      assert.match(calls.at(-1).content, /limit reached/)
+      assert.equal(items.filter(item => item.text === excerpt.text).length, 1)
+      assert.ok(Buffer.byteLength(excerpts.join('')) <= 7500)
+      assert.equal(client.requests[2].tool_choice, 'none')
+      assert.ok((await service.search('Explain again')).includes(excerpt.url))
+      assert.equal(search.mock.callCount(), 3)
+    })
+
+    it('should reuse a docs lookup from a warm round and drop the cached schema before reading excerpts', async () => {
+      const client = fakeClient([docs, lookup, reply])
+      const service = serviceWith(client)
+      service.indexerDAO.schema = 'blocks(height integer)'
+      mock.method(service.platformDocs, 'search', () => [excerpt])
+
+      const answer = await service.search('Explain nonce')
+      assert.ok(answer.includes(excerpt.url))
+      const last = client.requests.at(-1)
+      assert.deepEqual(last.tools.map(t => t.function.name), ['search_docs'])
+      assert.doesNotMatch(JSON.stringify(last.messages), /blocks\(height/)
+      assert.match(last.messages.at(-1).content, /Nonce rules/)
+    })
+
+    it('should not disclose filesystem details or cite missing documentation', async () => {
+      const client = fakeClient([docs, lookup, { role: 'assistant', content: 'Cannot verify [D1].' }])
+      const service = serviceWith(client)
+      mock.method(service.platformDocs, 'search', () => { throw new Error('ENOENT /private/file') })
+
+      const answer = await service.search('Explain nonce')
+
+      assert.doesNotMatch(answer, /\[D1\]|github\.com/)
+      const data = client.requests.at(-1).messages.at(-1).content
+      assert.match(data, /unavailable/)
+      assert.doesNotMatch(data, /private/)
+    })
+
+    it('should combine live data with docs and keep text out of chart inputs', async () => {
+      const live = toolMessage('live_query', { kind: 'total_credits' })
+      const both = { ...lookup, tool_calls: [...lookup.tool_calls, ...live.tool_calls] }
+      const chart = toolMessage('create_chart', { source: 'search_docs', type: 'bar', label: 'title', value: 'text' })
+      const client = fakeClient([okMessage, both, chart, reply])
+      const service = serviceWith(client)
+      mock.method(service.platformDocs, 'search', () => [excerpt])
+      mock.method(service.networkDAO, 'getTotalCredits', async () => '123456789')
+
+      const answer = await service.search('Explain credits and give their current total')
+      const data = client.requests[2].messages.filter(m => m.role === 'tool')
+      assert.match(data[0].content, /Nonce rules/)
+      assert.equal(data[1].content, '"123456789"')
+      assert.match(client.requests[3].messages.at(-1).content, /no earlier result/)
+      assert.ok(answer.includes(excerpt.url))
+    })
+  })
+
   describe('charts', () => {
     const chart = { type: 'line', title: 'Transactions', source: 'activity_series', label: 'timestamp', value: 'value' }
     const render = (rows, options = {}) => runExplorerTool({}, 'create_chart', {

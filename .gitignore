@@ -9,3 +9,4 @@ scripts/
 .pr-shots/
 /.env
 packages/api/geoip
+packages/api/platform-docs

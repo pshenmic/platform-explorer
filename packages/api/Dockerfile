@@ -1,4 +1,4 @@
-FROM node:20-alpine as build
+FROM node:20-alpine AS build
 COPY packages/api/package.json /app/package.json
 COPY packages/indexer/migrations /app/migrations
 COPY packages/api/test /app/test
@@ -12,7 +12,11 @@ RUN apk add git
 RUN npm install
 RUN npm run geoip
 
-FROM node:20-alpine as api
+# Revalidate the release metadata even when the API source hasn't changed.
+ADD https://api.github.com/repos/dashpay/docs-platform/releases/latest /tmp/platform-docs-release.json
+RUN npm run platform-docs -- /tmp/platform-docs-release.json
+
+FROM node:20-alpine AS api
 WORKDIR /app
 COPY --from=build /app /app
 CMD ["npm", "start"]

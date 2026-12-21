@@ -10,8 +10,9 @@ const TokensDAO = require('../dao/TokensDAO')
 const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
 const MasternodeVotesDAO = require('../dao/MasternodeVotesDAO')
 const NetworkDAO = require('../dao/NetworkDAO')
-const { EXPLORER_TOOLS, runExplorerTool } = require('./tools')
-const { buildSystemPrompt, CHAT_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
+const PlatformDocs = require('../platformDocs')
+const { EXPLORER_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool } = require('./tools')
+const { buildSystemPrompt, CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
 const constants = require('../constants')
 
 class AiSearchService {
@@ -27,6 +28,7 @@ class AiSearchService {
     this.platformAddressesDAO = new PlatformAddressesDAO(knex, sdk)
     this.masternodeVotesDAO = new MasternodeVotesDAO(knex, sdk)
     this.networkDAO = new NetworkDAO(sdk)
+    this.platformDocs = new PlatformDocs()
     this.sdk = sdk
     this.client = null
   }
@@ -54,6 +56,28 @@ class AiSearchService {
     return completion.choices[0].message.content?.trim().toLowerCase()
   }
 
+  async initialMessages (mode, query, history) {
+    let prompt
+
+    if (mode === null || mode === 'ok') {
+      prompt = buildSystemPrompt(await this.indexerDAO.getSchema())
+    } else if (mode === 'docs') {
+      prompt = DOCS_PROMPT
+    } else if (mode === 'chat') {
+      prompt = CHAT_PROMPT
+    } else {
+      // Unknown moderation decisions have the same limited context as a refusal.
+      prompt = REFUSAL_PROMPT
+      history = []
+    }
+
+    return [
+      { role: 'system', content: prompt },
+      ...history,
+      { role: 'user', content: query }
+    ]
+  }
+
   async search (query, history = []) {
     const client = this.getClient()
     // moderation gates SQL and the answer; with a warm schema cache it runs
@@ -63,32 +87,39 @@ class AiSearchService {
 
     // cold cache: the verdict decides whether the schema is loaded at all
     let mode = this.indexerDAO.schema != null ? null : await moderation
-    let canUseTools = mode === null || mode === 'ok'
-    // Unknown decisions have the same limited context as a refusal.
-    let canUseHistory = canUseTools || mode === 'chat'
-    let prompt = canUseHistory ? CHAT_PROMPT : REFUSAL_PROMPT
-    if (canUseTools) {
-      prompt = buildSystemPrompt(await this.indexerDAO.getSchema())
-    }
-
-    let messages = [
-      { role: 'system', content: prompt },
-      ...(canUseHistory ? history : []),
-      { role: 'user', content: query }
-    ]
+    let messages = await this.initialMessages(mode, query, history)
     let lastError = null
+
+    const docs = new DocsContext()
     // Chart inputs are scoped to this request. History is client-supplied.
     const results = new Map()
     const charts = new Set()
 
     for (let round = 0; round < constants.AI_SEARCH_MAX_ROUNDS; round++) {
-      // with data in hand the model must stop querying and compose the answer
-      const forceAnswer = results.size > 0 && round + 1 >= constants.AI_SEARCH_FORCE_ANSWER_ROUND
+      let tools
+      let toolChoice
+
+      if (mode === 'docs') {
+        tools = DOCS_TOOLS
+
+        if (!docs.calls) {
+          toolChoice = { type: 'function', function: { name: 'search_docs' } }
+        } else if (docs.exhausted) {
+          toolChoice = 'none'
+        }
+      } else if (mode === null || mode === 'ok') {
+        tools = EXPLORER_TOOLS
+
+        if (results.size > 0 && round + 1 >= constants.AI_SEARCH_FORCE_ANSWER_ROUND) {
+          toolChoice = 'none'
+        }
+      }
+
       const completion = await client.chat.completions.create({
         model: constants.AI_SEARCH_MODEL,
         messages,
-        tools: canUseTools ? EXPLORER_TOOLS : undefined,
-        tool_choice: forceAnswer ? 'none' : undefined,
+        tools,
+        tool_choice: toolChoice,
         temperature: 0.2,
         enable_thinking: false,
         max_tokens: constants.AI_SEARCH_MAX_TOKENS
@@ -97,19 +128,22 @@ class AiSearchService {
 
       if (mode === null) {
         mode = await moderation
-        canUseTools = mode === 'ok'
-        canUseHistory = canUseTools || mode === 'chat'
-        // CHAT_PROMPT prefixes the full prompt, so a tool-free chat reply is
-        // already compliant; anything else is discarded and re-asked
-        const reusable = canUseHistory && finishReason !== 'length' && !message.tool_calls?.length
-        if (!canUseTools && !reusable) {
-          messages = [
-            { role: 'system', content: canUseHistory ? CHAT_PROMPT : REFUSAL_PROMPT },
-            ...(canUseHistory ? history : []),
-            { role: 'user', content: query }
-          ]
-          continue
+        if (mode !== 'ok') {
+          // Keep a useful speculative lookup, but drop the schema before
+          // sending excerpts. A speculative text answer has no docs evidence.
+          messages = await this.initialMessages(mode, query, history)
+          const chatReply = mode === 'chat' && !message.tool_calls?.length
+          const docsLookup = mode === 'docs' && message.tool_calls?.length &&
+            message.tool_calls.every(call => call.function.name === 'search_docs')
+
+          if (finishReason === 'length' || (!chatReply && !docsLookup)) {
+            continue
+          }
         }
+      }
+
+      if (mode === 'docs' && !docs.calls && !message.tool_calls?.length) {
+        continue
       }
 
       messages.push(message)
@@ -118,7 +152,7 @@ class AiSearchService {
         messages.push({ role: 'user', content: TRUNCATION_PROMPT })
         continue
       }
-      if (!canUseTools || !message.tool_calls?.length) {
+      if (!tools || !message.tool_calls?.length) {
         // A model-written diagram could duplicate a chart or change its values.
         const content = message.content || message.refusal || ''
         const answer = content.replace(/(?:`{3,}|~{3,})[ \t]*mermaid\b[\s\S]*?(?:`{3,}|~{3,}|$)/gi, '')
@@ -129,14 +163,27 @@ class AiSearchService {
         if (!answer && !charts.size) {
           throw new Error('AI search: empty model response')
         }
-        return charts.size ? [answer.trim(), ...charts].filter(Boolean).join('\n\n') : answer
+        const cited = docs.cite(answer)
+        return charts.size ? [cited.trim(), ...charts].filter(Boolean).join('\n\n') : cited
       }
 
       // independent read-only calls: run them concurrently, keep the reply order
       const calls = await Promise.all(message.tool_calls.map(async ({ id, function: call }) => {
         try {
+          if (mode === 'docs' && call.name !== 'search_docs') {
+            throw new Error('Only search_docs is available')
+          }
+
+          if (call.name === 'search_docs') {
+            docs.reserve()
+          }
+
           const args = JSON.parse(call.arguments)
           const payload = await runExplorerTool(this, call.name, args, results)
+
+          if (call.name === 'search_docs') {
+            return { id, content: docs.excerpts(payload) }
+          }
           if (call.name === 'create_chart') {
             return { id, chart: payload, content: 'Chart attached. Reply with text only.' }
           }
