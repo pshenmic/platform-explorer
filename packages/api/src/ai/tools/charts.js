@@ -136,6 +136,7 @@ module.exports = {
     target: { type: 'string', description: 'Destination column for sankey, flowchart or sequence' }
   },
   required: ['type', 'source', 'title', 'label'],
+  dataAccess: false,
 
   handler: async (_, args, results) => {
     const { type, source, label, value } = args

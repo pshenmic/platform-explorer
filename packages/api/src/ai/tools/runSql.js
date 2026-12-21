@@ -5,6 +5,7 @@ module.exports = {
   properties: { sql: { type: 'string', description: 'A single SELECT (or WITH ... SELECT) statement, with LIMIT' } },
   required: ['sql'],
   deps: ['indexerDAO'],
+  dataAccess: true,
 
   handler: async ({ indexerDAO }, { sql }) => {
     const rows = await indexerDAO.executeSql(sql)

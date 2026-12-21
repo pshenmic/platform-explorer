@@ -424,7 +424,7 @@ describe('AiSearchService', () => {
       assert.equal(toolMessage.content, 'null')
     })
 
-    it('should force the answer once data is in hand and the round budget is spent', async () => {
+    it('should block data queries but keep charting once the round budget is spent', async () => {
       const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, sqlToolCall, answerMessage])
       const service = serviceWith(client)
       mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
@@ -432,8 +432,35 @@ describe('AiSearchService', () => {
       const result = await service.search('query')
 
       assert.equal(result, 'The latest block is 42.')
-      assert.equal(client.requests[constants.AI_SEARCH_FORCE_ANSWER_ROUND].tool_choice, 'none')
-      assert.equal(client.requests[1].tool_choice, undefined)
+      const forced = client.requests[constants.AI_SEARCH_FORCE_ANSWER_ROUND]
+      assert.deepEqual(forced.tools.map(t => t.function.name), ['create_chart'])
+      assert.equal(forced.tool_choice, undefined)
+      assert.ok(client.requests[1].tools.length > 1)
+    })
+
+    it('should still attach charts on a forced round', async () => {
+      const bar = { type: 'bar', title: 'Blocks', source: 'run_sql', label: 'height', value: 'height' }
+      const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, sqlToolCall, toolMessage('create_chart', bar), answerMessage])
+      const service = serviceWith(client)
+      mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
+
+      const result = await service.search('query')
+
+      assert.match(result, /```mermaid\nxychart[\s\S]*bar \[42\]/)
+      assert.deepEqual(client.requests[constants.AI_SEARCH_FORCE_ANSWER_ROUND].tools.map(t => t.function.name), ['create_chart'])
+    })
+
+    it('should not execute a data tool the model calls after the force', async () => {
+      const client = fakeClient([okMessage, sqlToolCall, sqlToolCall, sqlToolCall, sqlToolCall, answerMessage])
+      const service = serviceWith(client)
+      const executeSql = mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
+
+      const result = await service.search('query')
+
+      assert.equal(result, 'The latest block is 42.')
+      assert.equal(executeSql.mock.callCount(), 3)
+      const error = client.requests[constants.AI_SEARCH_FORCE_ANSWER_ROUND + 1].messages.find(m => m.role === 'tool' && m.content.startsWith('ERROR'))
+      assert.match(error.content, /run_sql is not available in this round/)
     })
 
     it('should fail on an empty model response', async () => {

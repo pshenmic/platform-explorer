@@ -29,6 +29,9 @@ const EXPLORER_TOOLS = Object.entries(tools).map(([name, { description, properti
 
 const DOCS_TOOLS = EXPLORER_TOOLS.filter(tool => tool.function.name === 'search_docs')
 
+// tools without dataAccess compose the answer from results already retrieved
+const COMPOSITION_TOOLS = EXPLORER_TOOLS.filter(tool => !tools[tool.function.name].dataAccess)
+
 const runExplorerTool = async (service, name, args, results) => {
   if (typeof name !== 'string' || !Object.hasOwn(tools, name)) {
     throw new Error(`unknown explorer tool: ${name}`)
@@ -41,4 +44,4 @@ const runExplorerTool = async (service, name, args, results) => {
   return handler(scope, args ?? {}, results)
 }
 
-module.exports = { EXPLORER_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool }
+module.exports = { EXPLORER_TOOLS, COMPOSITION_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool }

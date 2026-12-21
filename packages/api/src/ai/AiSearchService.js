@@ -11,7 +11,7 @@ const PlatformAddressesDAO = require('../dao/PlatformAddressesDAO')
 const MasternodeVotesDAO = require('../dao/MasternodeVotesDAO')
 const NetworkDAO = require('../dao/NetworkDAO')
 const PlatformDocs = require('../platformDocs')
-const { EXPLORER_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool } = require('./tools')
+const { EXPLORER_TOOLS, COMPOSITION_TOOLS, DOCS_TOOLS, DocsContext, runExplorerTool } = require('./tools')
 const { buildSystemPrompt, CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
 const constants = require('../constants')
 
@@ -111,9 +111,12 @@ class AiSearchService {
         tools = EXPLORER_TOOLS
 
         if (results.size > 0 && round + 1 >= constants.AI_SEARCH_FORCE_ANSWER_ROUND) {
-          toolChoice = 'none'
+          // block further data queries but keep composition tools (charts)
+          tools = COMPOSITION_TOOLS
         }
       }
+
+      const offered = new Set((tools ?? []).map(tool => tool.function.name))
 
       const completion = await client.chat.completions.create({
         model: constants.AI_SEARCH_MODEL,
@@ -170,8 +173,9 @@ class AiSearchService {
       // independent read-only calls: run them concurrently, keep the reply order
       const calls = await Promise.all(message.tool_calls.map(async ({ id, function: call }) => {
         try {
-          if (mode === 'docs' && call.name !== 'search_docs') {
-            throw new Error('Only search_docs is available')
+          // the model may call a tool it was not offered; never execute it
+          if (!offered.has(call.name)) {
+            throw new Error(`${call.name} is not available in this round; compose the answer from the data already retrieved`)
           }
 
           if (call.name === 'search_docs') {

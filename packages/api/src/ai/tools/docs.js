@@ -3,6 +3,7 @@ const searchDocs = {
   properties: { query: { type: 'string', minLength: 1, maxLength: 200 } },
   required: ['query'],
   deps: ['platformDocs'],
+  dataAccess: false,
 
   handler: ({ platformDocs }, { query }) => {
     const { maxLength } = searchDocs.properties.query

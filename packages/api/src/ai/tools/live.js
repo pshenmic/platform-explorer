@@ -138,6 +138,7 @@ module.exports = {
   },
   required: ['kind'],
   deps: ['networkDAO'],
+  dataAccess: true,
 
   handler: async ({ networkDAO }, args) => {
     const { kind, key } = args

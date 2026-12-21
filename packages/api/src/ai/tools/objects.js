@@ -106,6 +106,7 @@ const listObjects = {
   },
   required: ['kind'],
   deps: ['blocksDAO', 'transactionsDAO', 'identitiesDAO', 'dataContractsDAO', 'documentsDAO', 'tokensDAO', 'validatorsDAO', 'platformAddressesDAO', 'masternodeVotesDAO'],
+  dataAccess: true,
 
   handler: async (deps, { kind, filters = {}, page, limit, order }) => {
     if (!Object.hasOwn(LIST_KINDS, kind)) {
@@ -152,6 +153,7 @@ const lookupObject = {
   },
   required: ['kind', 'key'],
   deps: ['blocksDAO', 'transactionsDAO', 'identitiesDAO', 'dataContractsDAO', 'documentsDAO', 'tokensDAO', 'validatorsDAO', 'platformAddressesDAO'],
+  dataAccess: true,
 
   handler: async (deps, { kind, key }) => {
     if (typeof key !== 'string' || key === '' || !SAFE_TEXT.test(key)) {

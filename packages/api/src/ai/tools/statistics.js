@@ -60,6 +60,7 @@ const shieldedPool = {
   description: 'Shielded pool totals in DASH: flows in/out for the period, the all-time pool balance, and a per-transition-type breakdown with IN/OUT/TRANSFER direction. Amounts are converted from credits server-side.',
   properties: { period: PERIOD_ARG },
   deps: ['transactionsDAO'],
+  dataAccess: true,
 
   handler: async ({ transactionsDAO }, { period }) => {
     const [from, to] = parsePeriod(period)
@@ -86,6 +87,7 @@ const shieldedFlowSeries = {
   description: 'Shielded pool dynamics in DASH per time bucket: in/out flows, net and the cumulative pool balance at bucket end. Use it for "growth/dynamics of the shielded pool". Flows are not the balance.',
   properties: { granularity: GRANULARITY_ARG, period: PERIOD_ARG },
   deps: ['transactionsDAO'],
+  dataAccess: true,
 
   handler: async ({ transactionsDAO }, { granularity, period }) => {
     const [from, to, interval, ms] = seriesWindow(period, granularity)
@@ -134,6 +136,7 @@ const activitySeries = {
   },
   required: ['metric'],
   deps: ['transactionsDAO', 'identitiesDAO', 'blocksDAO'],
+  dataAccess: true,
 
   handler: async ({ transactionsDAO, identitiesDAO, blocksDAO }, { metric, granularity, period }) => {
     if (!Object.hasOwn(SERIES_METRICS, metric)) {
@@ -153,6 +156,7 @@ const chainStats = {
   description: 'Chain statistics for a period: transaction statistic, collected fees (last 24h) and the block height interval.',
   properties: { period: PERIOD_ARG },
   deps: ['transactionsDAO'],
+  dataAccess: true,
 
   handler: async ({ transactionsDAO }, { period }) => {
     const [from, to] = parsePeriod(period)
