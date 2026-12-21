@@ -1,6 +1,6 @@
 const { readFileSync } = require('fs')
 const MiniSearch = require('minisearch')
-const { PLATFORM_DOCS_INDEX_PATH, PLATFORM_DOCS_BASE_URL } = require('./constants')
+const { PLATFORM_DOCS_INDEX_PATH, PLATFORM_DOCS_WEB_URL } = require('./constants')
 
 class PlatformDocs {
   constructor (file = PLATFORM_DOCS_INDEX_PATH) {
@@ -26,11 +26,11 @@ class PlatformDocs {
       }
     })
 
-    return matches.slice(0, 3).map(({ title, text, path, line }) => ({
+    return matches.slice(0, 3).map(({ title, text, path }) => ({
       version: this.version,
       title,
       text,
-      url: `${PLATFORM_DOCS_BASE_URL}/blob/${this.version}/${path}?plain=1#L${line}`
+      url: `${PLATFORM_DOCS_WEB_URL}/${this.version}/${path.replace(/\.md$/, '.html')}`
     }))
   }
 }

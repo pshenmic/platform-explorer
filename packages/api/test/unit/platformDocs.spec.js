@@ -56,7 +56,7 @@ describe('PlatformDocs', () => {
 
     assert.equal(nonce.version, release.tag_name)
     assert.match(nonce.title, /DAPI.*getIdentityNonce/)
-    assert.match(nonce.url, /\/v5\.1\.0\/docs\/reference\/dapi\.md\?plain=1#L6$/)
+    assert.equal(nonce.url, 'https://docs.dash.org/projects/platform/en/v5.1.0/docs/reference/dapi.html')
     assert.equal(nonce.text, 'Returns the **current** nonce.\n```json\n{"example":"SampleResponse"}\n```')
     assert.match(docs.search('identity nonce')[0].title, /getIdentityNonce/)
     assert.match(docs.search('identity balance')[0].title, /getIdentityBalance/)

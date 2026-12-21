@@ -486,7 +486,7 @@ describe('AssistantService', () => {
       title: 'Identity / Nonce',
       text: 'Nonce rules for identities.',
       version: 'v5.1.0',
-      url: 'https://github.com/dashpay/docs-platform/blob/v5.1.0/docs/protocol-ref/identity.md?plain=1#L10'
+      url: 'https://docs.dash.org/projects/platform/en/v5.1.0/docs/protocol-ref/identity.html'
     }
     const reply = { role: 'assistant', content: 'Правила nonce [D1].' }
 
@@ -505,6 +505,18 @@ describe('AssistantService', () => {
       assert.match(client.requests[2].messages.at(-1).content, /Nonce rules for identities/)
       assert.ok(answer.includes(excerpt.url))
       assert.match(answer, /v5\.1\.0/)
+    })
+
+    it('should link each source once, labelled with its title', async () => {
+      const client = fakeClient([docs, lookup, { role: 'assistant', content: 'Правила nonce [D1]. И ещё раз про nonce [D1].' }])
+      const service = serviceWith(client)
+      mock.method(service.platformDocs, 'search', () => [excerpt])
+
+      const answer = await service.search('Explain nonce')
+
+      assert.equal(answer.match(/\[Identity \/ Nonce\]/g).length, 1)
+      assert.ok(answer.includes(excerpt.url))
+      assert.doesNotMatch(answer, /\[D1\]|раз \./)
     })
 
     it('should discard an ungrounded warm answer and block a forged SQL call in docs mode', async () => {

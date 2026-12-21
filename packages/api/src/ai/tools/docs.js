@@ -59,7 +59,7 @@ class DocsContext {
 
       this.remainingBytes -= bytes
       items.push(item)
-      this.sources.push({ version, url })
+      this.sources.push({ version, url, title })
     }
 
     return `[${items.join(',')}]`
@@ -71,7 +71,9 @@ class DocsContext {
     }
 
     // Links come from this request's release, never from client-supplied history.
-    const link = ({ version, url }) => `[Dash Platform ${version}](${url})`
+    // Each source is linked once at its first marker, labelled with its title.
+    const link = ({ title, url }) => `[${title}](${url})`
+    const linked = new Set()
     let cited = false
     const text = answer.replace(/\[D(\d+)\]/g, (_, id) => {
       const source = this.sources[id - 1]
@@ -81,8 +83,12 @@ class DocsContext {
       }
 
       cited = true
+      if (linked.has(id)) {
+        return ''
+      }
+      linked.add(id)
       return link(source)
-    })
+    }).replace(/ +([.,;:!?])/g, '$1')
 
     return cited || !this.sources.length ? text : `${text}\n\n${link(this.sources[0])}`
   }
