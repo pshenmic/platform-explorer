@@ -11,7 +11,7 @@ const ID2 = '7cBLvT9A6nkU5jPoLak8o97rU4WrARr3xHv7ttFh9n64'
 const mockDao = (calls = {}) => new Proxy({}, {
   get: (_, method) => async (...args) => {
     calls[method] = args
-    return { ok: method }
+    return method === 'getEpochsInfo' ? [{ ok: method }] : { ok: method }
   }
 })
 

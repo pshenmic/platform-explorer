@@ -603,9 +603,136 @@ describe('AssistantService', () => {
       const answer = await service.search('Explain credits and give their current total')
       const data = client.requests[2].messages.filter(m => m.role === 'tool')
       assert.match(data[0].content, /Nonce rules/)
-      assert.equal(data[1].content, '"123456789"')
+      assert.deepEqual(JSON.parse(data[1].content), { total_credits: '123456789', total_credits_dash: 0 })
       assert.match(client.requests[3].messages.at(-1).content, /no earlier result/)
       assert.ok(answer.includes(excerpt.url))
+    })
+  })
+
+  describe('money projections', () => {
+    it('should attach DASH values to transaction amounts and gas', async () => {
+      const service = {
+        transactionsDAO: {
+          getTransactionByHash: async () => ({
+            hash: 'H',
+            blockHeight: 1,
+            type: 'TRANSFER',
+            timestamp: 'T',
+            status: 'OK',
+            gasUsed: 200000000000,
+            owner: { identifier: 'O' },
+            amount: '100000000000',
+            shielded: { amount: '50000000000', direction: 'in' }
+          })
+        }
+      }
+
+      const tx = await runExplorerTool(service, 'lookup_object', { kind: 'transaction', key: 'H' })
+
+      assert.equal(tx.gas_used_dash, 2)
+      assert.equal(tx.amount_dash, 1)
+      assert.equal(tx.shielded.amount_dash, 0.5)
+    })
+
+    it('should attach balance_dash to indexed identities and addresses', async () => {
+      const service = {
+        identitiesDAO: {
+          getIdentityByIdentifier: async () => ({ identifier: 'ID', balance: '150000000000' }),
+          getIdentities: async () => ({ resultSet: [{ identifier: 'ID', balance: '150000000000' }], pagination: { total: 1 } })
+        },
+        platformAddressesDAO: { getPlatformAddressInfo: async () => ({ address: 'A', balance: '50000000000' }) }
+      }
+
+      assert.equal((await runExplorerTool(service, 'lookup_object', { kind: 'identity', key: 'ID' })).balance_dash, 1.5)
+      assert.equal((await runExplorerTool(service, 'lookup_object', { kind: 'address', key: 'A' })).balance_dash, 0.5)
+      const list = await runExplorerTool(service, 'list_objects', { kind: 'identities' })
+      assert.equal(list.rows[0].balance_dash, 1.5)
+    })
+
+    it('should convert live money fields at the tool boundary', async () => {
+      const service = {
+        networkDAO: {
+          getAddressInfo: async () => ({ address: 'tdash1x', nonce: 1, balance: '50000000000' }),
+          getTotalCredits: async () => '150000000000',
+          getEpochsInfo: async () => [
+            {
+              number: 1,
+              totalProcessingFees: '200000000000',
+              totalDistributedStorageFees: '100000000000',
+              totalCreatedStorageFees: '50000000000',
+              coreBlockRewards: '150000000'
+            },
+            { number: 2, totalProcessingFees: null, coreBlockRewards: null }
+          ],
+          getTokenTotalSupply: async () => ({ token: 'TOKEN', total_system_amount: '1000', total_in_user_accounts: '400' }),
+          getIdentityTokenBalances: async () => [{ token: 'TOKEN', balance: '1000' }]
+        }
+      }
+
+      const address = await runExplorerTool(service, 'live_query', { kind: 'address', key: 'tdash1x' })
+      assert.equal(address.balance_dash, 0.5)
+
+      assert.deepEqual(await runExplorerTool(service, 'live_query', { kind: 'total_credits' }), {
+        total_credits: '150000000000', total_credits_dash: 1.5
+      })
+
+      const [finalized, current] = await runExplorerTool(service, 'live_query', { kind: 'epochs' })
+      assert.equal(finalized.processing_fees_dash, 2)
+      assert.equal(finalized.distributed_storage_fees_dash, 1)
+      assert.equal(finalized.created_storage_fees_dash, 0.5)
+      assert.equal(finalized.core_block_rewards_dash, 1.5)
+      assert.equal(current.processing_fees_dash, null)
+      assert.equal(current.core_block_rewards_dash, null)
+
+      const supply = await runExplorerTool(service, 'live_query', { kind: 'token_supply', key: 'T'.repeat(43) })
+      assert.equal(supply.unit, 'token base units (not credits)')
+
+      const balances = await runExplorerTool(service, 'live_query', { kind: 'token_balances', key: 'I'.repeat(43), tokens: ['T'.repeat(43)] })
+      assert.deepEqual(balances, { unit: 'token base units (not credits)', rows: [{ token: 'TOKEN', balance: '1000' }] })
+    })
+
+    it('should attach DASH values to run_sql monetary columns', async () => {
+      const service = { indexerDAO: { executeSql: async () => [{ hash: 'H', amount: '100000000000', gas_used: 200000000000 }] } }
+
+      const [row] = await runExplorerTool(service, 'run_sql', { sql: 'SELECT hash, amount, gas_used FROM state_transitions LIMIT 1' })
+
+      assert.equal(row.amount_dash, 1)
+      assert.equal(row.gas_used_dash, 2)
+      assert.equal(row.hash, 'H')
+    })
+
+    it('should not treat token_transitions amounts as credits', async () => {
+      const service = { indexerDAO: { executeSql: async () => [{ amount: '1000' }] } }
+
+      const [row] = await runExplorerTool(service, 'run_sql', { sql: 'SELECT amount FROM token_transitions LIMIT 1' })
+
+      assert.equal(row.amount_dash, undefined)
+    })
+
+    it('should convert core_payments amounts from duffs, not credits', async () => {
+      const service = { indexerDAO: { executeSql: async () => [{ amount: '150000000' }] } }
+
+      const [row] = await runExplorerTool(service, 'run_sql', { sql: 'SELECT amount FROM core_payments LIMIT 1' })
+
+      assert.equal(row.amount_dash, 1.5)
+    })
+
+    it('should convert collected fees and the gas series to DASH', async () => {
+      const service = {
+        transactionsDAO: {
+          getTransactionStatistic: async () => ({}),
+          getCollectedFees: async () => 300000000000,
+          getHeightInterval: async () => ({}),
+          getShieldedStatistic: async () => ({ totalShieldedIn: 0n, totalShieldedOut: 0n, types: [] }),
+          getGasHistorySeries: async () => [{ timestamp: '2026-01-01', data: { gas: 200000000000 } }]
+        }
+      }
+
+      const stats = await runExplorerTool(service, 'chain_stats', {})
+      assert.equal(stats.collected_fees_24h_dash, 3)
+
+      const { rows: [row] } = await runExplorerTool(service, 'activity_series', { metric: 'gas' })
+      assert.equal(row.value_dash, 2)
     })
   })
 

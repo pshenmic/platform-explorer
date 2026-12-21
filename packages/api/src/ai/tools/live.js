@@ -2,6 +2,7 @@ const { createHash } = require('node:crypto')
 const { base58 } = require('@scure/base')
 const { PlatformAddressWASM } = require('pshenmic-dpp')
 const { AI_SEARCH_MAX_ROWS, NETWORK } = require('../../constants')
+const { creditsToDash, duffsToDash } = require('../../utils')
 
 const SAFE_TEXT = /^[A-Za-z0-9.-]{0,100}$/
 const TEXT_ERROR = 'must be at most 100 chars of letters, digits, dot or dash'
@@ -10,6 +11,11 @@ const WHERE_OPS = ['=', '!=', '<', '>', '<=', '>=']
 
 // base58check address versions -> platform address variant (P2PKH / P2SH)
 const ADDRESS_VERSIONS = { 76: 0, 140: 0, 16: 1, 19: 1 }
+
+// token amounts are in the token's own base units; DASH conversion needs the
+// contract decimals, so label the unit instead of guessing a divisor
+const TOKEN_UNIT = 'token base units (not credits)'
+const nullable = (value, convert) => value != null ? convert(value) : null
 
 // the SDK takes bech32m; accept the base58 form the explorer shows and convert
 const toBech32m = (address) => {
@@ -86,9 +92,9 @@ const LIVE_KINDS = {
   contract: (dao, { key }) => dao.getContract(key),
   name: (dao, { key }) => dao.searchNames(key),
   names_by_identity: (dao, { key }) => dao.getNamesByIdentity(key),
-  token_supply: (dao, { key }) => dao.getTokenTotalSupply(key),
+  token_supply: async (dao, { key }) => ({ ...await dao.getTokenTotalSupply(key), unit: TOKEN_UNIT }),
   token_info: (dao, { key }) => dao.getTokenContractInfo(key),
-  token_balances: (dao, { key, tokens }) => {
+  token_balances: async (dao, { key, tokens }) => {
     if (!Array.isArray(tokens) || tokens.length < 1 || tokens.length > AI_SEARCH_MAX_ROWS) {
       throw new Error(`tokens must be an array of 1-${AI_SEARCH_MAX_ROWS} token identifiers`)
     }
@@ -97,9 +103,13 @@ const LIVE_KINDS = {
       if (!IDENTIFIER.test(token)) throw new Error(`tokens[] ${IDENTIFIER_ERROR}`)
     })
 
-    return dao.getIdentityTokenBalances(key, tokens)
+    return { unit: TOKEN_UNIT, rows: await dao.getIdentityTokenBalances(key, tokens) }
   },
-  address: (dao, { key }) => dao.getAddressInfo(toBech32m(key)),
+  address: async (dao, { key }) => {
+    const info = await dao.getAddressInfo(toBech32m(key))
+
+    return { ...info, balance_dash: creditsToDash(info.balance) }
+  },
   documents: (dao, { contract, type_name: typeName, where, order_by: orderBy, limit }) => {
     assertText(contract, 'contract')
     assertText(typeName, 'type_name')
@@ -107,9 +117,20 @@ const LIVE_KINDS = {
     return dao.queryDocuments(contract, typeName, parseWhere(where), parseOrderBy(orderBy), limit)
   },
   node_status: dao => dao.getStatus(),
-  epochs: (dao, { count = 1 }) => dao.getEpochsInfo(Math.min(Math.max(Number(count) || 1, 1), 10)),
+  epochs: async (dao, { count = 1 }) => (await dao.getEpochsInfo(Math.min(Math.max(Number(count) || 1, 1), 10))).map(epoch => ({
+    ...epoch,
+    processing_fees_dash: nullable(epoch.totalProcessingFees, creditsToDash),
+    distributed_storage_fees_dash: nullable(epoch.totalDistributedStorageFees, creditsToDash),
+    created_storage_fees_dash: nullable(epoch.totalCreatedStorageFees, creditsToDash),
+    // core rewards are Layer 1 duffs, not platform credits
+    core_block_rewards_dash: nullable(epoch.coreBlockRewards, duffsToDash)
+  })),
   quorums: dao => dao.getCurrentQuorums(),
-  total_credits: dao => dao.getTotalCredits(),
+  total_credits: async dao => {
+    const total = await dao.getTotalCredits()
+
+    return { total_credits: total, total_credits_dash: creditsToDash(total) }
+  },
   shielded_pool: (dao, { token }) => {
     if (token != null) assertText(token, 'token')
 

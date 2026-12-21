@@ -121,7 +121,7 @@ const activitySeries = {
     const [from, to, interval, ms] = seriesWindow(period, granularity)
     const rows = await dao[method](from, to, interval, ms)
 
-    return { unit, rows: rows.map(r => ({ timestamp: r.timestamp, value: r.data[field] })) }
+    return { unit, rows: rows.map(r => ({ timestamp: r.timestamp, value: r.data[field], ...(metric === 'gas' ? { value_dash: creditsToDash(r.data[field]) } : {}) })) }
   }
 }
 
@@ -144,6 +144,7 @@ const chainStats = {
     return {
       transactions,
       collected_fees_24h: collectedFees,
+      collected_fees_24h_dash: creditsToDash(collectedFees),
       height_interval: heightInterval,
       shielded_in_dash: creditsToDash(flows.totalShieldedIn),
       shielded_out_dash: creditsToDash(flows.totalShieldedOut),

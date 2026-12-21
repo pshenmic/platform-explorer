@@ -1,4 +1,5 @@
 const { AI_SEARCH_MAX_ROWS } = require('../../constants')
+const { creditsToDash } = require('../../utils')
 const ChoiceEnum = require('../../enums/ChoiceEnum')
 
 // Model-supplied keys and filters must not include LIKE wildcards, quotes or spaces.
@@ -20,8 +21,14 @@ const projectTx = t => ({
   timestamp: t.timestamp,
   status: t.status,
   gas_used: t.gasUsed,
-  owner: t.owner?.identifier ?? t.owner
+  gas_used_dash: creditsToDash(t.gasUsed),
+  owner: t.owner?.identifier ?? t.owner,
+  ...(t.amount != null ? { amount: t.amount, amount_dash: creditsToDash(t.amount) } : {}),
+  ...(t.shielded != null ? { shielded: { ...t.shielded, amount_dash: creditsToDash(t.shielded.amount) } } : {})
 })
+
+// indexed balances are raw credits; the model must read DASH, not convert
+const withBalanceDash = row => row?.balance != null ? { ...row, balance_dash: creditsToDash(row.balance) } : row
 
 const projectDoc = d => ({
   identifier: d.identifier,
@@ -93,7 +100,7 @@ const LIST_KINDS = {
   )
 }
 
-const LIST_PROJECT = { blocks: projectBlock, transactions: projectTx, documents: projectDoc }
+const LIST_PROJECT = { blocks: projectBlock, transactions: projectTx, documents: projectDoc, identities: withBalanceDash, addresses: withBalanceDash }
 
 const listObjects = {
   description: 'Paginated list of explorer objects. filters: owner (identity identifier), validator (id), name (token/contract), type_name (document type), choice (vote: TowardsIdentity/ABSTAIN/LOCK), period. documents requires filters.owner.',
@@ -134,15 +141,15 @@ const LOOKUP_KINDS = {
     return lean(block, projectBlock)
   },
   transaction: async ({ transactionsDAO }, key) => lean(await transactionsDAO.getTransactionByHash(key), projectTx),
-  identity: ({ identitiesDAO }, key) => identitiesDAO.getIdentityByIdentifier(key),
+  identity: async ({ identitiesDAO }, key) => withBalanceDash(await identitiesDAO.getIdentityByIdentifier(key)),
   contract: ({ dataContractsDAO }, key) => /^[A-Za-z0-9]{43,44}$/.test(key)
     ? dataContractsDAO.getDataContractByIdentifier(key)
     : dataContractsDAO.getDataContractByName(key),
   document: async ({ documentsDAO }, key) => lean(await documentsDAO.getDocumentByIdentifier(key), projectDoc),
   token: ({ tokensDAO }, key) => tokensDAO.getTokenByIdentifier(key),
   validator: ({ validatorsDAO }, key) => validatorsDAO.getValidatorByProTxHash(key, { firstBlockHeight: null }),
-  address: ({ platformAddressesDAO }, key) => platformAddressesDAO.getPlatformAddressInfo(key),
-  name: async ({ identitiesDAO }, key) => (await identitiesDAO.getIdentitiesByDPNSName(key)) ?? []
+  address: async ({ platformAddressesDAO }, key) => withBalanceDash(await platformAddressesDAO.getPlatformAddressInfo(key)),
+  name: async ({ identitiesDAO }, key) => ((await identitiesDAO.getIdentitiesByDPNSName(key)) ?? []).map(withBalanceDash)
 }
 
 const lookupObject = {

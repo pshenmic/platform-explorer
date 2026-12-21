@@ -128,7 +128,11 @@ const sourcePayload = (results, source) => {
 module.exports = {
   description: 'Attach a Mermaid chart using columns of an earlier data tool result in this request. Supply column names only. Rows stay in result order. The server attaches the chart to your final text.',
   properties: {
-    type: { type: 'string', enum: Object.keys(MAX_ROWS) },
+    type: {
+      type: 'string',
+      enum: Object.keys(MAX_ROWS),
+      description: 'Choose by data shape: line for trends over time; bar for category comparisons or top-N; pie for shares of one whole (positive values); sankey only for actual from-to flows, never for category counts; flowchart for relationships; sequence for ordered interactions; timeline for events in time'
+    },
     source: { type: 'string', description: 'Data tool name when it ran once, or the tool_call_id of the intended call when it ran several times' },
     dataset: { type: 'string', description: 'Optional payload key holding the rows when the result has several arrays, e.g. shielded_by_type of chain_stats' },
     title: { type: 'string', description: 'Short plain title in the user language, include units' },

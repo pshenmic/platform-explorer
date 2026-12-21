@@ -2528,6 +2528,7 @@ const iso8601duration = function (milliseconds) {
 }
 
 const creditsToDash = credits => Number((Number(credits ?? 0) / CREDITS_PER_DASH).toFixed(2))
+const duffsToDash = duffs => Number((Number(duffs ?? 0) / DUFFS_PER_DASH).toFixed(2))
 
 const buildIndexBuffer = (name) => {
   const lengthBuffer = Buffer.alloc(1)
@@ -2765,6 +2766,7 @@ module.exports = {
   calculateInterval,
   iso8601duration,
   creditsToDash,
+  duffsToDash,
   getAliasInfo,
   getAliasStateByVote,
   buildIndexBuffer,
