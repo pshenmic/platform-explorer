@@ -15,7 +15,7 @@ const { EXPLORER_TOOLS, COMPOSITION_TOOLS, DOCS_TOOLS, DocsContext, runExplorerT
 const { buildSystemPrompt, CHAT_PROMPT, DOCS_PROMPT, MODERATION_PROMPT, REFUSAL_PROMPT, TRUNCATION_PROMPT } = require('./prompts')
 const constants = require('../constants')
 
-class AiSearchService {
+class AssistantService {
   constructor (knex, sdk) {
     this.indexerDAO = new IndexerDAO(knex)
     this.blocksDAO = new BlocksDAO(knex, sdk)
@@ -38,7 +38,7 @@ class AiSearchService {
       const apiKey = constants.OPENAI_API_KEY
       const baseURL = constants.OPENAI_BASE_URL
       if (!apiKey || !baseURL) {
-        throw new Error('AI search is not configured: set OPENAI_API_KEY and OPENAI_BASE_URL')
+        throw new Error('Assistant is not configured: set OPENAI_API_KEY and OPENAI_BASE_URL')
       }
       this.client = new OpenAI({ apiKey, baseURL, timeout: 60000, maxRetries: 1 })
     }
@@ -164,7 +164,7 @@ class AiSearchService {
           continue
         }
         if (!answer && !charts.size) {
-          throw new Error('AI search: empty model response')
+          throw new Error('Assistant: empty model response')
         }
         const cited = docs.cite(answer)
         return charts.size ? [cited.trim(), ...charts].filter(Boolean).join('\n\n') : cited
@@ -208,8 +208,8 @@ class AiSearchService {
       }
     }
 
-    throw new Error(`AI search exceeded the round limit${lastError ? `: ${lastError}` : ''}`)
+    throw new Error(`Assistant exceeded the round limit${lastError ? `: ${lastError}` : ''}`)
   }
 }
 
-module.exports = AiSearchService
+module.exports = AssistantService

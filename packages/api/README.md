@@ -22,7 +22,7 @@ DASHCORE_PASS=password
 EPOCH_CHANGE_TIME=3600000
 ```
 
-Optional, enables the AI chat endpoint (`POST /search/ai`). Works with any OpenAI-compatible API via the `openai` SDK:
+Optional, enables the AI chat endpoint (`POST /assistant`). Works with any OpenAI-compatible API via the `openai` SDK:
 ```
 OPENAI_API_KEY=sk-your-key-here
 OPENAI_BASE_URL=https://your-provider.example/v1
@@ -110,7 +110,7 @@ Reference:
 * [Rate](#rate)
 * [Masternode Votes](#masternode-votes)
 * [Search](#search)
-* [AI Search](#ai-search)
+* [Assistant](#assistant)
 * [Decode Raw Transaction](#decode-raw-transaction)
 * [Identity Nonce](#identity-nonce)
 * [Identity Contract Nonce](#identity-contract-nonce)
@@ -2464,7 +2464,7 @@ Response codes:
 500: Internal Server Error
 ```
 ___
-### AI Search
+### Assistant
 The assistant explains Dash Platform using the bundled documentation, queries live network state through gRPC and retrieves historical data with explorer tools and read-only SQL.
 
 For example, “How does the shielded pool work and how much DASH is in it now?” can combine a versioned documentation link with a live balance. Documentation search uses up to two lookups per question and three excerpts per lookup, with a combined limit of 7500 bytes of excerpt JSON. Only the final answer and its links belong in the client history.
@@ -2478,7 +2478,7 @@ For example, “How does the shielded pool work and how much DASH is in it now?�
 * Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated
 
 ```
-POST /search/ai
+POST /assistant
 {
   "query": "How many documents were created in the last 7 days?"
 }

@@ -65,7 +65,7 @@ Reference:
 * [Rate](#rate)
 * [Masternode Votes](#masternode-votes)
 * [Search](#search)
-* [AI Search](#ai-search)
+* [Assistant](#assistant)
 * [Decode Raw Transaction](#decode-raw-transaction)
 * [Identity Nonce](#identity-nonce)
 * [Identity Contract Nonce](#identity-contract-nonce)
@@ -3102,9 +3102,9 @@ GET /search?query=xyz
 | 500 | Internal Server Error |
 
 ___
-### AI Search
+### Assistant
 
-<!-- endpoint: POST /search/ai -->
+<!-- endpoint: POST /assistant -->
 The assistant explains Dash Platform using the stable documentation bundled with the API. It can combine versioned source links with live network data and historical statistics in the same answer. Requires `OPENAI_API_KEY` and `OPENAI_BASE_URL` on the API side (optionally `AI_SEARCH_MODEL`).
 
 #### Request body
@@ -3122,7 +3122,7 @@ The assistant explains Dash Platform using the stable documentation bundled with
 - Long lists: tables show at most 20 rows with the total count stated, values never abbreviated; a reply cut off by the token limit is regenerated shorter instead of being sent truncated.
 
 ```http
-POST /search/ai
+POST /assistant
 Content-Type: application/json
 
 {"query": "How many documents were created in the last 7 days?"}

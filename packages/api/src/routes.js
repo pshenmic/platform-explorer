@@ -437,9 +437,9 @@ module.exports = ({
       }
     },
     {
-      path: '/search/ai',
+      path: '/assistant',
       method: 'POST',
-      handler: mainController.aiSearch,
+      handler: mainController.assistant,
       schema: {
         body: {
           type: 'object',

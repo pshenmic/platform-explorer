@@ -1,6 +1,6 @@
 const { describe, it, mock } = require('node:test')
 const assert = require('node:assert').strict
-const AiSearchService = require('../../src/ai/AiSearchService')
+const AssistantService = require('../../src/ai/AssistantService')
 const IndexerDAO = require('../../src/dao/IndexerDAO')
 const { CHAT_PROMPT, REFUSAL_PROMPT } = require('../../src/ai/prompts')
 const { runExplorerTool } = require('../../src/ai/tools')
@@ -49,13 +49,13 @@ const fakeClient = (messages) => {
 }
 
 const serviceWith = (client) => {
-  const service = new AiSearchService({})
+  const service = new AssistantService({})
   mock.method(service, 'getClient', () => client)
   mock.method(service.indexerDAO, 'getSchema', async () => 'blocks(height integer)')
   return service
 }
 
-describe('AiSearchService', () => {
+describe('AssistantService', () => {
   describe('assertReadOnlySql()', () => {
     it('should accept a single select or with statement', () => {
       assert.equal(IndexerDAO.assertReadOnlySql('SELECT 1;'), 'SELECT 1')
@@ -457,10 +457,10 @@ describe('AiSearchService', () => {
       try {
         constants.OPENAI_API_KEY = 'sk-test'
         constants.OPENAI_BASE_URL = 'https://gateway.example/v1'
-        assert.equal(new AiSearchService({}).getClient().baseURL, 'https://gateway.example/v1')
+        assert.equal(new AssistantService({}).getClient().baseURL, 'https://gateway.example/v1')
 
         constants.OPENAI_BASE_URL = undefined
-        assert.throws(() => new AiSearchService({}).getClient(), /not configured/)
+        assert.throws(() => new AssistantService({}).getClient(), /not configured/)
       } finally {
         Object.assign(constants, saved)
       }
@@ -471,7 +471,7 @@ describe('AiSearchService', () => {
       constants.OPENAI_API_KEY = undefined
 
       try {
-        const service = new AiSearchService({})
+        const service = new AssistantService({})
         await assert.rejects(service.search('query'), /not configured/)
       } finally {
         constants.OPENAI_API_KEY = saved
