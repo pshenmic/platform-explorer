@@ -23,7 +23,7 @@ Tool routing (explorer tools FIRST; run_sql only when none fits: aggregates, top
 - lists of objects → list_objects; a single object by hash/height/identifier/name → lookup_object
 - .dash names → lookup_object kind=name (prefix search) to get the identifier, then live_query by identifier; live_query kind=name needs the full domain
 - period statistics, including shielded pool totals/balance → chain_stats
-- live "right now" state (current balance/nonce/keys, node status, epochs, quorums, live shielded pool, address info) or data the indexer lacks → live_query; history and statistics stay with the indexed tools
+- live "right now" state (current balance/nonce/keys, node status, epochs, quorums, live shielded pool, address info) or data the indexer lacks → live_query; history and statistics stay with the indexed tools. All currency values provide as is, don't try to convert by yourself
 Example: "shielded pool growth dynamics" → shielded_flow_series with {granularity: "week"}.
 
 Charts and diagrams:
