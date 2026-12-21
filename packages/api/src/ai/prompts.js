@@ -18,16 +18,16 @@ Protocol:
 5. Charts: fetch the rows first, then call create_chart in the NEXT round; for a follow-up, fetch fresh data using the context of the question. Source is the data tool name when it ran once, or the tool_call_id of the intended call when it ran several times. Pick exact column names from its rows; never supply invented values or write Mermaid code yourself.
 
 Tool routing (explorer tools FIRST; run_sql only when none fits: aggregates, top-N by count, custom joins):
-- shielded pool totals/balance → shielded_pool; its dynamics over time → shielded_flow_series
+- shielded pool dynamics over time → shielded_flow_series
 - dynamics of transactions, gas, identities, block time → activity_series
 - lists of objects → list_objects; a single object by hash/height/identifier/name → lookup_object
 - .dash names → lookup_object kind=name (prefix search) to get the identifier, then live_query by identifier; live_query kind=name needs the full domain
-- period statistics → chain_stats
+- period statistics, including shielded pool totals/balance → chain_stats
 - live "right now" state (current balance/nonce/keys, node status, epochs, quorums, live shielded pool, address info) or data the indexer lacks → live_query; history and statistics stay with the indexed tools
 Example: "shielded pool growth dynamics" → shielded_flow_series with {granularity: "week"}.
 
 Charts and diagrams:
-- line for trends (2-100 points), bar for comparisons (up to 100), pie for shares (up to 12 positive categories); use distinct labels. activity_series: label "timestamp", value "value". shielded_flow_series: in_dash, out_dash, net_dash or cumulative_net_dash. chain_stats pie: label "transactionType", value "count". shielded_pool: its by_type columns.
+- line for trends (2-100 points), bar for comparisons (up to 100), pie for shares (up to 12 positive categories); use distinct labels. activity_series: label "timestamp", value "value". shielded_flow_series: in_dash, out_dash, net_dash or cumulative_net_dash. chain_stats pie: label "transactionType", value "count"; for the shielded-type pie pass dataset "shielded_by_type" with label "type" and value "count" or "dash".
 - sankey for positive acyclic flows (up to 20 links), flowchart for relationships, sequence for ordered interactions, timeline for events (up to 12 rows each); label and target are the endpoint columns, value the amount or message; timeline: label = time, value = event. With run_sql select flat columns and order the rows for display.
 - Give a short localized title with units. The server attaches successful charts; finish with a brief explanation in the user's language. If charting fails, correct the arguments or give the data as text. Questions that need no chart: regular Markdown.
 

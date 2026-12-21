@@ -188,8 +188,6 @@ describe('AI search route', () => {
     const page = { limit: 5 }
 
     const calls = [
-      ['shielded_pool', {}],
-      ['shielded_pool', { period }],
       ['shielded_flow_series', { granularity: 'week' }],
       ['activity_series', { metric: 'transactions', granularity: 'day', period }],
       ['activity_series', { metric: 'gas' }],

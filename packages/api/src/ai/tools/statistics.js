@@ -56,33 +56,6 @@ const PERIOD_ARG = {
 
 const GRANULARITY_ARG = { type: 'string', enum: Object.keys(GRANULARITY_MS), description: 'bucket size, default day; period/granularity must fit at most 100 buckets' }
 
-const shieldedPool = {
-  description: 'Shielded pool totals in DASH: flows in/out for the period, the all-time pool balance, and a per-transition-type breakdown with IN/OUT/TRANSFER direction. Amounts are converted from credits server-side.',
-  properties: { period: PERIOD_ARG },
-  deps: ['transactionsDAO'],
-  dataAccess: true,
-
-  handler: async ({ transactionsDAO }, { period }) => {
-    const [from, to] = parsePeriod(period)
-    const flows = await transactionsDAO.getShieldedStatistic(from, to)
-    const allTime = await transactionsDAO.getShieldedStatistic()
-
-    return {
-      period: { start: from.toISOString(), end: to.toISOString() },
-      in_dash: creditsToDash(flows.totalShieldedIn),
-      out_dash: creditsToDash(flows.totalShieldedOut),
-      // the pool balance is the all-time net, not the period flow
-      pool_balance_dash: creditsToDash(BigInt(allTime.totalShieldedIn) - BigInt(allTime.totalShieldedOut)),
-      by_type: flows.types.map(t => ({
-        type: t.transactionType,
-        direction: getShieldedDirection(StateTransitionEnum[t.transactionType]),
-        count: t.count,
-        dash: creditsToDash(t.amount)
-      }))
-    }
-  }
-}
-
 const shieldedFlowSeries = {
   description: 'Shielded pool dynamics in DASH per time bucket: in/out flows, net and the cumulative pool balance at bucket end. Use it for "growth/dynamics of the shielded pool". Flows are not the balance.',
   properties: { granularity: GRANULARITY_ARG, period: PERIOD_ARG },
@@ -153,20 +126,37 @@ const activitySeries = {
 }
 
 const chainStats = {
-  description: 'Chain statistics for a period: transaction statistic, collected fees (last 24h) and the block height interval.',
+  description: 'Chain statistics for a period: transaction statistic, collected fees (last 24h), block height interval, and shielded pool totals in DASH (in/out flows, all-time balance, per-transition-type breakdown).',
   properties: { period: PERIOD_ARG },
   deps: ['transactionsDAO'],
   dataAccess: true,
 
   handler: async ({ transactionsDAO }, { period }) => {
     const [from, to] = parsePeriod(period)
+    const [transactions, collectedFees, heightInterval, flows, allTime] = await Promise.all([
+      transactionsDAO.getTransactionStatistic(from, to),
+      transactionsDAO.getCollectedFees('24h'),
+      transactionsDAO.getHeightInterval(from, to),
+      transactionsDAO.getShieldedStatistic(from, to),
+      transactionsDAO.getShieldedStatistic()
+    ])
 
     return {
-      transactions: await transactionsDAO.getTransactionStatistic(from, to),
-      collected_fees_24h: await transactionsDAO.getCollectedFees('24h'),
-      height_interval: await transactionsDAO.getHeightInterval(from, to)
+      transactions,
+      collected_fees_24h: collectedFees,
+      height_interval: heightInterval,
+      shielded_in_dash: creditsToDash(flows.totalShieldedIn),
+      shielded_out_dash: creditsToDash(flows.totalShieldedOut),
+      // the pool balance is the all-time net, not the period flow
+      shielded_pool_balance_dash: creditsToDash(BigInt(allTime.totalShieldedIn) - BigInt(allTime.totalShieldedOut)),
+      shielded_by_type: flows.types.map(t => ({
+        type: t.transactionType,
+        direction: getShieldedDirection(StateTransitionEnum[t.transactionType]),
+        count: t.count,
+        dash: creditsToDash(t.amount)
+      }))
     }
   }
 }
 
-module.exports = { shieldedPool, shieldedFlowSeries, activitySeries, chainStats }
+module.exports = { shieldedFlowSeries, activitySeries, chainStats }

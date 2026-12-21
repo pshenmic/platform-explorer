@@ -1,4 +1,4 @@
-const { shieldedPool, shieldedFlowSeries, activitySeries, chainStats } = require('./statistics')
+const { shieldedFlowSeries, activitySeries, chainStats } = require('./statistics')
 const { listObjects, lookupObject } = require('./objects')
 const runSql = require('./runSql')
 const createChart = require('./charts')
@@ -6,7 +6,6 @@ const liveQuery = require('./live')
 const { searchDocs, DocsContext } = require('./docs')
 
 const tools = {
-  shielded_pool: shieldedPool,
   shielded_flow_series: shieldedFlowSeries,
   activity_series: activitySeries,
   list_objects: listObjects,

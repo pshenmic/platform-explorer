@@ -130,6 +130,7 @@ module.exports = {
   properties: {
     type: { type: 'string', enum: Object.keys(MAX_ROWS) },
     source: { type: 'string', description: 'Data tool name when it ran once, or the tool_call_id of the intended call when it ran several times' },
+    dataset: { type: 'string', description: 'Optional payload key holding the rows when the result has several arrays, e.g. shielded_by_type of chain_stats' },
     title: { type: 'string', description: 'Short plain title in the user language, include units' },
     label: { type: 'string', description: 'Column for category, timestamp or source node' },
     value: { type: 'string', description: 'Column for number, timeline event or sequence message. Optional edge label for flowchart.' },
@@ -139,11 +140,11 @@ module.exports = {
   dataAccess: false,
 
   handler: async (_, args, results) => {
-    const { type, source, label, value } = args
+    const { type, source, label, value, dataset } = args
     if (typeof type !== 'string' || !Object.hasOwn(MAX_ROWS, type)) throw new Error('unknown chart type')
 
     const data = sourcePayload(results, source)
-    const rows = Array.isArray(data) ? data : data?.rows ?? data?.transactions ?? data?.by_type
+    const rows = dataset != null ? data?.[dataset] : (Array.isArray(data) ? data : data?.rows ?? data?.transactions)
     const min = type === 'line' ? 2 : 1
     if (!Array.isArray(rows) || rows.length < min || rows.length > MAX_ROWS[type]) {
       throw new Error(`${type} needs ${min}-${MAX_ROWS[type]} rows from an earlier data tool call, adjust the query or grouping`)
