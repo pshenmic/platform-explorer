@@ -22,6 +22,13 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
+test('browser API requests use the same origin and preserve encoded queries', async () => {
+  const fetch = global.fetch as jest.Mock<typeof globalThis.fetch>
+  fetch.mockResolvedValue(response())
+  await search('a&b')
+  expect(fetch.mock.calls[0][0]).toBe('/api/search?query=a%26b')
+})
+
 test.each([502, 503, 504])('GET retries HTTP %i twice and recovers', async status => {
   const fetch = global.fetch as jest.Mock<typeof globalThis.fetch>
   fetch

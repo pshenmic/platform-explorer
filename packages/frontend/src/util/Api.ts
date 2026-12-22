@@ -26,7 +26,8 @@ type SortOrder = 'asc' | 'desc'
 type QueryValue = string | number | boolean | string[] | null | undefined
 export type QueryFilters = Record<string, QueryValue>
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL
+const BASE_URL =
+  typeof window === 'undefined' ? process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') : '/api'
 
 const fetchWrapper = (url: string, options: RequestInit): Promise<Response> => {
   const controller = new AbortController()
