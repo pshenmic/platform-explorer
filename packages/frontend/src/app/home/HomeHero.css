@@ -116,10 +116,10 @@
   pointer-events: none;
   color: var(--pe-color-fg);
 }
-.HomeHero__Field input:not(:focus):has(+ .HomeHero__Hash) {
+.HomeHero__Field input:is(:not(:focus), [data-preview]):has(+ .HomeHero__Hash) {
   color: transparent;
 }
-.HomeHero__Field input:not(:focus) + .HomeHero__Hash {
+.HomeHero__Field input:is(:not(:focus), [data-preview]) + .HomeHero__Hash {
   display: flex;
 }
 .HomeHero__Hash span {

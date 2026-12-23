@@ -34,6 +34,7 @@ export default function HeroSearch() {
   const input = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const [value, setValue] = useState('')
+  const [previewPaste, setPreviewPaste] = useState(false)
   const [panel, setPanel] = useState<'examples' | 'results' | 'chat' | null>(null)
   const open = panel !== null
   const term = value.trim()
@@ -119,6 +120,9 @@ export default function HeroSearch() {
             value={value}
             type="search"
             aria-label="Search Dash Platform"
+            data-preview={previewPaste || undefined}
+            onPointerDown={() => setPreviewPaste(false)}
+            onBlur={() => setPreviewPaste(false)}
             placeholder={enabled ? 'Search or ask AI…' : 'Search Platform…'}
             required
             pattern=".*\S.*"
@@ -132,10 +136,12 @@ export default function HeroSearch() {
             }}
             onChange={event => {
               event.currentTarget.setCustomValidity('')
+              setPreviewPaste((event.nativeEvent as InputEvent).inputType === 'insertFromPaste')
               setValue(event.currentTarget.value)
               suggest(event.currentTarget.value)
             }}
             onKeyDown={event => {
+              setPreviewPaste(false)
               if (event.nativeEvent.isComposing) return
               if (event.key === 'Enter') {
                 event.preventDefault()
