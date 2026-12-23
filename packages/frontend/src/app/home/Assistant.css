@@ -131,10 +131,7 @@
   top: calc(100% + 4px);
   left: 38px;
   width: min(21rem, 100% - 46px);
-  max-height: min(12rem, 32dvh, var(--available) * 0.5);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 4px;
+  padding: 8px;
   border: 1px solid var(--pe-color-gray-750);
   border-radius: var(--pe-radius-def);
   background: var(--pe-color-bg);
@@ -180,6 +177,10 @@
   padding: 12px 16px;
   overflow-wrap: anywhere;
   overflow-anchor: none;
+  scrollbar-width: thin;
+}
+.Assistant:has(.Assistant__Switch[aria-expanded="true"]) .Assistant__Feed {
+  scrollbar-color: transparent transparent;
 }
 .Assistant .Assistant__Switch {
   flex: 0 1 auto;
@@ -196,17 +197,54 @@
   outline: 2px solid var(--pe-color-brand-light);
   outline-offset: -2px;
 }
-.Assistant__Recent button[aria-current="true"] {
+.Assistant__ChatList {
+  max-height: min(10rem, 32dvh, var(--available) * 0.5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.Assistant__Start .Assistant__ChatList {
+  max-height: min(10rem, 50dvh - 104px, var(--available) - 104px);
+}
+.HeroResults > .Assistant__Recent .Assistant__ChatList {
+  max-height: 8rem;
+}
+.Assistant__ChatRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--pe-radius-md);
+}
+.Assistant__ChatRow:has([aria-current="true"]) {
   background: rgba(var(--pe-color-brand-normal-rgb), 0.11);
+}
+.Assistant__ChatRow:is(:hover, :focus-within) {
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.17);
+}
+.Assistant__ChatRow button:hover {
+  background: transparent;
+}
+.Assistant__Delete {
+  color: var(--pe-color-fg-muted);
+}
+.Assistant__Delete:is(:hover, :focus-visible) {
+  color: var(--pe-color-red-default);
 }
 .Assistant__Confirm {
   padding-inline: 6px;
   color: var(--pe-color-red-default);
 }
-@media (hover: hover) and (pointer: fine) {
-  .Assistant__Recent > div:not(:hover, :focus-within) .Assistant__Delete {
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .Assistant__Delete {
+    position: absolute;
+    right: 0;
+  }
+  .Assistant__ChatRow:not(:hover, :focus-within) .Assistant__Delete {
     opacity: 0;
     pointer-events: none;
+  }
+  .Assistant__ChatRow:is(:hover, :focus-within):has(.Assistant__Delete) small {
+    visibility: hidden;
   }
 }
 .Assistant__Switch strong,
@@ -233,20 +271,34 @@
   color: var(--pe-color-fg-muted);
   font-size: var(--pe-text-xs);
 }
-.Assistant__Recent > div {
+.Assistant__Recent > strong {
   display: flex;
   align-items: center;
+  padding: 4px 8px 8px;
 }
-.Assistant__Recent button:first-child {
+.Assistant__ChatRow button:first-child {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 4px 8px;
   justify-content: flex-start;
+}
+.Assistant__Dropdown .Assistant__ChatRow button:first-child {
+  padding-left: 28px;
+}
+.Assistant__ChatRow button:first-child svg {
+  position: absolute;
+  left: 8px;
 }
 .Assistant__Recent small {
   margin-left: auto;
+  min-width: 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--pe-color-fg-muted);
+}
+.Assistant__ChatRow small {
+  padding-left: 4px;
 }
 .Assistant__Examples button {
   width: 100%;
@@ -348,6 +400,19 @@
   opacity: 0.5;
 }
 @media (max-width: 48em) {
+  .Assistant__ChatList {
+    max-height: min(12.5rem, 32dvh, var(--available) * 0.5);
+  }
+  .Assistant__Start .Assistant__ChatList {
+    max-height: min(120px, 50dvh - 104px, var(--available) - 104px);
+  }
+  .HeroResults > .Assistant__Recent .Assistant__ChatList {
+    max-height: 5rem;
+  }
+  .Assistant__Dropdown {
+    left: 8px;
+    width: calc(100% - 16px);
+  }
   .HeroResults[data-unified="true"] {
     height: min(15rem, 50dvh, var(--available));
   }
@@ -367,6 +432,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .Assistant__ChatRow {
+    transition: background-color 110ms ease-out;
+  }
   .Assistant.HeroResults {
     animation: assistant-appear 150ms ease-out;
   }

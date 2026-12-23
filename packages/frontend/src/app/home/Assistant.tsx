@@ -6,7 +6,6 @@ import {
   Check,
   ChevronDown,
   GripVertical,
-  History,
   Maximize2,
   Minimize2,
   Plus,
@@ -89,53 +88,61 @@ function RecentChats({
   if (!chats.length) return null
   return (
     <div className="Assistant__Recent">
-      <strong>{term ? 'Matching chats' : 'Recent chats'}</strong>
-      {chats.map(chat => (
-        <div key={chat.id}>
-          <button type="button" onClick={() => onSelect(chat.id)} aria-current={active === chat}>
-            {active === chat ? <Check size={14} /> : <History size={14} />}
-            <span>
-              <MatchedTitle title={chat.title} term={term} />
-            </span>
-            {confirmId !== chat.id && (
-              <small>
-                <TimeDelta endDate={chat.updatedAt} showTimestampTooltip={false} />
-              </small>
-            )}
-          </button>
-          {remove &&
-            (confirmId === chat.id ? (
-              <>
+      <strong>
+        {term ? 'Matching chats' : 'Recent chats'} <small>{chats.length}</small>
+      </strong>
+      <div className="Assistant__ChatList" key={term}>
+        {chats.map(chat => (
+          <div className="Assistant__ChatRow" key={chat.id}>
+            <button type="button" onClick={() => onSelect(chat.id)} aria-current={active === chat}>
+              {active === chat && <Check size={14} aria-hidden />}
+              <span>
+                <MatchedTitle title={chat.title} term={term} />
+              </span>
+              {confirmId !== chat.id && (
+                <small>
+                  <TimeDelta
+                    endDate={chat.updatedAt}
+                    format="compact"
+                    showTimestampTooltip={false}
+                  />
+                </small>
+              )}
+            </button>
+            {remove &&
+              (confirmId === chat.id ? (
+                <>
+                  <button
+                    type="button"
+                    className="Assistant__Confirm"
+                    onClick={() => {
+                      setConfirmId(undefined)
+                      remove(chat.id)
+                    }}
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Cancel deletion"
+                    onClick={() => setConfirmId(undefined)}
+                  >
+                    <X size={14} />
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  className="Assistant__Confirm"
-                  onClick={() => {
-                    setConfirmId(undefined)
-                    remove(chat.id)
-                  }}
+                  className="Assistant__Delete"
+                  aria-label={`Delete chat: ${chat.title}`}
+                  onClick={() => setConfirmId(chat.id)}
                 >
-                  Delete
+                  <Trash2 size={14} />
                 </button>
-                <button
-                  type="button"
-                  aria-label="Cancel deletion"
-                  onClick={() => setConfirmId(undefined)}
-                >
-                  <X size={14} />
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="Assistant__Delete"
-                aria-label={`Delete chat: ${chat.title}`}
-                onClick={() => setConfirmId(chat.id)}
-              >
-                <Trash2 size={14} />
-              </button>
-            ))}
-        </div>
-      ))}
+              ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -153,9 +160,9 @@ export function AssistantStart({
 }) {
   if (term) {
     const text = term.toLowerCase()
-    const matches = chats.filter(chat => chat.title.toLowerCase().includes(text)).slice(0, 2)
+    const matches = chats.filter(chat => chat.title.toLowerCase().includes(text))
     const suggestions =
-      text.length < 2
+      text.length < 2 || matches.length >= 2
         ? []
         : prompts
             .filter(
@@ -164,7 +171,7 @@ export function AssistantStart({
                 prompt.toLowerCase() !== text &&
                 !matches.some(chat => chat.title.toLowerCase() === prompt.toLowerCase())
             )
-            .slice(0, matches.length === 2 ? 1 : 2)
+            .slice(0, matches.length ? 1 : 2)
     return (
       <>
         <RecentChats chats={matches} term={text} onSelect={onSelect} />
@@ -182,7 +189,7 @@ export function AssistantStart({
         </button>
       </header>
       {chats.length ? (
-        <RecentChats chats={chats.slice(0, 5)} onSelect={onSelect} />
+        <RecentChats chats={chats} onSelect={onSelect} />
       ) : (
         <AssistantExamples onAsk={onAsk} />
       )}
@@ -224,6 +231,11 @@ export default function Assistant({
   const showHistory = historyOpen && chats.length > 0
   const trigger = useRef<HTMLButtonElement>(null)
   const dropdown = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!showHistory) return
+    const selected = dropdown.current?.querySelector<HTMLElement>('[aria-current="true"]')
+    selected?.scrollIntoView({ block: 'nearest' })
+  }, [showHistory])
   useEffect(() => {
     if (!showHistory) return
     function dismiss(event: Event) {
@@ -326,7 +338,12 @@ export default function Assistant({
             if (event.key !== 'ArrowDown') return
             event.preventDefault()
             setHistoryOpen(true)
-            requestAnimationFrame(() => dropdown.current?.querySelector('button')?.focus())
+            requestAnimationFrame(() => {
+              const menu = dropdown.current
+              const selected = menu?.querySelector<HTMLButtonElement>('[aria-current="true"]')
+              const target = selected ?? menu?.querySelector('button')
+              target?.focus()
+            })
           }}
         >
           <strong
