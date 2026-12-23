@@ -359,9 +359,58 @@
     min-height: 40px;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .Assistant button svg,
+  .Assistant .LoadingLine::after {
+    transition: none;
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .Assistant.HeroResults {
+    animation: assistant-appear 150ms ease-out;
+  }
+  .Assistant:not(.HeroResults)[data-expanded="false"][data-docked="false"] {
+    transition: height 200ms ease-out;
+  }
+  .Assistant button {
+    transition:
+      background-color 110ms ease-out,
+      opacity 110ms ease-out;
+  }
+  .Assistant__Switch svg {
+    transition: transform 150ms ease-out;
+  }
+  .Assistant__Dropdown {
+    transition:
+      opacity 150ms ease-out,
+      transform 150ms ease-out,
+      display 150ms allow-discrete;
+  }
+  .Assistant__Dropdown[hidden] {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition-duration: 110ms;
+  }
+  @starting-style {
+    .Assistant__Dropdown:not([hidden]) {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  .Assistant__Feed {
+    animation: assistant-appear 120ms ease-out;
+  }
+  .Assistant__Feed > div:last-child .Assistant__Answer {
+    animation: assistant-appear 150ms ease-out;
+  }
   .HomeHero__Ask .lucide-loader-circle {
     animation: assistant-spin 1s linear infinite;
+  }
+}
+@keyframes assistant-appear {
+  from {
+    opacity: 0;
   }
 }
 @keyframes assistant-spin {

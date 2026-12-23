@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useDrag } from '@use-gesture/react'
 import {
   autoUpdate,
@@ -13,14 +13,16 @@ import {
 export function useHeroPanel(open: boolean, onClose: () => void) {
   const [expanded, setExpanded] = useState(false)
   const position = useRef<{ left: number; top: number } | null>(null)
+  const previousBounds = useRef<DOMRect | null>(null)
 
   function close() {
     onClose()
+    previousBounds.current = null
     position.current = null
     setExpanded(false)
   }
 
-  const { refs, floatingStyles, context, update } = useFloating({
+  const { refs, floatingStyles, context, update, middlewareData } = useFloating({
     open,
     onOpenChange: next => {
       if (!next) close()
@@ -52,7 +54,8 @@ export function useHeroPanel(open: boolean, onClose: () => void) {
         name: 'dock',
         options: expanded,
         fn({ elements, rects }) {
-          if (elements.floating.dataset.docked !== 'true') return {}
+          const data = { expanded }
+          if (elements.floating.dataset.docked !== 'true') return { data }
           const viewport = window.visualViewport
           const width = viewport?.width ?? window.innerWidth
           const height = viewport?.height ?? window.innerHeight
@@ -61,6 +64,7 @@ export function useHeroPanel(open: boolean, onClose: () => void) {
           const left = position.current?.left ?? freeWidth / 2
           const top = position.current?.top ?? (expanded ? freeHeight / 2 : freeHeight - 12)
           return {
+            data,
             x: (viewport?.offsetLeft ?? 0) + Math.max(12, Math.min(left, freeWidth - 12)),
             y: (viewport?.offsetTop ?? 0) + Math.max(12, Math.min(top, freeHeight - 12))
           }
@@ -72,8 +76,39 @@ export function useHeroPanel(open: boolean, onClose: () => void) {
     useDismiss(context, { outsidePress: !expanded })
   ])
 
+  useLayoutEffect(() => {
+    const panel = refs.floating.current
+    const before = previousBounds.current
+    if (!panel || !before || !open) return
+    if (middlewareData.dock?.expanded !== expanded) return
+    previousBounds.current = null
+    panel.style.removeProperty('transition')
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const after = panel.getBoundingClientRect()
+    if (!after.width || !after.height) return
+    const animation = panel.animate(
+      [
+        {
+          transform: `translate(${before.left}px, ${before.top}px) scale(${before.width / after.width}, ${before.height / after.height})`
+        },
+        { transform: getComputedStyle(panel).transform }
+      ],
+      { duration: expanded ? 220 : 180, easing: 'cubic-bezier(.2,0,0,1)' }
+    )
+    const cancel = () => animation.cancel()
+    panel.addEventListener('pointerdown', cancel, true)
+    return () => {
+      panel.removeEventListener('pointerdown', cancel, true)
+      cancel()
+    }
+  }, [expanded, open, refs.floating, middlewareData.dock?.expanded])
+
   function toggleExpanded() {
     const panel = refs.floating.current
+    previousBounds.current = panel?.getBoundingClientRect() ?? null
+    if (panel) {
+      panel.style.transition = 'none'
+    }
     if (expanded && panel) {
       panel.style.removeProperty('width')
       panel.style.removeProperty('height')
