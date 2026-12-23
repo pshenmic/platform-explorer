@@ -14,6 +14,7 @@ const nextConfig = {
     }
   },
   experimental: {
+    proxyTimeout: 95000,
     optimizePackageImports: ['d3'],
     // First-visit mobile LCP: skip the render-blocking CSS waterfall.
     inlineCss: true

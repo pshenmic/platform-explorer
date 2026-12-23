@@ -54,22 +54,123 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 2rem 3rem;
-  padding: 20px 4.5rem 20px 32px;
+  grid-template-columns: minmax(0, 1fr) min(32%, 32rem) auto;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--pe-space-2) var(--pe-space-6);
+  padding: 20px 32px;
   overflow: visible;
 }
 @media screen and (max-width: 62em) {
   .HomeHero__Inner {
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 20px 24px;
   }
 }
-@media screen and (max-width: 48em) {
+@media screen and (max-width: 47.99em) {
   .HomeHero__Inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: var(--pe-space-5);
     padding: 16px;
+  }
+}
+.HomeHero__Search {
+  position: relative;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: var(--pe-space-1);
+  background: rgba(var(--pe-color-gray-675-rgb), 0.94);
+  border: 1px solid var(--pe-color-gray-750);
+  border-radius: var(--pe-radius-def);
+  color: var(--pe-color-fg-muted);
+}
+.HomeHero__Search:focus-within {
+  border-color: var(--pe-color-brand-light);
+  box-shadow: 0 0 0 3px rgba(var(--pe-color-brand-normal-rgb), 0.18);
+}
+.HomeHero__Field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-right: var(--pe-space-2);
+  font: 1rem var(--pe-font-mono);
+}
+.HomeHero__Search input {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--pe-color-fg);
+  font: inherit;
+  outline: none;
+}
+.HomeHero__Search input::-webkit-search-cancel-button {
+  display: none;
+}
+.HomeHero__Hash {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  pointer-events: none;
+  color: var(--pe-color-fg);
+}
+.HomeHero__Field input:not(:focus):has(+ .HomeHero__Hash) {
+  color: transparent;
+}
+.HomeHero__Field input:not(:focus) + .HomeHero__Hash {
+  display: flex;
+}
+.HomeHero__Hash span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.HomeHero__Search input::placeholder {
+  color: var(--pe-color-fg-muted);
+}
+.HomeHero__Search > button[value="search"],
+.HomeHero__Clear {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: inherit;
+}
+.HomeHero__Clear {
+  width: 2rem;
+  margin-right: var(--pe-space-1);
+}
+.HomeHero__Search > button:hover {
+  color: var(--pe-color-brand-light);
+}
+.HomeHero__Ask {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pe-space-1);
+  min-height: 2rem;
+  padding-inline: var(--pe-space-2);
+  color: var(--pe-color-brand-light);
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.12);
+  font: var(--pe-text-xs) var(--pe-font-mono);
+  border-radius: var(--pe-radius-md);
+  white-space: nowrap;
+}
+.HomeHero__Ask:hover {
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.22);
+}
+@media screen and (min-width: 48em) {
+  .HomeHero__Brand {
+    grid-row: 1 / -1;
+  }
+  .HomeHero__Search {
+    grid-row: 3;
+  }
+}
+@media screen and (min-width: 48em) and (max-width: 62em) {
+  .HomeHero__Brand {
+    grid-row: 1 / 3;
   }
 }
 .HomeHero__Bottom {
@@ -570,17 +671,14 @@
   z-index: 2;
   min-width: 14rem;
   width: auto;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  grid-column: -2;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
 }
-@media screen and (max-width: 62em) {
-  .HomeHero__HeightRail {
-    padding-top: 1rem;
-    padding-right: 0;
-    gap: 1.25rem;
+@media screen and (min-width: 48em) {
+  .HomeHero__Stat:last-child {
+    grid-row: 3;
   }
 }
 .HomeHero__Stat {
@@ -608,7 +706,7 @@
 }
 @media screen and (max-width: 47.99em) {
   .HomeHero__HeightRail {
-    display: grid;
+    grid-row: auto;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     align-items: start;
@@ -617,7 +715,7 @@
     min-width: 0;
     width: 100%;
     gap: 10px 12px;
-    padding-top: 1.25rem;
+    padding-top: 0;
   }
   .HomeHero__Stat {
     display: grid;
