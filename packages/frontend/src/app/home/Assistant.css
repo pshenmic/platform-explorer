@@ -243,3 +243,35 @@
     transform: rotate(360deg);
   }
 }
+.HeroResults[data-unified="true"] {
+  height: min(17.5rem, 50dvh, var(--available));
+  overscroll-behavior: contain;
+}
+.HeroResults .Assistant__AskAction {
+  width: 100%;
+  padding: 8px;
+  justify-content: flex-start;
+  color: var(--pe-color-brand-light);
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.1);
+}
+.Assistant__AskAction span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.Assistant__AskAction svg:last-child {
+  margin-left: auto;
+}
+.HeroResults > * + * {
+  margin-top: 6px;
+}
+.HeroResults mark {
+  color: var(--pe-color-brand-light);
+  background: transparent;
+  font-weight: var(--pe-font-weight-bold);
+}
+@media (max-width: 48em) {
+  .HeroResults[data-unified="true"] {
+    height: min(15rem, 50dvh, var(--available));
+  }
+}

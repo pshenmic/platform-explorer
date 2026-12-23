@@ -20,10 +20,9 @@ export function canSuggest(term: string) {
   return term.length >= 3 && term.length <= 90
 }
 
-export function validateInput(field: HTMLInputElement | HTMLTextAreaElement) {
-  const value = field.value.trim()
+export function isSensitive(value: string) {
   let consecutive = 0
-  const sensitive =
+  return (
     keyPattern.test(value) ||
     value
       .toLowerCase()
@@ -32,6 +31,12 @@ export function validateInput(field: HTMLInputElement | HTMLTextAreaElement) {
         consecutive = recoveryWords.has(word) ? consecutive + 1 : 0
         return consecutive >= 12
       })
-  field.setCustomValidity(sensitive ? 'Remove private keys or recovery phrases.' : '')
+  )
+}
+
+export function validateInput(field: HTMLInputElement | HTMLTextAreaElement) {
+  field.setCustomValidity(
+    isSensitive(field.value.trim()) ? 'Remove private keys or recovery phrases.' : ''
+  )
   return field.reportValidity()
 }

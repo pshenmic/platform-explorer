@@ -5,18 +5,22 @@ import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
 import { FloatingPortal } from '@floating-ui/react'
-import { LoaderCircle, Search, Sparkles, X } from 'lucide-react'
+import { ArrowUpRight, LoaderCircle, Search, Sparkles, X } from 'lucide-react'
 import { useActiveNetwork } from '../../contexts'
 import useDebounce from '../../hooks/useDebounce'
 import { search } from '../../util/Api'
 import { ResponseErrorNotFound } from '../../util/Errors'
 import type { SearchResultsData } from '../../components/search/SearchResultsList'
 import { getOnlyResultUrl } from '../../components/search/getFirstResultUrl'
+import { singularCategoryNames, type EntityType } from '../../components/search/constants'
+import { LoadingSearchItem } from '../../components/search/items/LoadingSearchItem'
+import '../../components/search/SearchResultsListItem.css'
 import {
   canSuggest,
   fullHash,
   hashPrefix,
   isQuestion,
+  isSensitive,
   searchTerm,
   validateInput
 } from './heroQuery'
@@ -24,8 +28,16 @@ import { useHeroPanel } from './useHeroPanel'
 import { useAssistant } from './useAssistant'
 import Assistant, { AssistantStart } from './Assistant'
 
+function SearchSkeleton() {
+  return (
+    <div role="status" aria-label="Searching">
+      <LoadingSearchItem />
+    </div>
+  )
+}
+
 const SearchResultsList = dynamic(() => import('../../components/search/SearchResultsList'), {
-  loading: () => <>Searching…</>
+  loading: SearchSkeleton
 })
 
 export default function HeroSearch() {
@@ -39,10 +51,11 @@ function NetworkSearch({ name }: { name: string }) {
   const router = useRouter()
   const [value, setValue] = useState('')
   const [previewPaste, setPreviewPaste] = useState(false)
-  const [panel, setPanel] = useState<'examples' | 'results' | 'chat' | null>(null)
+  const [panel, setPanel] = useState<'results' | 'chat' | null>(null)
   const open = panel !== null
   const term = value.trim()
-  const lookup = panel === 'results' ? term : ''
+  const sensitive = panel === 'results' && isSensitive(term)
+  const lookup = panel === 'results' && !sensitive && canSuggest(term) ? term : ''
   const query = useDebounce(lookup, 200)
   const results = useQuery({
     queryKey: ['hero-search', name, query],
@@ -52,6 +65,9 @@ function NetworkSearch({ name }: { name: string }) {
     staleTime: 30000
   })
   const loading = lookup !== query || results.isPending
+  const resultUrl = lookup && !loading ? getOnlyResultUrl(results.data) : null
+  const entity =
+    resultUrl && singularCategoryNames[resultUrl.split('/')[1] as EntityType]?.toLowerCase()
   const noMatches =
     results.error instanceof ResponseErrorNotFound ||
     (results.isSuccess && !Object.values(results.data).some(items => items?.length))
@@ -71,8 +87,7 @@ function NetworkSearch({ name }: { name: string }) {
   function suggest(value: string) {
     const term = value.trim()
     if (expanded) return
-    if (!term && enabled) setPanel('examples')
-    else setPanel(canSuggest(term) ? 'results' : null)
+    setPanel(enabled || canSuggest(term) ? 'results' : null)
   }
 
   function ask(value: string, fresh = false) {
@@ -102,10 +117,9 @@ function NetworkSearch({ name }: { name: string }) {
           const action = submitter?.getAttribute('value')
           if (query && !validateInput(field)) return
           if (enabled && (action === 'ai' || (action !== 'search' && isQuestion(query)))) {
-            ask(query)
+            ask(query, !expanded)
           } else if (searchTerm.test(query)) {
-            const url = query === lookup && !loading ? getOnlyResultUrl(results.data) : null
-            router.push(url ?? `/search?query=${encodeURIComponent(query)}`)
+            router.push(resultUrl ?? `/search?query=${encodeURIComponent(query)}`)
           } else {
             field.setCustomValidity(
               enabled ? 'Press Enter to ask AI instead.' : 'Enter a hash, address or name.'
@@ -133,9 +147,12 @@ function NetworkSearch({ name }: { name: string }) {
             autoComplete="off"
             aria-controls={panel && panel !== 'chat' ? 'hero-results' : undefined}
             onFocus={event => {
-              if (!open && !refs.floating.current?.contains(event.relatedTarget)) {
+              if (!refs.floating.current?.contains(event.relatedTarget)) {
                 suggest(event.currentTarget.value)
               }
+            }}
+            onClick={event => {
+              if (!open || panel === 'chat') suggest(event.currentTarget.value)
             }}
             onChange={event => {
               event.currentTarget.setCustomValidity('')
@@ -209,37 +226,64 @@ function NetworkSearch({ name }: { name: string }) {
             style={floatingStyles}
             className={panel === 'chat' ? 'Assistant' : 'Assistant HeroResults'}
             data-expanded={expanded}
+            data-unified={enabled}
             aria-label={panel === 'results' ? 'Search results' : 'Ask AI'}
           >
-            {panel === 'examples' ? (
-              <AssistantStart
-                chats={assistant.chats}
-                term={term}
-                onAsk={question => ask(question, true)}
-                onSelect={id => {
-                  setValue('')
-                  assistant.select(id)
-                  ask('')
-                }}
-              />
-            ) : lookup ? (
-              <div aria-live="polite">
-                {loading ? (
-                  'Searching…'
-                ) : noMatches ? (
-                  hashPrefix.test(lookup) ? (
-                    'Enter all 64 characters of the hash.'
-                  ) : (
-                    'Nothing found'
-                  )
-                ) : results.isError ? (
-                  'Search unavailable'
-                ) : (
-                  <SearchResultsList
-                    results={{ data: results.data, loading: false, error: false }}
-                  />
-                )}
-              </div>
+            {panel === 'results' ? (
+              sensitive ? (
+                <span role="alert">Remove private keys or recovery phrases.</span>
+              ) : (
+                <>
+                  {lookup && (
+                    <div aria-live="polite">
+                      {loading ? (
+                        <SearchSkeleton />
+                      ) : noMatches ? (
+                        hashPrefix.test(lookup) ? (
+                          'Enter all 64 characters of the hash.'
+                        ) : enabled ? (
+                          'No matching Explorer records'
+                        ) : (
+                          'Nothing found'
+                        )
+                      ) : results.isError ? (
+                        'Explorer search unavailable'
+                      ) : (
+                        <SearchResultsList
+                          results={{ data: results.data, loading: false, error: false }}
+                        />
+                      )}
+                    </div>
+                  )}
+                  {enabled && term && (
+                    <button
+                      type="button"
+                      className="Assistant__AskAction"
+                      onClick={() => {
+                        if (input.current && validateInput(input.current)) {
+                          ask(entity ? `Explain this ${entity}: ${term}` : term, true)
+                        }
+                      }}
+                    >
+                      <Sparkles size={15} aria-hidden />
+                      <span>{entity ? `Explain this ${entity}` : `Ask AI about “${term}”`}</span>
+                      <ArrowUpRight size={15} aria-hidden />
+                    </button>
+                  )}
+                  {enabled && (
+                    <AssistantStart
+                      chats={assistant.chats}
+                      term={term}
+                      onAsk={question => ask(question, true)}
+                      onSelect={id => {
+                        setValue('')
+                        assistant.select(id)
+                        ask('')
+                      }}
+                    />
+                  )}
+                </>
+              )
             ) : (
               <Assistant
                 {...assistant}
