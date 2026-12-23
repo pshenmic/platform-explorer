@@ -54,7 +54,6 @@
 }
 
 @container (max-width: 24rem) {
-  .SearchResultsList__ColumnTitles--Block,
   .SearchResultsList__ColumnTitles--Identity,
   .SearchResultsList__ColumnTitles--Transaction {
     grid-template-columns: minmax(0, 80rem) 4.5rem var(--pe-space-4);
@@ -119,7 +118,7 @@
 }
 
 @container (max-width: 24rem) {
-  [class*="--Block"] .SearchResultsList__ColumnTitle:nth-child(2),
+  .SearchResultsList__ColumnTitles--Block .SearchResultsList__ColumnTitle:nth-child(3),
   [class*="--Identity"] .SearchResultsList__ColumnTitle:nth-child(2),
   [class*="--Transaction"] .SearchResultsList__ColumnTitle:nth-child(2) {
     display: none;
@@ -139,4 +138,27 @@
   display: flex;
   flex-direction: column;
   gap: var(--pe-space-2);
+}
+
+@container (max-width: 48rem) {
+  .SearchResultsList__ColumnTitles,
+  .SearchResultsListItem__Content {
+    gap: var(--pe-space-2);
+  }
+
+  .SearchResultsList__ColumnTitles {
+    padding-inline: var(--pe-space-3);
+  }
+
+  .SearchResultsList__ColumnTitles--Block,
+  .SearchResultsListItem__Content--Block {
+    grid-template-columns: minmax(0, 1fr) 5rem 5rem var(--pe-space-4);
+  }
+}
+
+@container (max-width: 24rem) {
+  .SearchResultsList__ColumnTitles--Block,
+  .SearchResultsListItem__Content--Block {
+    grid-template-columns: minmax(0, 1fr) 5rem var(--pe-space-4);
+  }
 }

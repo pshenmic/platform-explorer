@@ -54,6 +54,7 @@
   display: flex;
   align-items: center;
   min-width: 50px;
+  width: 100%;
 }
 
 .SearchResultsListItem__Avatar {
@@ -99,7 +100,6 @@
 }
 
 @container (max-width: 24rem) {
-  .SearchResultsListItem__Content--Block,
   .SearchResultsListItem__Content--Identity,
   .SearchResultsListItem__Content--Transaction {
     grid-template-columns: minmax(0, 80rem) 4.5rem var(--pe-space-4);
@@ -158,7 +158,7 @@
 }
 
 @container (max-width: 24rem) {
-  [class*="--Block"] .SearchResultsListItem__Column:nth-child(2),
+  .SearchResultsListItem__Content--Block .SearchResultsListItem__Column--Timestamp,
   [class*="--Identity"] .SearchResultsListItem__Column:nth-child(2),
   [class*="--Transaction"] .SearchResultsListItem__Column:nth-child(2) {
     display: none;
@@ -204,14 +204,11 @@
   margin-left: auto;
   width: var(--pe-space-4);
   height: var(--pe-space-4);
-  border-radius: 0.25rem;
-  background: var(--pe-color-brand-normal);
-  color: var(--pe-color-fg);
+  color: var(--pe-color-fg-muted);
 }
 
-.SearchResultsListItem__ArrowButton svg {
-  width: 0.5rem;
-  height: 0.5rem;
+.SearchResultsListItem:is(:hover, :focus-visible) .SearchResultsListItem__ArrowButton {
+  color: var(--pe-color-brand-light);
 }
 
 .SearchResultsListItem__Icon {

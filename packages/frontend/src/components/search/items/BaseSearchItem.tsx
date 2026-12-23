@@ -45,7 +45,7 @@ export function BaseSearchItem({
         {children}
         <div className={'SearchResultsListItem__ArrowButtonContainer'}>
           <span className={'SearchResultsListItem__ArrowButton'}>
-            <ChevronIcon />
+            <ChevronIcon boxSize="0.75rem" />
           </span>
         </div>
       </div>

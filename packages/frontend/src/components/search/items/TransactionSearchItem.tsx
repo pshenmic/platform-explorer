@@ -1,17 +1,12 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType } from 'react'
 import type { Transaction } from '../../../types'
 import type { WithClassName } from '../../../types/common'
 // Untyped JS components — loose wrappers until data/* / transactions/* are migrated
-import { Identifier as IdentifierJs, TimeDelta as TimeDeltaJs } from '../../data'
+import { Identifier, TimeDelta as TimeDeltaJs } from '../../data'
 import { TransactionsIcon } from '../../ui/icons'
 import { BaseSearchItem, BaseSearchItemContent } from './BaseSearchItem'
 import TransactionStatusBadge from '../../transactions/TransactionStatusBadge'
 
-const Identifier = IdentifierJs as ComponentType<{
-  children?: ReactNode
-  ellipsis?: boolean
-  styles?: string[]
-}>
 const TimeDelta = TimeDeltaJs as ComponentType<{ endDate?: string | Date | null }>
 
 type SearchTransaction = Partial<Transaction> & {
@@ -45,9 +40,7 @@ export function TransactionSearchItem({
         mainContent={
           <div className={'SearchResultsListItem__IdentifierContainer'}>
             <TransactionsIcon className={'SearchResultsListItem__Icon'} />
-            <Identifier ellipsis={true} styles={['highlight-both']}>
-              {transaction?.hash}
-            </Identifier>
+            <Identifier middleEllipsis>{transaction?.hash}</Identifier>
           </div>
         }
         additionalContent={<TransactionStatusBadge status={transaction?.status} />}

@@ -4,18 +4,12 @@ import type { WithClassName } from '../../../types/common'
 import { BlockIcon } from '../../ui/icons'
 // Untyped JS components — loose wrappers until data/* is migrated
 import {
-  Identifier as IdentifierJs,
+  Identifier,
   NotActive as NotActiveJs,
   TimeDelta as TimeDeltaJs
 } from '../../data'
 import { BaseSearchItem, BaseSearchItemContent } from './BaseSearchItem'
 
-const Identifier = IdentifierJs as ComponentType<{
-  children?: ReactNode
-  avatar?: boolean
-  ellipsis?: boolean
-  styles?: string[]
-}>
 const NotActive = NotActiveJs as ComponentType<{ children?: ReactNode }>
 const TimeDelta = TimeDeltaJs as ComponentType<{ endDate?: string | Date | null }>
 
@@ -37,9 +31,7 @@ export function BlockSearchItem({ block, className, onClick }: BlockSearchItemPr
         mainContent={
           <div className={'SearchResultsListItem__IdentifierContainer'}>
             <BlockIcon className={'SearchResultsListItem__Icon'} />
-            <Identifier ellipsis={true} styles={['highlight-both']}>
-              {block?.header?.hash}
-            </Identifier>
+            <Identifier middleEllipsis>{block?.header?.hash}</Identifier>
           </div>
         }
         additionalContent={
