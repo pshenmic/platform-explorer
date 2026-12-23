@@ -203,8 +203,16 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.Assistant__Start,
+.Assistant__Start .Assistant__Recent {
+  height: 100%;
+}
+.Assistant__Start .Assistant__Recent {
+  display: flex;
+  flex-direction: column;
+}
 .Assistant__Start .Assistant__ChatList {
-  max-height: min(10rem, 50dvh - 104px, var(--available) - 104px);
+  max-height: none;
 }
 .HeroResults > .Assistant__Recent .Assistant__ChatList {
   max-height: 8rem;
@@ -253,14 +261,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.Assistant__Start header {
-  padding: 0 0 8px 8px;
-}
-.Assistant__Start header button {
-  margin-left: auto;
-  padding-inline: 8px;
-}
-.Assistant__Start header :is(svg, button),
 .Assistant__Recent button[aria-current="true"] {
   color: var(--pe-color-brand-light);
 }
@@ -402,9 +402,6 @@
 @media (max-width: 48em) {
   .Assistant__ChatList {
     max-height: min(12.5rem, 32dvh, var(--available) * 0.5);
-  }
-  .Assistant__Start .Assistant__ChatList {
-    max-height: min(120px, 50dvh - 104px, var(--available) - 104px);
   }
   .HeroResults > .Assistant__Recent .Assistant__ChatList {
     max-height: 5rem;

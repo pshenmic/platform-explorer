@@ -156,7 +156,7 @@ export function AssistantStart({
   chats: AssistantState['chats']
   term: string
   onAsk: (question: string) => void
-  onSelect: (id?: string) => void
+  onSelect: (id: string) => void
 }) {
   if (term) {
     const text = term.toLowerCase()
@@ -181,13 +181,6 @@ export function AssistantStart({
   }
   return (
     <div className="Assistant__Start">
-      <header>
-        <Sparkles size={15} />
-        <strong>Platform AI</strong>
-        <button type="button" onClick={() => onSelect()}>
-          <Plus size={15} /> New chat
-        </button>
-      </header>
       {chats.length ? (
         <RecentChats chats={chats} onSelect={onSelect} />
       ) : (
