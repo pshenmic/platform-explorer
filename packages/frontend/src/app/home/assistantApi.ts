@@ -22,21 +22,19 @@ export function readConversations(key: string): Conversation[] {
             updatedAt: saved.expiresAt - lifetime
           }
         ]
-    return chats
-      .filter(
-        chat =>
-          typeof chat?.id === 'string' &&
-          typeof chat.title === 'string' &&
-          Number.isFinite(chat.updatedAt) &&
-          chat.updatedAt + lifetime > Date.now() &&
-          Array.isArray(chat.messages) &&
-          chat.messages.length > 0 &&
-          chat.messages.every(
-            (item: Message) =>
-              ['user', 'assistant'].includes(item?.role) && typeof item.content === 'string'
-          )
-      )
-      .slice(0, 10)
+    return chats.filter(
+      chat =>
+        typeof chat?.id === 'string' &&
+        typeof chat.title === 'string' &&
+        Number.isFinite(chat.updatedAt) &&
+        chat.updatedAt + lifetime > Date.now() &&
+        Array.isArray(chat.messages) &&
+        chat.messages.length > 0 &&
+        chat.messages.every(
+          (item: Message) =>
+            ['user', 'assistant'].includes(item?.role) && typeof item.content === 'string'
+        )
+    )
   } catch {
     return []
   }

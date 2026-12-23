@@ -78,7 +78,6 @@ export function useAssistant(network: string) {
       messages: previous?.messages ?? [],
       title: previous?.title ?? query.slice(0, 80)
     }
-    if (!previous && chats.length >= 10) remove(chats[chats.length - 1].id)
     if (!fresh) setDraft(draftId, '')
     setChats(current => [chat, ...current.filter(item => item.id !== id)])
     setActiveId(id)
