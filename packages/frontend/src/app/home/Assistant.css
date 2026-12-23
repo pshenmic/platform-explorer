@@ -1,4 +1,5 @@
 .Assistant {
+  transform-origin: top left;
   z-index: 20;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -13,14 +14,19 @@
   color: var(--pe-color-fg);
   font: var(--pe-text-sm) / 1.55 var(--pe-font-mono);
 }
+.Assistant:not(.HeroResults) {
+  height: min(clamp(22.5rem, 55dvh, 27rem), var(--available));
+  max-height: var(--available);
+}
 .Assistant[data-docked="true"] {
   width: min(30rem, 100vw - 24px);
   max-height: min(60dvh, var(--available));
 }
 .Assistant[data-expanded="true"] {
+  min-height: min(22.5rem, var(--available));
   z-index: 110;
   width: min(48rem, 100vw - 24px);
-  height: min(46rem, 82dvh, var(--available));
+  height: min(38rem, 76dvh, var(--available));
   max-height: var(--available);
 }
 .Assistant.HeroResults {
@@ -28,13 +34,43 @@
   overflow: auto;
   padding: 10px;
 }
+.HeroResults[data-unified="true"] {
+  height: min(17.5rem, 50dvh, var(--available));
+  overscroll-behavior: contain;
+}
+.HeroResults .Assistant__AskAction {
+  width: 100%;
+  padding: 8px;
+  justify-content: flex-start;
+  color: var(--pe-color-brand-light);
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.1);
+}
+.Assistant__AskAction span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.Assistant__AskAction svg:last-child {
+  margin-left: auto;
+}
+.HeroResults > * + * {
+  margin-top: 6px;
+}
+.HeroResults mark {
+  color: var(--pe-color-brand-light);
+  background: transparent;
+  font-weight: var(--pe-font-weight-bold);
+}
+.HeroResults :is(button, a):focus-visible {
+  outline: 2px solid var(--pe-color-brand-light);
+  outline-offset: -2px;
+}
 .Assistant__Resize {
   display: none;
 }
 @media (any-pointer: fine) {
   .Assistant[data-expanded="true"] {
     min-width: min(21rem, 100vw - 24px);
-    min-height: min(18rem, var(--available));
     max-width: calc(100vw - 24px);
   }
   .Assistant__Resize {
@@ -77,15 +113,43 @@
   gap: var(--pe-space-2);
 }
 .Assistant header {
-  padding: 4px 8px 4px 16px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--pe-color-border-subtle);
+}
+.Assistant .Assistant__Header {
+  position: relative;
+  padding-left: 38px;
+  gap: 2px;
+}
+.Assistant__Header > button {
+  position: relative;
+  flex-shrink: 0;
+}
+.Assistant__Dropdown {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  left: 38px;
+  width: min(21rem, 100% - 46px);
+  max-height: min(12rem, 32dvh, var(--available) * 0.5);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--pe-color-gray-750);
+  border-radius: var(--pe-radius-def);
+  background: var(--pe-color-bg);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 24%);
+}
+.Assistant__Switch[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 .Assistant header strong {
   font-family: var(--pe-font-heading);
 }
 .Assistant__Handle {
-  flex: 1;
-  align-self: stretch;
+  position: absolute;
+  inset: 0;
+  padding-left: 14px;
 }
 .Assistant[data-expanded="true"] .Assistant__Handle {
   cursor: grab;
@@ -99,11 +163,6 @@
 .Assistant__Examples svg,
 .Assistant__Answer a {
   color: var(--pe-color-brand-light);
-}
-.Assistant header span {
-  margin-right: auto;
-  font-size: var(--pe-text-xs);
-  color: var(--pe-color-fg-muted);
 }
 .Assistant button {
   min-width: 2rem;
@@ -122,8 +181,72 @@
   overflow-wrap: anywhere;
   overflow-anchor: none;
 }
-.Assistant__Examples {
-  margin: -8px;
+.Assistant .Assistant__Switch {
+  flex: 0 1 auto;
+  margin-right: auto;
+  min-width: 0;
+  justify-content: flex-start;
+  padding-inline: 8px;
+}
+.Assistant .Assistant__Switch:is(:hover, [aria-expanded="true"]) {
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.1);
+}
+.Assistant__Header button:focus-visible,
+.Assistant__Handle:focus-visible {
+  outline: 2px solid var(--pe-color-brand-light);
+  outline-offset: -2px;
+}
+.Assistant__Recent button[aria-current="true"] {
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.11);
+}
+.Assistant__Confirm {
+  padding-inline: 6px;
+  color: var(--pe-color-red-default);
+}
+@media (hover: hover) and (pointer: fine) {
+  .Assistant__Recent > div:not(:hover, :focus-within) .Assistant__Delete {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.Assistant__Switch strong,
+.Assistant__Recent span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.Assistant__Start header {
+  padding: 0 0 8px 8px;
+}
+.Assistant__Start header button {
+  margin-left: auto;
+  padding-inline: 8px;
+}
+.Assistant__Start header :is(svg, button),
+.Assistant__Recent button[aria-current="true"] {
+  color: var(--pe-color-brand-light);
+}
+.Assistant__Recent > strong,
+.Assistant__Examples > strong {
+  display: block;
+  padding: 6px 8px 2px;
+  color: var(--pe-color-fg-muted);
+  font-size: var(--pe-text-xs);
+}
+.Assistant__Recent > div {
+  display: flex;
+  align-items: center;
+}
+.Assistant__Recent button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  justify-content: flex-start;
+}
+.Assistant__Recent small {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--pe-color-fg-muted);
 }
 .Assistant__Examples button {
   width: 100%;
@@ -131,7 +254,7 @@
   text-align: left;
   padding: 9px 8px;
 }
-.Assistant__Examples svg {
+.Assistant button svg {
   flex-shrink: 0;
 }
 .Assistant__Question {
@@ -225,6 +348,9 @@
   opacity: 0.5;
 }
 @media (max-width: 48em) {
+  .HeroResults[data-unified="true"] {
+    height: min(15rem, 50dvh, var(--available));
+  }
   .Assistant__Composer textarea {
     font-size: 16px;
   }
@@ -242,40 +368,4 @@
   to {
     transform: rotate(360deg);
   }
-}
-.HeroResults[data-unified="true"] {
-  height: min(17.5rem, 50dvh, var(--available));
-  overscroll-behavior: contain;
-}
-.HeroResults .Assistant__AskAction {
-  width: 100%;
-  padding: 8px;
-  justify-content: flex-start;
-  color: var(--pe-color-brand-light);
-  background: rgba(var(--pe-color-brand-normal-rgb), 0.1);
-}
-.Assistant__AskAction span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.Assistant__AskAction svg:last-child {
-  margin-left: auto;
-}
-.HeroResults > * + * {
-  margin-top: 6px;
-}
-.HeroResults mark {
-  color: var(--pe-color-brand-light);
-  background: transparent;
-  font-weight: var(--pe-font-weight-bold);
-}
-@media (max-width: 48em) {
-  .HeroResults[data-unified="true"] {
-    height: min(15rem, 50dvh, var(--available));
-  }
-}
-.HeroResults :is(button, a):focus-visible {
-  outline: 2px solid var(--pe-color-brand-light);
-  outline-offset: -2px;
 }
