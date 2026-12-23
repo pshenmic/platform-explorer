@@ -28,23 +28,45 @@
   overflow: auto;
   padding: 10px;
 }
-@media (pointer: fine) {
+.Assistant__Resize {
+  display: none;
+}
+@media (any-pointer: fine) {
   .Assistant[data-expanded="true"] {
-    resize: both;
     min-width: min(21rem, 100vw - 24px);
     min-height: min(18rem, var(--available));
     max-width: calc(100vw - 24px);
   }
-  .Assistant[data-expanded="true"] .Assistant__Composer {
-    padding-right: 22px;
+  .Assistant__Resize {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    touch-action: none;
+    user-select: none;
   }
-  .Assistant[data-expanded="true"]::-webkit-resizer {
-    background: repeating-linear-gradient(
-      135deg,
-      transparent 0 3px,
-      var(--pe-color-fg-muted) 3px 4px
-    );
-    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  .Assistant__Resize:is([data-edge="n"], [data-edge="s"]) {
+    inset-inline: 14px;
+    width: auto;
+    height: 6px;
+  }
+  .Assistant__Resize:is([data-edge="w"], [data-edge="e"]) {
+    inset-block: 14px;
+    width: 6px;
+    height: auto;
+  }
+  .Assistant__Resize[data-edge^="n"] {
+    top: 0;
+  }
+  .Assistant__Resize[data-edge^="s"] {
+    bottom: 0;
+  }
+  .Assistant__Resize[data-edge$="w"] {
+    left: 0;
+  }
+  .Assistant__Resize[data-edge$="e"] {
+    right: 0;
   }
 }
 .Assistant header,

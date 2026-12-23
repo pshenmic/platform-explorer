@@ -59,7 +59,7 @@ export default function HeroSearch() {
     getFloatingProps,
     expanded,
     toggleExpanded,
-    rememberPosition,
+    bindResize,
     move,
     close
   } = useHeroPanel(open, () => setPanel(null))
@@ -95,8 +95,8 @@ export default function HeroSearch() {
           const query = field.value.trim()
           const { submitter } = event.nativeEvent as SubmitEvent
           event.preventDefault()
-          if (!validateInput(field)) return
           const action = submitter?.getAttribute('value')
+          if (query && !validateInput(field)) return
           if (enabled && (action === 'ai' || (action !== 'search' && isQuestion(query)))) {
             ask(query)
           } else if (searchTerm.test(query)) {
@@ -200,7 +200,6 @@ export default function HeroSearch() {
             style={floatingStyles}
             className={panel === 'chat' ? 'Assistant' : 'Assistant HeroResults'}
             data-expanded={expanded}
-            onPointerDown={rememberPosition}
             aria-label={panel === 'results' ? 'Search results' : 'Ask AI'}
           >
             {panel === 'examples' ? (
@@ -238,6 +237,18 @@ export default function HeroSearch() {
                 }}
               />
             )}
+            {expanded &&
+              ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'].map(edge => (
+                <span
+                  key={edge}
+                  {...bindResize(edge)}
+                  onMouseDown={event => event.preventDefault()}
+                  aria-hidden
+                  className="Assistant__Resize"
+                  data-edge={edge}
+                  style={{ cursor: `${edge}-resize` }}
+                />
+              ))}
           </section>
         </FloatingPortal>
       )}

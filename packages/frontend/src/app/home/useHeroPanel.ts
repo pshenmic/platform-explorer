@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState } from 'react'
+import { useDrag } from '@use-gesture/react'
 import {
   autoUpdate,
   offset,
@@ -81,14 +82,27 @@ export function useHeroPanel(open: boolean, onClose: () => void) {
     setExpanded(!expanded)
   }
 
-  function rememberPosition(event: PointerEvent<HTMLElement>) {
-    if (!expanded || event.target !== event.currentTarget) return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    position.current = {
-      left: bounds.left - (window.visualViewport?.offsetLeft ?? 0),
-      top: bounds.top - (window.visualViewport?.offsetTop ?? 0)
-    }
-  }
+  const bindResize = useDrag(({ args: [edge], movement: [deltaX, deltaY], memo }) => {
+    const panel = refs.floating.current
+    if (!panel) return
+    const start: DOMRect = memo ?? panel.getBoundingClientRect()
+    const viewport = window.visualViewport
+    const left = start.left - (viewport?.offsetLeft ?? 0)
+    const top = start.top - (viewport?.offsetTop ?? 0)
+    const west = edge.includes('w')
+    const north = edge.includes('n')
+    const maxWidth = west ? left + start.width : (viewport?.width ?? window.innerWidth) - left
+    const maxHeight = north ? top + start.height : (viewport?.height ?? window.innerHeight) - top
+    const width = start.width + (west ? -deltaX : edge.includes('e') ? deltaX : 0)
+    const height = start.height + (north ? -deltaY : edge.includes('s') ? deltaY : 0)
+    panel.style.width = `${Math.max(0, Math.min(width, maxWidth - 12))}px`
+    panel.style.height = `${Math.max(0, Math.min(height, maxHeight - 12))}px`
+    move({
+      left: west ? left + start.width - panel.offsetWidth : left,
+      top: north ? top + start.height - panel.offsetHeight : top
+    })
+    return start
+  })
 
   function move(next: { left: number; top: number }) {
     position.current = next
@@ -102,7 +116,7 @@ export function useHeroPanel(open: boolean, onClose: () => void) {
     getFloatingProps,
     expanded,
     toggleExpanded,
-    rememberPosition,
+    bindResize,
     move,
     close
   }
