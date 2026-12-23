@@ -100,6 +100,25 @@ function NetworkSearch({ name }: { name: string }) {
     void assistant.submit(value, fresh)
   }
 
+  function navigateResults(event: React.KeyboardEvent) {
+    if (panel !== 'results' || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    const items = refs.floating.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not(:disabled)'
+    )
+    if (!items?.length) return
+    event.preventDefault()
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    const index =
+      event.target === input.current
+        ? step === 1
+          ? 0
+          : items.length - 1
+        : Array.from(items).indexOf(event.target as HTMLElement) + step
+    const next = items[index] ?? input.current
+    next?.focus({ preventScroll: true })
+    items[index]?.scrollIntoView({ block: 'nearest' })
+  }
+
   return (
     <>
       <form
@@ -163,16 +182,16 @@ function NetworkSearch({ name }: { name: string }) {
             onKeyDown={event => {
               setPreviewPaste(false)
               if (event.nativeEvent.isComposing) return
+              if (event.key === 'Escape' && open) {
+                event.preventDefault()
+                close()
+                return
+              }
               if (event.key === 'Enter') {
                 event.preventDefault()
                 event.currentTarget.form?.requestSubmit()
               }
-              if (event.key === 'ArrowDown' && open) {
-                event.preventDefault()
-                refs.floating.current
-                  ?.querySelector<HTMLElement>('a, .Assistant__Examples button, textarea')
-                  ?.focus()
-              }
+              navigateResults(event)
             }}
           />
           {fullHash.test(term) && (
@@ -220,7 +239,7 @@ function NetworkSearch({ name }: { name: string }) {
       {open && (
         <FloatingPortal>
           <section
-            {...getFloatingProps()}
+            {...getFloatingProps({ onKeyDown: navigateResults })}
             id={panel === 'chat' ? 'hero-assistant' : 'hero-results'}
             ref={refs.setFloating}
             style={floatingStyles}
