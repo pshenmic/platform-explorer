@@ -1,17 +1,22 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDrag } from '@use-gesture/react'
 import {
   ArrowUp,
   ArrowUpRight,
+  Check,
+  ChevronDown,
   GripVertical,
+  History,
   Maximize2,
   Minimize2,
+  Plus,
   Sparkles,
   Square,
   Trash2,
   X
 } from 'lucide-react'
 import { validateInput } from './heroQuery'
+import TimeDelta from '../../components/data/TimeDelta'
 import type { useAssistant } from './useAssistant'
 import './Assistant.css'
 
@@ -24,10 +29,27 @@ const examples = [
   'Compare daily transactions'
 ]
 
-export function AssistantExamples({ onAsk }: { onAsk: (question: string) => void }) {
+const prompts = [
+  ...examples,
+  'Compare validator rewards',
+  'Show current epoch statistics',
+  'Show daily transaction volume',
+  'Show documents created this week',
+  'Show token activity'
+]
+
+function AssistantExamples({
+  onAsk,
+  suggestions
+}: {
+  onAsk: (question: string) => void
+  suggestions?: string[]
+}) {
+  if (suggestions?.length === 0) return null
   return (
     <div className="Assistant__Examples">
-      {examples.map(example => (
+      <strong>{suggestions ? 'Suggestions' : 'Try asking'}</strong>
+      {(suggestions ?? examples).map(example => (
         <button key={example} type="button" onClick={() => onAsk(example)}>
           {example}
           <ArrowUpRight size={15} aria-hidden />
@@ -37,24 +59,153 @@ export function AssistantExamples({ onAsk }: { onAsk: (question: string) => void
   )
 }
 
-type Props = Pick<
-  ReturnType<typeof useAssistant>,
-  'messages' | 'pending' | 'error' | 'stop' | 'clear'
-> & {
+type AssistantState = ReturnType<typeof useAssistant>
+
+function MatchedTitle({ title, term }: { title: string; term: string }) {
+  const index = title.toLowerCase().indexOf(term)
+  if (!term || index < 0) return title
+  return (
+    <>
+      {title.slice(0, index)}
+      <mark>{title.slice(index, index + term.length)}</mark>
+      {title.slice(index + term.length)}
+    </>
+  )
+}
+
+function RecentChats({
+  chats,
+  term = '',
+  active,
+  onSelect,
+  remove
+}: Pick<AssistantState, 'chats'> & {
+  term?: string
+  active?: AssistantState['active']
+  onSelect: (id: string) => void
+  remove?: (id: string) => void
+}) {
+  const [confirmId, setConfirmId] = useState<string>()
+  if (!chats.length) return null
+  return (
+    <div className="Assistant__Recent">
+      <strong>{term ? 'Matching chats' : 'Recent chats'}</strong>
+      {chats.map(chat => (
+        <div key={chat.id}>
+          <button type="button" onClick={() => onSelect(chat.id)} aria-current={active === chat}>
+            {active === chat ? <Check size={14} /> : <History size={14} />}
+            <span>
+              <MatchedTitle title={chat.title} term={term} />
+            </span>
+            {confirmId !== chat.id && (
+              <small>
+                <TimeDelta endDate={chat.updatedAt} showTimestampTooltip={false} />
+              </small>
+            )}
+          </button>
+          {remove &&
+            (confirmId === chat.id ? (
+              <>
+                <button
+                  type="button"
+                  className="Assistant__Confirm"
+                  onClick={() => {
+                    setConfirmId(undefined)
+                    remove(chat.id)
+                  }}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  aria-label="Cancel deletion"
+                  onClick={() => setConfirmId(undefined)}
+                >
+                  <X size={14} />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="Assistant__Delete"
+                aria-label={`Delete chat: ${chat.title}`}
+                onClick={() => setConfirmId(chat.id)}
+              >
+                <Trash2 size={14} />
+              </button>
+            ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function AssistantStart({
+  chats,
+  term,
+  onAsk,
+  onSelect
+}: {
+  chats: AssistantState['chats']
+  term: string
+  onAsk: (question: string) => void
+  onSelect: (id?: string) => void
+}) {
+  if (term) {
+    const text = term.toLowerCase()
+    const matches = chats.filter(chat => chat.title.toLowerCase().includes(text)).slice(0, 2)
+    const suggestions =
+      text.length < 2
+        ? []
+        : prompts
+            .filter(
+              prompt =>
+                prompt.toLowerCase().includes(text) &&
+                prompt.toLowerCase() !== text &&
+                !matches.some(chat => chat.title.toLowerCase() === prompt.toLowerCase())
+            )
+            .slice(0, matches.length === 2 ? 1 : 2)
+    return (
+      <>
+        <RecentChats chats={matches} term={text} onSelect={onSelect} />
+        <AssistantExamples onAsk={onAsk} suggestions={suggestions} />
+      </>
+    )
+  }
+  return (
+    <div className="Assistant__Start">
+      <header>
+        <Sparkles size={15} />
+        <strong>Platform AI</strong>
+        <button type="button" onClick={() => onSelect()}>
+          <Plus size={15} /> New chat
+        </button>
+      </header>
+      {chats.length ? (
+        <RecentChats chats={chats.slice(0, 5)} onSelect={onSelect} />
+      ) : (
+        <AssistantExamples onAsk={onAsk} />
+      )}
+    </div>
+  )
+}
+
+type Props = Omit<AssistantState, 'submit'> & {
   onAsk: (question: string) => void
   onClose: () => void
   expanded: boolean
   onExpand: () => void
   onMove: (position: { left: number; top: number }) => void
-  draft: string
-  onDraftChange: (value: string) => void
 }
 
 export default function Assistant({
   messages,
   pending,
   error,
-  clear,
+  chats,
+  active,
+  select,
+  remove,
   stop,
   expanded,
   onExpand,
@@ -67,6 +218,46 @@ export default function Assistant({
   const feed = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
   const readingHistory = useRef(false)
+  const activeId = active?.id
+  const scrollPositions = useRef(new Map<string, number>())
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const showHistory = historyOpen && chats.length > 0
+  const trigger = useRef<HTMLButtonElement>(null)
+  const dropdown = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!showHistory) return
+    function dismiss(event: Event) {
+      const target = event.target
+      if (
+        target instanceof Node &&
+        !trigger.current?.contains(target) &&
+        !dropdown.current?.contains(target)
+      ) {
+        setHistoryOpen(false)
+      }
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setHistoryOpen(false)
+      trigger.current?.focus()
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('focusin', dismiss)
+    document.addEventListener('keydown', handleEscape, true)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('focusin', dismiss)
+      document.removeEventListener('keydown', handleEscape, true)
+    }
+  }, [showHistory])
+  function openChat(id?: string) {
+    select(id)
+    setHistoryOpen(false)
+    composer.current?.setCustomValidity('')
+    if (!window.matchMedia('(pointer: coarse)').matches)
+      composer.current?.focus({ preventScroll: true })
+  }
   const ExpandIcon = expanded ? Minimize2 : Maximize2
   const drag = useDrag(({ offset: [left, top] }) => onMove({ left, top }), {
     enabled: expanded,
@@ -90,8 +281,14 @@ export default function Assistant({
   useLayoutEffect(() => {
     const list = feed.current
     if (!list) return
-    if (pending || error || !messages.length) readingHistory.current = false
-    if (readingHistory.current) return
+    const saved = activeId ? scrollPositions.current.get(activeId) : undefined
+    readingHistory.current = saved !== undefined
+    if (saved !== undefined) list.scrollTop = saved
+  }, [activeId])
+  useLayoutEffect(() => {
+    const list = feed.current
+    if (!list) return
+    if (readingHistory.current || (!messages.length && !pending && !error)) return
     const showTurn = () => {
       const last = list.lastElementChild
       if (last instanceof HTMLElement && !readingHistory.current) {
@@ -100,30 +297,72 @@ export default function Assistant({
     }
     showTurn()
     const observer = new ResizeObserver(showTurn)
-    for (const turn of list.children) observer.observe(turn)
+    if (list.lastElementChild) observer.observe(list.lastElementChild)
     return () => observer.disconnect()
   }, [pending, messages, error])
 
   return (
     <>
-      <header>
+      <header className="Assistant__Header">
         <div
           {...drag()}
           className="Assistant__Handle"
           role={expanded ? 'group' : undefined}
           aria-label={expanded ? 'Move chat with arrow keys' : undefined}
           tabIndex={expanded ? 0 : undefined}
-          title={expanded ? 'Drag to move or use arrow keys' : undefined}
         >
           {expanded ? <GripVertical size={16} aria-hidden /> : <Sparkles size={15} aria-hidden />}
-          <strong>Platform AI</strong>
-          <span>Testnet</span>
         </div>
-        {!pending && (messages.length > 0 || error) && (
-          <button type="button" aria-label="Clear conversation" onClick={clear}>
-            <Trash2 size={15} />
-          </button>
+        <button
+          type="button"
+          className="Assistant__Switch"
+          ref={trigger}
+          aria-label="Recent chats"
+          aria-controls={showHistory ? 'assistant-history' : undefined}
+          aria-expanded={showHistory}
+          disabled={!chats.length}
+          onClick={() => setHistoryOpen(!showHistory)}
+          onKeyDown={event => {
+            if (event.key !== 'ArrowDown') return
+            event.preventDefault()
+            setHistoryOpen(true)
+            requestAnimationFrame(() => dropdown.current?.querySelector('button')?.focus())
+          }}
+        >
+          <strong
+            onPointerEnter={event => {
+              const label = event.currentTarget
+              label.title = label.scrollWidth > label.clientWidth ? (label.textContent ?? '') : ''
+            }}
+          >
+            {active?.title ?? 'Platform AI'}
+          </strong>
+          {!!chats.length && <ChevronDown size={14} />}
+        </button>
+        {!!chats.length && (
+          <div
+            className="Assistant__Dropdown"
+            hidden={!showHistory}
+            inert={!showHistory}
+            ref={dropdown}
+            id="assistant-history"
+          >
+            <RecentChats
+              key={String(showHistory)}
+              chats={chats}
+              active={active}
+              onSelect={openChat}
+              remove={id => {
+                scrollPositions.current.delete(id)
+                if (chats.length === 1) setHistoryOpen(false)
+                remove(id)
+              }}
+            />
+          </div>
         )}
+        <button type="button" aria-label="New chat" title="New chat" onClick={() => openChat()}>
+          <Plus size={17} />
+        </button>
         <button
           type="button"
           aria-label={expanded ? 'Collapse chat' : 'Expand chat'}
@@ -136,6 +375,7 @@ export default function Assistant({
         </button>
       </header>
       <div
+        key={active?.id ?? 'new'}
         className="Assistant__Feed"
         ref={feed}
         role="log"
@@ -143,9 +383,13 @@ export default function Assistant({
         onScroll={event => {
           const list = event.currentTarget
           readingHistory.current = list.scrollHeight - list.scrollTop - list.clientHeight > 8
+          if (active) {
+            if (readingHistory.current) scrollPositions.current.set(active.id, list.scrollTop)
+            else scrollPositions.current.delete(active.id)
+          }
         }}
       >
-        {!messages.length && !pending && !error && <AssistantExamples onAsk={onAsk} />}
+        {!chats.length && <AssistantExamples onAsk={onAsk} />}
         {messages.map(
           (message, index) =>
             message.role === 'user' && (
@@ -175,13 +419,15 @@ export default function Assistant({
           }
           const query = draft.trim()
           if (!query || !composer.current || !validateInput(composer.current)) return
-          onDraftChange('')
+          readingHistory.current = false
+          if (active) scrollPositions.current.delete(active.id)
           onAsk(query)
           composer.current?.focus({ preventScroll: true })
         }}
       >
         <textarea
           ref={composer}
+          readOnly={!!pending}
           aria-label="Question"
           rows={1}
           maxLength={1000}

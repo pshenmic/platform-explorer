@@ -1,33 +1,55 @@
 export type Message = { role: 'user' | 'assistant'; content: string }
 
-const storageKey = 'pe:assistant:testnet'
-const lifetime = 30 * 60 * 1000
-
-export function readConversation(): { messages: Message[]; expiresAt: number } {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
-    if (
-      saved?.expiresAt > Date.now() &&
-      Array.isArray(saved.messages) &&
-      saved.messages.every(
-        (item: Message) =>
-          ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
-      )
-    ) {
-      return saved
-    }
-    sessionStorage.removeItem(storageKey)
-  } catch {}
-  return { messages: [], expiresAt: 0 }
+export type Conversation = {
+  id: string
+  title: string
+  messages: Message[]
+  updatedAt: number
 }
 
-export function saveConversation(messages: Message[]) {
-  const conversation = { messages: messages.slice(-20), expiresAt: Date.now() + lifetime }
+export const lifetime = 30 * 60 * 1000
+
+export function readConversations(key: string): Conversation[] {
   try {
-    if (messages.length) sessionStorage.setItem(storageKey, JSON.stringify(conversation))
-    else sessionStorage.removeItem(storageKey)
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+    const chats = Array.isArray(saved)
+      ? saved
+      : [
+          {
+            id: 'previous',
+            title: saved.messages?.[0]?.content,
+            messages: saved.messages,
+            updatedAt: saved.expiresAt - lifetime
+          }
+        ]
+    return chats
+      .filter(
+        chat =>
+          typeof chat?.id === 'string' &&
+          typeof chat.title === 'string' &&
+          Number.isFinite(chat.updatedAt) &&
+          chat.updatedAt + lifetime > Date.now() &&
+          Array.isArray(chat.messages) &&
+          chat.messages.length > 0 &&
+          chat.messages.every(
+            (item: Message) =>
+              ['user', 'assistant'].includes(item?.role) && typeof item.content === 'string'
+          )
+      )
+      .slice(0, 10)
+  } catch {
+    return []
+  }
+}
+
+export function saveConversations(key: string, chats: Conversation[]) {
+  try {
+    const saved = chats
+      .filter(chat => chat.messages.length)
+      .map(({ id, title, messages, updatedAt }) => ({ id, title, messages, updatedAt }))
+    if (saved.length) sessionStorage.setItem(key, JSON.stringify(saved))
+    else sessionStorage.removeItem(key)
   } catch {}
-  return conversation
 }
 
 export async function ask(query: string, messages: Message[], signal: AbortSignal) {

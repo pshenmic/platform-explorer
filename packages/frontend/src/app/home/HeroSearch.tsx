@@ -22,7 +22,7 @@ import {
 } from './heroQuery'
 import { useHeroPanel } from './useHeroPanel'
 import { useAssistant } from './useAssistant'
-import Assistant, { AssistantExamples } from './Assistant'
+import Assistant, { AssistantStart } from './Assistant'
 
 const SearchResultsList = dynamic(() => import('../../components/search/SearchResultsList'), {
   loading: () => <>Searching…</>
@@ -30,6 +30,10 @@ const SearchResultsList = dynamic(() => import('../../components/search/SearchRe
 
 export default function HeroSearch() {
   const { name } = useActiveNetwork()
+  return <NetworkSearch key={name} name={name} />
+}
+
+function NetworkSearch({ name }: { name: string }) {
   const enabled = name === 'testnet'
   const input = useRef<HTMLInputElement>(null)
   const router = useRouter()
@@ -51,8 +55,7 @@ export default function HeroSearch() {
   const noMatches =
     results.error instanceof ResponseErrorNotFound ||
     (results.isSuccess && !Object.values(results.data).some(items => items?.length))
-  const [draft, setDraft] = useState('')
-  const assistant = useAssistant()
+  const assistant = useAssistant(name)
   const {
     refs,
     floatingStyles,
@@ -72,14 +75,14 @@ export default function HeroSearch() {
     else setPanel(canSuggest(term) ? 'results' : null)
   }
 
-  function ask(value: string) {
+  function ask(value: string, fresh = false) {
     const field = input.current
     if (!field) return
     setPanel('chat')
     if (window.matchMedia('(pointer: coarse)').matches) field.blur()
-    if (!value || assistant.pending) return
+    if (!value || (!fresh && assistant.pending)) return
     setValue('')
-    void assistant.submit(value, query => setDraft(current => current || query))
+    void assistant.submit(value, fresh)
   }
 
   return (
@@ -209,7 +212,16 @@ export default function HeroSearch() {
             aria-label={panel === 'results' ? 'Search results' : 'Ask AI'}
           >
             {panel === 'examples' ? (
-              <AssistantExamples onAsk={ask} />
+              <AssistantStart
+                chats={assistant.chats}
+                term={term}
+                onAsk={question => ask(question, true)}
+                onSelect={id => {
+                  setValue('')
+                  assistant.select(id)
+                  ask('')
+                }}
+              />
             ) : lookup ? (
               <div aria-live="polite">
                 {loading ? (
@@ -234,8 +246,6 @@ export default function HeroSearch() {
                 expanded={expanded}
                 onExpand={toggleExpanded}
                 onMove={move}
-                draft={draft}
-                onDraftChange={setDraft}
                 onAsk={ask}
                 onClose={() => {
                   close()
