@@ -5,7 +5,7 @@ import type { Identity, Rate } from '../../types'
 import type { LoadableState } from '../../types/common'
 import {
   Alias as AliasJs,
-  AliasesList as AliasesListJs,
+  AliasesList,
   CreditsBlock as CreditsBlockJs,
   DateBlock as DateBlockJs,
   Identifier as IdentifierJs,
@@ -30,7 +30,6 @@ const Alias = AliasJs as ComponentType<{
   alias?: string
   ellipsis?: boolean
 }>
-const AliasesList = AliasesListJs as ComponentType<{ aliases?: unknown[]; className?: string }>
 const CreditsBlock = CreditsBlockJs as ComponentType<{
   credits?: number | string | null
   rate?: Rate | null
@@ -168,7 +167,7 @@ function IdentityTotalCard({ identity, rate, identifier }: IdentityTotalCardProp
             />
             <InfoLine
               className={'IdentityTotalCard__InfoLine IdentityTotalCard__InfoLine--Names'}
-              title={'Identities names'}
+              title={'DPNS names'}
               value={
                 identity.data?.aliases?.length ? (
                   <AliasesList aliases={identity.data?.aliases} />
