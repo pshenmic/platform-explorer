@@ -16,7 +16,13 @@ impl PostgresDAO {
             .expect("cannot get address id");
 
         if address_id.is_none() {
-            let address_str = address.to_address_with_network(self.network).to_string();
+            // Dash Core has no address for a post-quantum key or script (P2PQKH and P2PQSH,
+            // protocol version 16), so the Core address of such a platform address stays
+            // empty. Its bech32m form identifies it
+            let address_str = address
+                .to_address_with_network(self.network)
+                .map(|core_address| core_address.to_string())
+                .unwrap_or_default();
             let address_bech32m_str = address.to_bech32m_string(self.network);
 
             let stmt = sql_transaction

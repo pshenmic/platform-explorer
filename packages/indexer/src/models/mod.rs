@@ -90,6 +90,9 @@ pub enum TransactionStatus {
 #[derive(Clone)]
 pub struct TransactionResult {
     pub data: String,
+    // base64 witness of a split form transaction as Tenderdash serves it. None for any other
+    // transaction, and when the node does not have the witness anymore
+    pub witness: Option<String>,
     pub gas_used: u64,
     pub status: TransactionStatus,
     pub error: Option<String>,

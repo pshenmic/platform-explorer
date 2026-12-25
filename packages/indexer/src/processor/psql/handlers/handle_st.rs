@@ -1,15 +1,18 @@
+use crate::decoder::decoder::is_split_form;
 use crate::entities::platform_address_transition::PlatformAddressTransition;
 use crate::entities::shielded_transition::ShieldedTransition;
 use crate::enums::batch_type::BatchType;
 use crate::models::{TransactionResult, TransactionStatus};
 use crate::processor::psql::PSQLProcessor;
+use base64::engine::general_purpose;
+use base64::Engine;
 use dashcore_rpc::dashcore::consensus::Decodable;
 use dashcore_rpc::RpcApi;
 use deadpool_postgres::Transaction;
 use dpp::balances::credits::CREDITS_PER_DUFF;
 use dpp::dashcore::transaction::special_transaction::asset_lock::AssetLockPayload;
 use dpp::identity::state_transition::AssetLockProved;
-use dpp::prelude::AssetLockProof;
+use dpp::prelude::{AssetLockProof, Identifier};
 use dpp::serialization::PlatformSerializable;
 use dpp::state_transition::batch_transition::batched_transition::document_transition::DocumentTransition;
 use dpp::state_transition::batch_transition::batched_transition::token_transition::TokenTransition;
@@ -120,7 +123,30 @@ impl PSQLProcessor {
             _ => None,
         };
 
-        let bytes = PlatformSerializable::serialize_to_bytes(&state_transition.clone()).unwrap();
+        // The transaction as the block holds it, which Tenderdash and the clients know by the
+        // hash of these bytes. For a transaction that is not in split form these are the
+        // bytes the state transition serializes to
+        let bytes = general_purpose::STANDARD
+            .decode(tx_result.data.clone())
+            .unwrap();
+
+        // A split form transaction (protocol version 16) is also kept put back together with
+        // its witness, in the serialization every other transaction has
+        let joined = if is_split_form(&bytes) {
+            match PlatformSerializable::serialize_to_bytes(&state_transition) {
+                Ok(joined) => Some(joined),
+                Err(err) => {
+                    println!(
+                        "Could not serialize the split form transaction at index {} of block with hash {}: {}",
+                        index, block_hash, err
+                    );
+
+                    None
+                }
+            }
+        } else {
+            None
+        };
 
         let st_hash = digest(bytes.clone()).to_uppercase();
 
@@ -136,6 +162,8 @@ impl PSQLProcessor {
                 st_type,
                 index,
                 bytes,
+                tx_result.witness,
+                joined,
                 gas_used,
                 tx_result.status,
                 tx_result.error,
@@ -659,12 +687,24 @@ impl PSQLProcessor {
                 );
             }
             StateTransition::PrivateDocumentCreateFromShieldedPool(st) => {
-                self.handle_data_contract_transition(
-                    Some(st_hash.clone()),
-                    st.data_contract_id(),
-                    sql_transaction,
-                )
-                .await;
+                // From version 1 on the transition can append to document types of several
+                // data contracts, so it is linked to each of them once
+                let mut data_contract_ids: Vec<Identifier> = Vec::new();
+
+                for target in st.targets() {
+                    if !data_contract_ids.contains(&target.data_contract_id) {
+                        data_contract_ids.push(target.data_contract_id);
+                    }
+                }
+
+                for data_contract_id in data_contract_ids {
+                    self.handle_data_contract_transition(
+                        Some(st_hash.clone()),
+                        data_contract_id,
+                        sql_transaction,
+                    )
+                    .await;
+                }
 
                 let shielded_transition =
                     ShieldedTransition::from_private_document_create_from_shielded_pool_transition(

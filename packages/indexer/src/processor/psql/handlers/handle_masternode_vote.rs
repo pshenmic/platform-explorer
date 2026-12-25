@@ -34,7 +34,10 @@ impl PSQLProcessor {
         let masternode_vote = match MasternodeVote::try_from((state_transition, pro_tx_info)) {
             Ok(masternode_vote) => masternode_vote,
             Err(()) => {
-                println!("Skipped yes/no masternode vote {}", st_hash);
+                println!(
+                    "Skipped masternode vote {} that is not a contested resource vote",
+                    st_hash
+                );
                 return Ok(());
             }
         };
