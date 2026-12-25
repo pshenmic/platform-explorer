@@ -3,5 +3,11 @@
 }
 
 .NavbarStub {
-  height: 66px;
+  height: 56px;
+}
+
+@media screen and (max-width: 48em) {
+  .NavbarStub {
+    height: 52px;
+  }
 }

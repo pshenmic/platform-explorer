@@ -1,6 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import './HomeHero.css'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
@@ -40,14 +41,17 @@ const SearchResultsList = dynamic(() => import('../../components/search/SearchRe
   loading: SearchSkeleton
 })
 
-export default function HeroSearch() {
+export default function HeroSearch({ focusOnMount = false }: { focusOnMount?: boolean }) {
   const { name } = useActiveNetwork()
-  return <NetworkSearch key={name} name={name} />
+  return <NetworkSearch key={name} name={name} focusOnMount={focusOnMount} />
 }
 
-function NetworkSearch({ name }: { name: string }) {
+function NetworkSearch({ name, focusOnMount }: { name: string; focusOnMount: boolean }) {
   const enabled = name === 'testnet'
   const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focusOnMount) input.current?.focus()
+  }, [focusOnMount])
   const router = useRouter()
   const [value, setValue] = useState('')
   const [previewPaste, setPreviewPaste] = useState(false)

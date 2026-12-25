@@ -3,8 +3,7 @@
 .Navbar {
   padding-left: var(--pe-space-4);
   padding-right: var(--pe-space-4);
-  padding-top: var(--pe-space-3);
-  padding-bottom: var(--pe-space-3);
+  padding-block: var(--pe-space-2);
   position: fixed;
   z-index: 100;
   top: 0;
@@ -35,13 +34,6 @@
   gap: var(--pe-space-2);
 }
 
-.Navbar--search .Navbar__Left {
-  flex: 0 0 0;
-  width: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 .Navbar__Right {
   position: relative;
   display: flex;
@@ -52,32 +44,30 @@
   z-index: 1;
 }
 
-.Navbar--search .Navbar__Right {
-  flex: 1 1 auto;
-  width: 100%;
-  gap: 0;
+.Navbar__Logo,
+.Navbar__SearchToggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
 }
 
-.Navbar__SearchContainer {
-  position: relative;
-  width: 15rem;
-  margin: 0;
-  display: flex;
-  align-items: center;
+.Navbar__SearchToggle {
+  color: var(--pe-color-fg-muted);
+  border-radius: var(--pe-radius-md);
 }
 
-.Navbar__SearchInputContainer {
-  position: relative;
-  width: 100%;
-  z-index: 20;
+.Navbar__SearchToggle:is(:hover, [aria-expanded="true"]) {
+  color: var(--pe-color-brand-light);
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.12);
+}
+
+.Navbar__SearchPanel {
+  position: absolute;
+  top: calc(100% + 1rem);
   right: 0;
-  top: 0;
-}
-
-.Navbar__SearchResults {
-  position: relative;
-  overflow-y: auto;
-  max-height: calc(100vh - 10rem);
+  width: min(28rem, 100vw - 24px);
 }
 
 .Navbar::before {
@@ -117,14 +107,6 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-.Navbar--search .Navbar__Burger {
-  visibility: hidden;
-  width: 0;
-  min-width: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 @media screen and (min-width: 62em) {
   .Navbar__Burger {
     display: none;
@@ -135,13 +117,16 @@
   display: none;
   align-items: center;
   flex-wrap: nowrap;
-  gap: var(--pe-space-6);
+  gap: clamp(12px, 1.6vw, 28px);
   min-width: 0;
   padding: 0;
 }
 
 @media screen and (min-width: 62em) {
   .Navbar {
+    display: grid;
+    grid-template-columns: max-content 1fr max-content;
+    column-gap: var(--pe-space-5);
     padding-left: var(--pe-space-5);
     padding-right: var(--pe-space-5);
   }
@@ -151,70 +136,12 @@
   }
 }
 
-@media screen and (min-width: 80rem) and (max-width: 87rem) {
-  .Navbar__NetworkSelectContainer .NetworkSelect__Title {
-    display: none;
-  }
-}
-
-@media screen and (min-width: 80rem) and (max-width: 87rem) and (max-width: 85rem) {
-  .Navbar__SearchContainer {
-    width: 12.5rem;
-  }
-}
-
-@media screen and (max-width: 80em) {
-  .Navbar__Menu {
-    gap: var(--pe-space-5);
-  }
-
-  .Navbar__SearchContainer {
-    width: 12rem;
-  }
-}
-
-@media screen and (max-width: 72.5rem) {
-  .Navbar__NetworkSelectContainer .NetworkSelect__Title {
-    display: none;
-  }
-
-  .Navbar__Menu {
-    gap: var(--pe-space-4);
-  }
-}
-
-@media screen and (max-width: 64rem) {
-  .Navbar__Logo {
-    display: none;
-  }
-}
-
 @media screen and (max-width: 48em) {
   .Navbar {
-    padding: 6px 10px;
+    padding: 6px 12px;
   }
 
-  .Navbar__Burger {
-    width: 36px;
-    height: 36px;
-  }
-
-  .Navbar__SearchContainer {
-    width: 15rem;
-  }
-
-  .Navbar__Menu {
-    gap: var(--pe-space-4);
-  }
-}
-
-@media screen and (max-width: 30em) {
-  .Navbar__WrapperNetworkSelect {
-    gap: var(--pe-space-2);
-    margin-left: var(--pe-space-2);
-  }
-
-  .Navbar__SearchContainer {
-    width: 10rem;
+  .Navbar__Right {
+    gap: var(--pe-space-1);
   }
 }

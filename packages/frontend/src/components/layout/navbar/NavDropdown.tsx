@@ -16,7 +16,7 @@ interface NavDropdownProps {
 const NavDropdown = ({ item }: NavDropdownProps) => {
   const { title, href, submenuItems } = item
   const pathname = usePathname()
-  const isActive = pathname === href || (href != null && pathname.startsWith(href))
+  const isActive = pathname === href || submenuItems?.some(item => pathname === item.href)
   const [isHoverable, setIsHoverable] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
 
