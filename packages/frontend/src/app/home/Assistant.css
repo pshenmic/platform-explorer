@@ -335,6 +335,57 @@
 .Assistant__Answer figure {
   margin-inline: 0;
 }
+.AssistantChart output,
+.AssistantChart__Slice {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.AssistantChart__Plot {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.AssistantChart__Plot svg {
+  display: block;
+  font: 11px monospace;
+  fill: #b8cbd3;
+}
+.AssistantChart__Plot input {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.AssistantChart__Plot:has(:focus-visible) {
+  outline: 2px solid #2cbbff;
+}
+.AssistantChart__Pie {
+  position: relative;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 1rem auto;
+}
+.AssistantChart__Pie span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 0.75rem;
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+.AssistantChart__Slice {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding-block: 4px;
+}
+.AssistantChart__Slice span {
+  height: 10px;
+  border-radius: 2px;
+}
 .Assistant__Answer img {
   display: block;
   width: 100%;

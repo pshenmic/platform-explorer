@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { assistantChart } from './AssistantChart'
 
 let diagramId = 0
 
@@ -86,9 +87,22 @@ async function renderChart(source: string) {
   const mermaid = await mermaidReady
   const isXY = source.startsWith('xychart')
   const title = isXY ? source.match(/^[ \t]*title[ \t]+(.+)$/m) : null
-  const diagram = title ? source.replace(title[0], '') : source
+  const sankey = source.startsWith('sankey')
+  const diagram = sankey
+    ? source.replace(/"([^"\n]+)"/g, (_, name) => `"${encodeURIComponent(name)}"`)
+    : title
+      ? source.replace(title[0], '')
+      : source
   const { svg } = await mermaid.render(`assistant-chart-${++diagramId}`, diagram)
-  const image = new Blob([isXY ? spaceChartLabels(svg) : svg], { type: 'image/svg+xml' })
+  let content = isXY ? spaceChartLabels(svg) : svg
+  if (sankey) {
+    const document = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    for (const label of document.querySelectorAll('text')) {
+      label.textContent = decodeURIComponent(label.textContent ?? '')
+    }
+    content = new XMLSerializer().serializeToString(document)
+  }
+  const image = new Blob([content], { type: 'image/svg+xml' })
   return { url: URL.createObjectURL(image), title: title?.[1].trim().replace(/^"|"$/g, '') }
 }
 
@@ -150,7 +164,9 @@ const components: Components = {
     isValidElement<{ className?: string; children?: string }>(children) &&
     children.props.className === 'language-mermaid' &&
     typeof children.props.children === 'string' ? (
-      <Diagram source={children.props.children.trim()} />
+      (assistantChart(children.props.children.trim()) ?? (
+        <Diagram source={children.props.children.trim()} />
+      ))
     ) : (
       <pre>{children}</pre>
     )
