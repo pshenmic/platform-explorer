@@ -6,7 +6,7 @@ export default function HomeHeroBrand() {
       <div className={'HomeHero__BrandCopy'}>
         <p className={'HomeHero__Welcome'}>Welcome to</p>
         <h1 className={'HomeHero__Title'}>
-          <span className={'HomeHero__TitleShine'}>Platform Explorer</span>
+          Platform <span>Explorer</span>
         </h1>
         <p className={'HomeHero__Tagline'}>The information resource about Dash Platform</p>
         <p className={'HomeHero__Description'}>
