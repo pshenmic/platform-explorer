@@ -61,6 +61,8 @@ impl TryFrom<(MasternodeVoteTransition, ProTxInfo)> for MasternodeVote {
             },
             // Yes/no votes answer decision proposal polls, which the explorer does not index yet
             Vote::YesNoVote(_) => return Err(()),
+            // An emergency switch vote answers no vote poll at all
+            Vote::EmergencySwitchVote(_) => return Err(()),
         };
 
         let towards_identity_identifier: Option<Identifier> = match vote_info.choice {

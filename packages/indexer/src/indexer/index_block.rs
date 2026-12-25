@@ -1,3 +1,4 @@
+use crate::decoder::decoder::is_split_form;
 use crate::entities::block::Block;
 use crate::entities::block_header::BlockHeader;
 use crate::entities::validator::Validator;
@@ -43,12 +44,14 @@ impl Indexer {
                 return match tx_result.code {
                     None => TransactionResult {
                         data: tx_string.clone(),
+                        witness: None,
                         gas_used: tx_result.gas_used.clone(),
                         status: TransactionStatus::SUCCESS,
                         error: None,
                     },
                     Some(_) => TransactionResult {
                         data: tx_string.clone(),
+                        witness: None,
                         gas_used: tx_result.gas_used.clone(),
                         status: TransactionStatus::FAIL,
                         error: tx_result.info.clone(),
@@ -57,7 +60,7 @@ impl Indexer {
             })
             .collect::<Vec<TransactionResult>>();
 
-        let txs = transactions.into_iter().filter(|tx| {
+        let mut txs = transactions.into_iter().filter(|tx| {
       let bytes = general_purpose::STANDARD.decode(tx.data.clone()).unwrap();
       let tx_hash = sha256::digest(bytes.clone()).to_uppercase();
 
@@ -69,6 +72,29 @@ impl Indexer {
 
       return !skip;
     }).collect::<Vec<TransactionResult>>();
+
+        // the signatures and proofs of a split form transaction are not in the block
+        for tx in txs.iter_mut() {
+            let bytes = general_purpose::STANDARD.decode(tx.data.clone()).unwrap();
+
+            if !is_split_form(&bytes) {
+                continue;
+            }
+
+            let tx_hash = sha256::digest(bytes).to_uppercase();
+
+            tx.witness = self
+                .tenderdash_rpc
+                .get_transaction_witness(&tx_hash)
+                .await?;
+
+            if tx.witness.is_none() {
+                println!(
+                    "Transaction {} from block with hash {} is in split form and Tenderdash has no witness for it",
+                    tx_hash, block_hash
+                );
+            }
+        }
 
         let timestamp = block.block.header.timestamp;
         let block_version = block.block.header.version.block.parse::<i32>()?;

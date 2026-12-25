@@ -17,6 +17,8 @@ impl PostgresDAO {
         st_type: u32,
         index: u32,
         bytes: Vec<u8>,
+        witness: Option<String>,
+        joined: Option<Vec<u8>>,
         gas_used: u64,
         status: TransactionStatus,
         error: Option<String>,
@@ -24,6 +26,7 @@ impl PostgresDAO {
         sql_transaction: &Transaction<'_>,
     ) {
         let data = general_purpose::STANDARD.encode(&bytes);
+        let joined_data = joined.map(|joined| general_purpose::STANDARD.encode(joined));
         let hash = digest(bytes.clone()).to_uppercase();
         let st_type = st_type as i32;
         let index_i32 = index as i32;
@@ -36,7 +39,8 @@ impl PostgresDAO {
         };
 
         let query = "INSERT INTO state_transitions(hash, owner, data, type, \
-        index, block_hash, block_height, gas_used, status, error, batch_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);";
+        index, block_hash, block_height, gas_used, status, error, batch_type, witness, joined_data) \
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);";
 
         let stmt = sql_transaction.prepare_cached(query).await.unwrap();
 
@@ -55,6 +59,8 @@ impl PostgresDAO {
                     &status_str,
                     &error,
                     &batch_type_i32,
+                    &witness,
+                    &joined_data,
                 ],
             )
             .await

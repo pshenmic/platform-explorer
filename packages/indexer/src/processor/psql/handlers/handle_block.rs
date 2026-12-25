@@ -5,6 +5,7 @@ use base64::engine::general_purpose;
 use base64::Engine;
 use std::collections::HashMap;
 use deadpool_postgres::GenericClient;
+use dpp::version::PlatformVersion;
 
 impl PSQLProcessor {
     pub async fn handle_block(
@@ -127,10 +128,25 @@ impl PSQLProcessor {
                     );
                 }
 
+                // a split form transaction is decoded by the rules of the protocol version of
+                // its block, which is the app version of the block header, or by the latest
+                // rules when the block has a protocol version the dpp crate does not know
+                let platform_version = u32::try_from(block.header.app_version)
+                    .ok()
+                    .and_then(|protocol_version| PlatformVersion::get(protocol_version).ok())
+                    .unwrap_or(PlatformVersion::latest());
+
                 println!("Processing block at height {}", block_height.clone());
                 for (i, tx) in block.txs.iter().enumerate() {
                     let bytes = general_purpose::STANDARD.decode(tx.data.clone()).unwrap();
-                    let st_result = self.decoder.decode(bytes).await;
+                    let witness = tx
+                        .witness
+                        .as_ref()
+                        .map(|witness| general_purpose::STANDARD.decode(witness).unwrap());
+                    let st_result = self
+                        .decoder
+                        .decode_transaction(bytes, witness, platform_version)
+                        .await;
 
                     let state_transition = st_result.unwrap();
 
