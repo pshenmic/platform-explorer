@@ -6,7 +6,7 @@
 }
 
 .Table a:hover {
-  color: var(--pe-color-gray-200);
+  color: var(--pe-color-fg-secondary);
   border-bottom: none;
 }
 
@@ -64,7 +64,7 @@
 }
 
 * {
-  border-color: var(--pe-color-gray-800);
+  border-color: var(--pe-color-divider);
 }
 
 .ListNavigation .PageSizeSelector,
@@ -87,7 +87,7 @@
   margin-block: 0;
   padding: var(--pe-space-3);
   padding-bottom: calc(var(--layout-footer-h) + 0.75rem);
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .ListPage .InfoBlock {
   padding: var(--pe-space-4);

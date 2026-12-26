@@ -24,7 +24,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -93,7 +93,7 @@
   left: 0;
   z-index: 5;
   opacity: 1;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
 }
 
 .pe-LoadingContainer::after,

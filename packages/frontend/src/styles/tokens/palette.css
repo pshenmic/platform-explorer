@@ -14,6 +14,7 @@
 
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
   /* ── Brand ─────────────────────────────────────────── */
   --pe-color-brand-normal: #008de4;
   --pe-color-brand-normal-rgb: 0, 141, 228;
@@ -78,15 +79,38 @@
 
   /* ── Semantic (themeable) ──────────────────────────── */
   --pe-color-bg: var(--pe-color-gray-900);
+  --pe-color-skeleton: var(--pe-color-gray-900);
   --pe-color-fg: var(--pe-color-white-50);
   --pe-color-fg-muted: var(--pe-color-gray-250);
   --pe-color-border: rgba(255, 255, 255, 0.07);
   --pe-color-border-subtle: rgba(255, 255, 255, 0.1);
   --pe-color-surface: var(--pe-color-gray-800);
   --pe-color-surface-elevated: var(--pe-color-gray-650);
+  --pe-color-panel: var(--pe-color-gray-675);
+  --pe-color-panel-soft: rgba(24, 31, 34, 0.2);
+  --pe-color-inset: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  --pe-color-row-solid: rgb(38, 46, 50);
+  --pe-color-hover: var(--pe-color-gray-750);
+  --pe-color-divider: var(--pe-color-gray-800);
+  --pe-color-fg-secondary: var(--pe-color-gray-100);
+  --pe-color-fg-subtle: var(--pe-color-gray-400);
+  --pe-color-success-text: var(--pe-color-green-label);
+  --pe-color-error-text: var(--pe-color-red-default);
+  --pe-color-warning-text: var(--pe-color-orange-default);
+  --pe-color-yellow-text: var(--pe-color-yellow-badge);
+  --pe-color-emerald-text: var(--pe-color-green-emeralds);
   --pe-color-link: var(--pe-color-brand-normal);
   --pe-color-link-hover: var(--pe-color-brand-light);
   --pe-color-focus-ring: var(--pe-color-brand-normal);
+  --pe-color-field: var(--pe-color-gray-800);
+  --pe-color-field-border: var(--pe-color-gray-700);
+  --pe-color-action: var(--pe-color-brand-normal);
+  --pe-color-action-hover: var(--pe-color-brand-deep);
+  --pe-color-on-action: var(--pe-color-white-50);
+  --pe-color-tooltip: #3e4a4f;
+  --pe-color-tooltip-text: var(--pe-color-white-50);
+  --pe-color-tooltip-top: rgba(114, 120, 123, 0.3);
+  --pe-color-tooltip-bottom: #181f23;
 
   /* ── Radii ─────────────────────────────────────────── */
   --pe-radius-def: 10px;
@@ -99,14 +123,38 @@
 
 /* Light theme: override semantic tokens only (scale stays for charts/badges). */
 [data-theme="light"] {
+  color-scheme: light;
   --pe-color-bg: var(--pe-color-white-50);
+  --pe-color-skeleton: var(--pe-color-surface);
   --pe-color-fg: var(--pe-color-gray-900);
-  --pe-color-fg-muted: var(--pe-color-gray-600);
+  --pe-color-fg-muted: #465e6a;
   --pe-color-border: rgba(0, 0, 0, 0.08);
   --pe-color-border-subtle: rgba(0, 0, 0, 0.1);
-  --pe-color-surface: var(--pe-color-gray-50);
+  --pe-color-surface: #e8f0f5;
   --pe-color-surface-elevated: var(--pe-color-white-50);
+  --pe-color-panel: var(--pe-color-white-50);
+  --pe-color-panel-soft: #f4f8fb;
+  --pe-color-inset: var(--pe-color-white-50);
+  --pe-color-row-solid: var(--pe-color-white-50);
+  --pe-color-hover: #dcecf7;
+  --pe-color-divider: #d6e1e8;
+  --pe-color-fg-secondary: #283e4a;
+  --pe-color-fg-subtle: var(--pe-color-fg-muted);
+  --pe-color-link: #00639d;
+  --pe-color-link-hover: #004d7b;
+  --pe-color-field: var(--pe-color-panel-soft);
+  --pe-color-field-border: #81939d;
+  --pe-color-calendar-border: var(--pe-color-divider);
+  --pe-color-action: var(--pe-color-link);
+  --pe-color-action-hover: var(--pe-color-link-hover);
+  --pe-color-focus-ring: var(--pe-color-link);
+  --pe-color-success-text: #14612f;
+  --pe-color-error-text: #982030;
+  --pe-color-warning-text: #813900;
+  --pe-color-yellow-text: #6b5100;
+  --pe-color-emerald-text: #00604d;
   --pe-color-white-alpha-200: rgba(0, 0, 0, 0.06);
   --pe-color-white-alpha-300: rgba(0, 0, 0, 0.1);
+  --pe-color-white-alpha-300-rgb: 40, 62, 74;
   --pe-color-white-alpha-400: rgba(0, 0, 0, 0.16);
 }

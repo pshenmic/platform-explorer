@@ -20,9 +20,13 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html {
+  background-color: var(--pe-color-bg);
+}
+
 body {
   margin: 0;
-  color: #fff;
+  color: var(--pe-color-fg);
   line-height: 1.5;
   font-family: var(--pe-font-body);
 }
