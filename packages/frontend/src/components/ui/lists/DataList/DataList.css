@@ -805,6 +805,14 @@
 .DataList__Footer {
   margin-top: 12px;
 }
+.DataList__NextPage:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .DataList__Pager {
   display: flex;
   align-items: center;
@@ -854,6 +862,7 @@
 .DataList__PagerBtn,
 .DataList__PagerSelect {
   cursor: pointer;
+  text-decoration: none;
 }
 .DataList__PagerBtn:hover:not(:disabled),
 .DataList__PagerSelect:hover:not(:disabled) {
@@ -871,7 +880,7 @@
   min-width: 24px;
   border-color: transparent;
 }
-.DataList__Pager button:focus-visible {
+.DataList__Pager :is(button, a):focus-visible {
   outline: 2px solid var(--pe-color-brand-normal);
   outline-offset: 2px;
 }

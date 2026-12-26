@@ -1,6 +1,7 @@
 'use client'
 
 import { columnLayout } from './TokensList.columns'
+import Link from 'next/link'
 
 import { useRouter } from 'next/navigation'
 import { Alias, Identifier, NotActive, CreditsBlock, BigNumber } from '../data'
@@ -61,7 +62,7 @@ function TokensList({
       cell: (token: any) => {
         const name = tokenName(token)
         return (
-          <span className={'DataList__Entity'}>
+          <Link className={'DataList__Entity'} href={`/token/${token.identifier}`} prefetch={false}>
             {name ? (
               <Alias ellipsis={true} avatarSource={token.identifier}>
                 {name}
@@ -71,7 +72,7 @@ function TokensList({
                 {token.identifier}
               </Identifier>
             )}
-          </span>
+          </Link>
         )
       }
     },

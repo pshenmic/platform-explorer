@@ -1,6 +1,7 @@
 'use client'
 
 import { columnLayout } from './IdentitiesList.columns'
+import Link from 'next/link'
 
 import type { ReactNode } from 'react'
 import type { Identity } from '../../types'
@@ -119,13 +120,20 @@ function IdentitiesList({
           <span className={'DataList__Entity'}>
             {PlaceIcon && <PlaceIcon className={'DataList__Medal'} />}
             {activeAlias ? (
-              <Alias
-                ellipsis={true}
-                alias={activeAlias?.alias}
-                avatarSource={identity.identifier}
-              />
+              <Link href={`/identity/${identity.identifier}`} prefetch={false}>
+                <Alias
+                  ellipsis={true}
+                  alias={activeAlias.alias}
+                  avatarSource={identity.identifier}
+                />
+              </Link>
             ) : (
-              <Identifier ellipsis={true} avatar={true} copyButton={true}>
+              <Identifier
+                href={`/identity/${identity.identifier}`}
+                ellipsis={true}
+                avatar={true}
+                copyButton={true}
+              >
                 {identity.identifier}
               </Identifier>
             )}

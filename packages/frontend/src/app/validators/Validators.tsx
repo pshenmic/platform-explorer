@@ -3,25 +3,12 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import * as Api from '../../util/Api'
 import { ValidatorsList } from '../../components/validators'
-import {
-  readListScrollMode,
-  writeListScrollMode,
-  type ListScrollMode
-} from '../../components/ui/lists/DataList/listScrollMode'
+import { useListPagination } from '../../hooks/useListPagination'
 import { ErrorMessageBlock } from '../../components/Errors'
 import { fetchHandlerSuccess, fetchHandlerError } from '../../util'
 import { ResponseErrorNotFound } from '../../util/Errors'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { LoadableState, PaginatedResultSet, Validator } from '../../types'
 import './ValidatorsPage.css'
-
-const paginateConfig = {
-  pageSize: {
-    default: 25,
-    values: [10, 25, 50, 75, 100]
-  },
-  defaultPage: 1
-}
 
 type QueryFilters = Record<string, string | number | boolean | string[] | null | undefined>
 const IDENTIFIER_RE = new RegExp('^[A-Za-z0-9]{43,44}$')
@@ -122,18 +109,25 @@ function emptyList(pageSize: number): PaginatedResultSet<Validator> {
   }
 }
 
-function Validators() {
+function Validators({ initialPage }: { initialPage?: PaginatedResultSet<Validator> }) {
   const [validators, setValidators] = useState<LoadableState<PaginatedResultSet<Validator>>>({
-    data: {} as PaginatedResultSet<Validator>,
-    loading: true,
+    data: initialPage ?? null,
+    loading: !initialPage,
     error: false
   })
-  const [total, setTotal] = useState(1)
-  const [pageSize, setPageSize] = useState(paginateConfig.pageSize.default)
-  const [currentPage, setCurrentPage] = useState(0)
-  const [scrollMode, setScrollMode] = useState<ListScrollMode>('continuous')
+  const [total, setTotal] = useState(initialPage?.pagination.total ?? 1)
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    scrollMode,
+    onScrollModeChange,
+    pageHref
+  } = useListPagination('validators')
   const [loadingMore, setLoadingMore] = useState(false)
   const fetchGen = useRef(0)
+  const hasInitialPage = useRef(Boolean(initialPage))
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>({})
   const [columnFilters, setColumnFilters] = useState<Record<string, unknown>>({})
@@ -141,16 +135,11 @@ function Validators() {
     order_by: 'id',
     order: 'asc'
   })
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   useEffect(() => {
-    setScrollMode(readListScrollMode('validators'))
-  }, [])
-
-  useEffect(() => {
+    if (!scrollMode) return
     const gen = ++fetchGen.current
+    if (gen === 1 && hasInitialPage.current) return
     const replace = scrollMode === 'pages' || currentPage === 0
     if (replace) {
       setValidators(prev => ({ ...prev, loading: true, error: false }))
@@ -233,32 +222,6 @@ function Validators() {
       })
   }, [currentPage, pageSize, filters, scrollMode, sort.order, sort.order_by, retryKey])
 
-  useEffect(() => {
-    setPageSize(
-      parseInt(searchParams.get('page-size') || '', 10) || paginateConfig.pageSize.default
-    )
-    if (scrollMode !== 'pages') return
-    const page = parseInt(searchParams.get('page') || '', 10) || paginateConfig.defaultPage
-    setCurrentPage(Math.max(page - 1, 0))
-  }, [searchParams, pathname, scrollMode])
-
-  useEffect(() => {
-    const urlParameters = new URLSearchParams(Array.from(searchParams.entries()))
-    if (pageSize === paginateConfig.pageSize.default) {
-      urlParameters.delete('page-size')
-    } else {
-      urlParameters.set('page-size', String(pageSize))
-    }
-    if (scrollMode === 'pages' && currentPage + 1 !== paginateConfig.defaultPage) {
-      urlParameters.set('page', String(currentPage + 1))
-    } else {
-      urlParameters.delete('page')
-    }
-    const next = urlParameters.toString()
-    const href = next ? `${pathname}?${next}` : pathname
-    router.replace(href, { scroll: false })
-  }, [currentPage, pageSize, scrollMode])
-
   const onColumnFilterChange = (key: string, value: unknown) => {
     setColumnFilters(prev => {
       if (isEmptyFilterValue(value)) {
@@ -287,19 +250,14 @@ function Validators() {
     return () => window.clearTimeout(id)
   }, [columnFilters])
 
-  const onScrollModeChange = useCallback((mode: ListScrollMode) => {
-    writeListScrollMode('validators', mode)
-    setScrollMode(mode)
-    setCurrentPage(0)
-  }, [])
-
   const onLoadMore = useCallback(() => {
     setCurrentPage(page => page + 1)
   }, [])
 
   const items = validators.data?.resultSet ?? []
   const paging = {
-    mode: scrollMode,
+    mode: scrollMode ?? (currentPage > 0 ? 'pages' : 'continuous'),
+    pageHref,
     onModeChange: onScrollModeChange,
     total,
     pageSize,

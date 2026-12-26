@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import type { ListScrollMode } from './listScrollMode'
 import { formatNumberWithSpaces } from '../../../../util/numbers'
 
-const DEFAULT_PAGE_SIZES = [10, 25, 50, 75, 100]
+import { pageSizes } from 'src/util/listPage'
 
 export type DataListPagingConfig = {
   scrollTarget?: 'page' | 'container'
@@ -15,6 +15,7 @@ export type DataListPagingConfig = {
   total: number
   pageSize: number
   page: number
+  pageHref?: (page: number) => string
   onPageChange: (page: number) => void
   onPageSizeChange?: (size: number) => void
   pageSizeValues?: number[]
@@ -118,13 +119,58 @@ export function DataListPageFooter({
   paging: DataListPagingConfig
   loading: boolean
 }) {
-  if (paging.mode !== 'pages' || paging.total <= 0) return null
+  if (paging.total <= 0) return null
+  if (paging.mode !== 'pages') {
+    return paging.pageHref && paging.total > (paging.page + 1) * paging.pageSize ? (
+      <a className="DataList__NextPage" href={paging.pageHref(paging.page + 2)}>
+        Next page
+      </a>
+    ) : null
+  }
 
   const pageCount = Math.max(1, Math.ceil(paging.total / Math.max(1, paging.pageSize)))
   const current = paging.page + 1
   const pageList = buildPageList(current, pageCount)
-  const sizes = paging.pageSizeValues?.length ? paging.pageSizeValues : DEFAULT_PAGE_SIZES
-  const go = (next: number) => paging.onPageChange(Math.max(0, Math.min(pageCount - 1, next - 1)))
+  const sizes = paging.pageSizeValues?.length ? paging.pageSizeValues : pageSizes
+  const control = (number: number, children: ReactNode, label?: string) => {
+    const disabled = loading || number < 1 || number > pageCount
+    const active = !label && number === current
+    const neighbor = !label && !active && number !== 1 && number !== pageCount
+    const props = {
+      className: `DataList__PagerBtn${label ? ' DataList__PagerBtn--Wide' : ''}${active ? ' DataList__PagerBtn--On' : ''}${neighbor ? ' DataList__PagerBtn--Neighbor' : ''}`,
+      'aria-label': label,
+      'aria-current': active ? ('page' as const) : undefined
+    }
+    const go = () => paging.onPageChange(number - 1)
+    if (!paging.pageHref || disabled) {
+      return (
+        <button key={label ?? number} {...props} type="button" disabled={disabled} onClick={go}>
+          {children}
+        </button>
+      )
+    }
+    return (
+      <a
+        key={label ?? number}
+        {...props}
+        href={paging.pageHref(number)}
+        onClick={event => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          )
+            return
+          event.preventDefault()
+          go()
+        }}
+      >
+        {children}
+      </a>
+    )
+  }
 
   return (
     <div className={'DataList__Pager'}>
@@ -137,15 +183,11 @@ export function DataListPageFooter({
         />
       ) : null}
       <nav className={'DataList__PagerNav'} aria-label={'Pagination'}>
-        <button
-          type={'button'}
-          className={'DataList__PagerBtn DataList__PagerBtn--Wide'}
-          aria-label={'Previous page'}
-          disabled={current <= 1 || loading}
-          onClick={() => go(current - 1)}
-        >
-          <ChevronLeft size={14} strokeWidth={2} aria-hidden />
-        </button>
+        {control(
+          current - 1,
+          <ChevronLeft size={14} strokeWidth={2} aria-hidden />,
+          'Previous page'
+        )}
         {pageList.map((item, i) =>
           item === '...' ? (
             <span key={`e-${i}`} className={'DataList__PagerEllipsis'} aria-hidden>
@@ -153,27 +195,10 @@ export function DataListPageFooter({
               <span className={'DataList__PagerSr'}>More pages</span>
             </span>
           ) : (
-            <button
-              type={'button'}
-              key={item}
-              className={`DataList__PagerBtn${item === current ? ' DataList__PagerBtn--On' : ''}${item !== current && item !== 1 && item !== pageCount ? ' DataList__PagerBtn--Neighbor' : ''}`}
-              aria-current={item === current ? 'page' : undefined}
-              disabled={loading}
-              onClick={() => go(item)}
-            >
-              {formatNumberWithSpaces(item)}
-            </button>
+            control(item, formatNumberWithSpaces(item))
           )
         )}
-        <button
-          type={'button'}
-          className={'DataList__PagerBtn DataList__PagerBtn--Wide'}
-          aria-label={'Next page'}
-          disabled={current >= pageCount || loading}
-          onClick={() => go(current + 1)}
-        >
-          <ChevronRight size={14} strokeWidth={2} aria-hidden />
-        </button>
+        {control(current + 1, <ChevronRight size={14} strokeWidth={2} aria-hidden />, 'Next page')}
       </nav>
     </div>
   )

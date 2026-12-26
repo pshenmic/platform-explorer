@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { ChevronDown, X } from 'lucide-react'
 import { DataListPageFooter, DataListPagingBar, type DataListPagingConfig } from './DataListPaging'
 import useResizeObserver from '@react-hook/resize-observer'
 import { EmptyListMessage } from '../index'
-import DataListHeaderMenu, {
-  type DataListHeaderFilterType,
-  type DataListHeaderMenuOption
-} from './DataListHeaderMenu'
+import type { DataListHeaderFilterType, DataListHeaderMenuOption } from './DataListHeaderMenu'
 import type { DateRangeFilterValue, RangeFilterValue } from '../../../filters/types'
 import './DataList.css'
 import { formatNumberWithSpaces } from '../../../../util/numbers'
+
+const DataListHeaderMenu = dynamic(() => import('./DataListHeaderMenu'))
 
 const COMPACT_FIRST_MAX = 768
 const DEFAULT_SKELETON_ROWS = 8

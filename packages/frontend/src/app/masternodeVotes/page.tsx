@@ -1,30 +1,20 @@
-import type { Metadata } from 'next'
+import { getMasternodeVotes } from 'src/util/Api'
+import { loadListPage } from '../serverData'
+import ListMetadata from '../ListMetadata'
+import type { ListRouteProps } from '../pageMetadata'
 import MasternodeVotes from './MasternodeVotes'
 
-export async function generateMetadata(): Promise<Metadata> {
-  return {
-    title: 'Masternode Votes — Dash Platform Explorer',
-    description:
-      'Explore current and historical masternode vote polls on the Dash Platform. View poll details, stake-weighted vote tallies, start and end dates, and final outcomes in the Dash Platform Explorer',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'masternode votes',
-      'voting',
-      'polls',
-      'governance',
-      'consensus',
-      'DPNS',
-      'network'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+export default async function MasternodeVotesRoute(props: ListRouteProps) {
+  const initialPage = await loadListPage(props, (page, limit, cache) =>
+    getMasternodeVotes(page, limit, 'desc', {}, cache)
+  )
+  return (
+    <>
+      <ListMetadata
+        name="Masternode votes"
+        description="Review masternode votes on Dash Platform, including voters, choices and timestamps."
+      />
+      <MasternodeVotes initialPage={initialPage} />
+    </>
+  )
 }
-
-function MasternodeVotesRoute() {
-  return <MasternodeVotes />
-}
-
-export default MasternodeVotesRoute
