@@ -15,6 +15,7 @@ function PageDataContainer({
   children,
   isChevronHidden = false
 }: PageDataContainerProps) {
+  const Title = typeof title === 'string' ? 'h1' : 'div'
   return (
     <div className={`PageDataContainer ${className || ''}`}>
       <div className={'PageDataContainer__Inner'}>
@@ -24,7 +25,7 @@ function PageDataContainer({
               <ChevronIcon2 w={'8px'} h={'8px'} color={'brand.normal'} />
             </BackButton>
           )}
-          {title && <div className={'PageDataContainer__Title'}>{title}</div>}
+          {title && <Title className={'PageDataContainer__Title'}>{title}</Title>}
         </div>
 
         <div className={'PageDataContainer__ContentContainer'}>

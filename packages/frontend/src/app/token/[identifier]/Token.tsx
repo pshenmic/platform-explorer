@@ -1,5 +1,6 @@
 'use client'
 
+import { useEntity } from 'src/hooks/useEntity'
 import { useState, useEffect } from 'react'
 import * as Api from '../../../util/Api'
 import { fetchHandlerSuccess, fetchHandlerError } from '../../../util'
@@ -35,13 +36,8 @@ function Token({ identifier }: TokenProps) {
   type TokenDetail = TokenType & {
     totalTxs?: number
     totalDataContracts?: number
-    decimals?: number
   }
-  const [token, setToken] = useState<LoadableState<TokenDetail>>({
-    data: {} as TokenDetail,
-    loading: true,
-    error: false
-  })
+  const token = useEntity<TokenDetail>(['token', identifier], () => Api.getToken(identifier))
   const [tokenTransactions, setTokenTransactions] = useState<
     LoadableState<PaginatedResultSet<TokenTransition>>
   >({
@@ -71,10 +67,6 @@ function Token({ identifier }: TokenProps) {
   }, [setBreadcrumbs, identifier])
 
   useEffect(() => {
-    Api.getToken(identifier)
-      .then(res => fetchHandlerSuccess(setToken, res as never))
-      .catch(err => fetchHandlerError(setToken, err))
-
     Api.getTokenTransitions(
       identifier,
       Number((tokenTransactions.props as PaginatedProps).currentPage) + 1,
@@ -157,7 +149,7 @@ function Token({ identifier }: TokenProps) {
           <TabPanels>
             <TabPanel>
               <ActivityList
-                decimals={token?.data?.decimals}
+                decimals={token?.data?.decimals ?? undefined}
                 activities={tokenTransactions.data?.resultSet as never}
                 loading={false}
               />

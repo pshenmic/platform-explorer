@@ -1,3 +1,4 @@
+import { useEntity } from 'src/hooks/useEntity'
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import * as Api from '@utils/Api'
@@ -16,27 +17,7 @@ export const useTransactionQuery = (): LoadableState<Transaction> => {
   const hashParam = params?.hash
   const hash = Array.isArray(hashParam) ? hashParam[0] : hashParam
 
-  const [state, setState] = useState<LoadableState<Transaction>>(initialLoading())
-
-  useEffect(() => {
-    if (!hash) return
-
-    const fetchData = async (): Promise<void> => {
-      setState(prev => ({ ...prev, loading: true, error: false }))
-
-      try {
-        const data = await Api.getTransaction(hash)
-        setState({ data, loading: false, error: false })
-      } catch (error) {
-        console.error(error)
-        setState({ data: null, loading: false, error: true })
-      }
-    }
-
-    fetchData()
-  }, [hash])
-
-  return state
+  return useEntity<Transaction>(['transaction', hash], () => Api.getTransaction(String(hash)))
 }
 
 export const useDecodedSTQuery = (

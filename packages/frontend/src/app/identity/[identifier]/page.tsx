@@ -1,3 +1,6 @@
+import { pageMetadata } from 'src/app/pageMetadata'
+import { EntityData } from 'src/app/serverData'
+import { getIdentity } from 'src/util/Api'
 import type { Metadata } from 'next'
 import Identity from './Identity'
 
@@ -7,32 +10,20 @@ interface IdentityRouteProps {
 
 export async function generateMetadata(props: IdentityRouteProps): Promise<Metadata> {
   const params = await props.params
-  return {
-    title: 'Identity #' + params.identifier + ' — Dash Platform Explorer',
-    description:
-      'Identity #' +
-      params.identifier +
-      ' on Dash Platform. The Identifier, Balance, Transactions, Transfers, Documents, Data contracts',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'Identity',
-      'Identifier',
-      'Balance',
-      'Transactions',
-      'Transfers',
-      'Documents',
-      'Data contracts'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+  return pageMetadata(
+    `/identity/${encodeURIComponent(params.identifier)}`,
+    `Identity ${params.identifier} — Dash Platform Explorer`,
+    `Explore the balance, names, transfers and documents of Dash Platform identity ${params.identifier}.`
+  )
 }
 
 async function IdentityRoute(props: IdentityRouteProps) {
-  const params = await props.params
-  return <Identity identifier={params.identifier} />
+  const { identifier } = await props.params
+  return (
+    <EntityData queryKey={['identity', identifier]} load={() => getIdentity(identifier)}>
+      <Identity identifier={identifier} />
+    </EntityData>
+  )
 }
 
 export default IdentityRoute

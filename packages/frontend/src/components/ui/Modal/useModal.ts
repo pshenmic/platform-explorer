@@ -14,7 +14,8 @@ export const useModal = () => {
       }
       return () => observer.disconnect()
     },
-    () => modalRef.current?.open ?? false
+    () => modalRef.current?.open ?? false,
+    () => false
   )
 
   return {

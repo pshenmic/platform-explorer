@@ -1,6 +1,7 @@
 'use client'
 
 import ImageGenerator from '../imageGenerator'
+import Link from 'next/link'
 import { CopyButton } from '../ui/Buttons'
 import { useRef, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
@@ -18,6 +19,7 @@ type HighlightStyle =
 type HighlightMode = 'dim' | 'highlight' | 'first' | 'last' | 'both' | 'default'
 
 interface IdentifierProps extends WithChildren, WithClassName {
+  href?: string
   ellipsis?: boolean
   middleEllipsis?: boolean
   avatar?: boolean
@@ -27,6 +29,7 @@ interface IdentifierProps extends WithChildren, WithClassName {
 }
 
 export default function Identifier({
+  href,
   children,
   ellipsis = true,
   middleEllipsis = false,
@@ -137,6 +140,15 @@ export default function Identifier({
     )
   }
 
+  const symbols =
+    children && middleEllipsis ? (
+      <MiddleTruncated>{children}</MiddleTruncated>
+    ) : children && highlightMode ? (
+      <HighlightedID mode={highlightMode}>{children}</HighlightedID>
+    ) : (
+      children || <NotActive />
+    )
+
   return (
     <div
       className={`Identifier ${ellipsis && !middleEllipsis ? 'Identifier--Ellipsis' : ''} ${middleEllipsis ? 'Identifier--Middle' : ''} ${linesAdjustment && !ellipsis && !middleEllipsis ? 'Identifier--Balanced' : ''} ${className || ''}`}
@@ -156,12 +168,12 @@ export default function Identifier({
         ref={symbolsContainerRef}
         title={typeof children === 'string' ? children : undefined}
       >
-        {children && middleEllipsis ? (
-          <MiddleTruncated>{children}</MiddleTruncated>
-        ) : children && highlightMode ? (
-          <HighlightedID mode={highlightMode}>{children}</HighlightedID>
+        {href ? (
+          <Link href={href} prefetch={false}>
+            {symbols}
+          </Link>
         ) : (
-          children || <NotActive />
+          symbols
         )}
       </div>
       {copyButton && children && (

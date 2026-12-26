@@ -1,4 +1,8 @@
+import { pageMetadata } from 'src/app/pageMetadata'
+import { EntityData } from 'src/app/serverData'
+import { getValidatorByProTxHash } from 'src/util/Api'
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import Validator from './Validator'
 
 interface ValidatorRouteProps {
@@ -7,29 +11,21 @@ interface ValidatorRouteProps {
 
 export async function generateMetadata(props: ValidatorRouteProps): Promise<Metadata> {
   const params = await props.params
-  return {
-    title: 'Validator #' + params.hash + ' — Dash Platform Explorer',
-    description:
-      'Validator #' + params.hash + ' on dash platform. ProTxHash, Status, Proposed blocks',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'Transaction',
-      'Hash',
-      'Height',
-      'Type',
-      'Timestamp',
-      'Data'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+  return pageMetadata(
+    `/validator/${encodeURIComponent(params.hash)}`,
+    `Validator ${params.hash} — Dash Platform Explorer`,
+    `Check status, proposed blocks and rewards for Dash Platform validator ${params.hash}.`
+  )
 }
 
 async function ValidatorRoute(props: ValidatorRouteProps) {
-  const params = await props.params
-  return <Validator hash={params.hash} />
+  const { hash } = await props.params
+  if (!/^[a-f0-9]{64}$/i.test(hash)) notFound()
+  return (
+    <EntityData queryKey={['validator-detail', hash]} load={() => getValidatorByProTxHash(hash)}>
+      <Validator hash={hash} />
+    </EntityData>
+  )
 }
 
 export default ValidatorRoute
