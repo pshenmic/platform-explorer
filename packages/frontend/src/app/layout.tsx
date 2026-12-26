@@ -35,6 +35,12 @@ export const viewport: Viewport = {
   initialScale: 1
 }
 
+export const metadata = {
+  metadataBase: process.env.NEXT_PUBLIC_BASE_URL
+    ? new URL(process.env.NEXT_PUBLIC_BASE_URL)
+    : undefined
+}
+
 interface RootLayoutProps {
   children: ReactNode
 }
