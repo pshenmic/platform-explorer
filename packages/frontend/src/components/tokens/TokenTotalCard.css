@@ -180,7 +180,7 @@
 }
 
 .TokenTotalCard--Loading .TokenTotalCard__Avatar::before {
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
 }
 
 .TokenTotalCard--Loading .TokenTotalCard__Avatar::after {

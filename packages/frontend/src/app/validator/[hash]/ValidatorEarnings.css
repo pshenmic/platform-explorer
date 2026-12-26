@@ -7,7 +7,7 @@
   padding: 0;
   border: 1px solid var(--pe-color-border-subtle);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--pe-color-surface) 30%, var(--pe-color-gray-675));
+  background: color-mix(in srgb, var(--pe-color-surface) 30%, var(--pe-color-panel));
   box-shadow: none;
 }
 

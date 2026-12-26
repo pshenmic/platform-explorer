@@ -11,7 +11,7 @@
   padding: 2px;
   border: 1px solid var(--pe-color-gray-550);
   border-radius: 0.375rem;
-  background: var(--pe-color-gray-675);
+  background: var(--pe-color-panel);
 }
 
 .CreateTokenPage__MobileTab {
@@ -21,7 +21,7 @@
   font-size: 0.75rem;
   padding: 6px 0;
   border-radius: 0.25rem;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
   background: transparent;
   cursor: pointer;
   transition:
@@ -30,8 +30,8 @@
 }
 
 .CreateTokenPage__MobileTab--active {
-  color: var(--pe-color-brand-normal);
-  background: var(--pe-color-gray-800);
+  color: var(--pe-color-link);
+  background: var(--pe-color-surface);
 }
 
 .CreateTokenPage__Layout {
@@ -63,7 +63,7 @@
 
 .CreateTokenPage__FormPane,
 .CreateTokenPage__PreviewPane {
-  background: var(--pe-color-gray-675);
+  background: var(--pe-color-panel);
   border: 1px solid var(--pe-color-gray-550);
   border-radius: var(--pe-radius-block);
   padding: 24px;

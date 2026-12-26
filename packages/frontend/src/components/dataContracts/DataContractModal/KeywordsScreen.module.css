@@ -8,7 +8,7 @@
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
   color: var(--pe-color-fg);
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-field);
   border: 1px solid var(--pe-color-gray-550);
   border-radius: var(--pe-radius-def);
   padding: var(--pe-space-2);
@@ -56,7 +56,7 @@
 }
 
 .root .form .field .errorText {
-  color: var(--pe-color-red-500);
+  color: var(--pe-color-error-text);
   font-size: var(--pe-text-md);
   line-height: 130%;
 }
@@ -90,16 +90,17 @@
 }
 
 .root .controls .btn.submit {
-  background-color: var(--pe-color-brand-normal);
+  background-color: var(--pe-color-action);
+  color: var(--pe-color-on-action);
 }
 
 .root .controls .btn.submit:hover {
-  background-color: var(--pe-color-brand-light);
+  background-color: var(--pe-color-action-hover);
 }
 
 .root .controls .btn.submit:active {
   background-color: var(--pe-color-gray-50);
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
 }
 
 .root {

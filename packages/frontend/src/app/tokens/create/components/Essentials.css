@@ -2,7 +2,7 @@
   font-family: var(--pe-font-body);
   font-weight: 600;
   font-size: 0.75rem;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
   background: transparent;
   border: 0;
   padding: 0;
@@ -11,7 +11,7 @@
   border-bottom: 1px dashed var(--pe-color-gray-500);
 }
 .Essentials__Label:hover {
-  color: var(--pe-color-white-100);
+  color: var(--pe-color-fg);
 }
 .Essentials__LabelRow {
   margin-bottom: 8px;

@@ -35,7 +35,7 @@
 }
 
 .BroadcastForm__Section {
-  background: var(--pe-color-gray-675);
+  background: var(--pe-color-panel);
   border: 1px solid var(--pe-color-gray-550);
   border-radius: var(--pe-radius-block);
   padding: var(--pe-space-8);
@@ -52,7 +52,7 @@
   line-height: 110%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .BroadcastForm__SectionHeader {
@@ -98,7 +98,7 @@
 
 .BroadcastForm__Button--blue {
   background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
 }
 
 .BroadcastForm__Button--blue:hover:not(:disabled) {
@@ -106,12 +106,12 @@
 }
 
 .BroadcastForm__Button--gray {
-  background: rgba(255, 255, 255, 0.2);
-  color: var(--pe-color-white-50);
+  background: var(--pe-color-white-alpha-300);
+  color: var(--pe-color-fg);
 }
 
 .BroadcastForm__Button--gray:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--pe-color-white-alpha-400);
 }
 
 .BroadcastForm__Collapse {
@@ -137,7 +137,7 @@
 }
 
 .BroadcastForm__ButtonMessage--error {
-  color: var(--pe-color-red-default);
+  color: var(--pe-color-error-text);
 }
 
 .BroadcastForm__ButtonMessage--success {
@@ -145,7 +145,7 @@
 }
 
 .BroadcastForm__ButtonMessage--success a {
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
 }
 
 .BroadcastForm__ButtonMessage--success a:hover {
@@ -227,11 +227,11 @@
   box-sizing: border-box;
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
-  background: rgba(var(--pe-color-gray-800-rgb), 0.5);
-  border: 1px solid var(--pe-color-gray-750);
+  background: var(--pe-color-field);
+  border: 1px solid var(--pe-color-field-border);
   border-radius: var(--pe-radius-def);
   padding: var(--pe-space-2_5) var(--pe-space-3);
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
   min-height: var(--pe-space-10);
   max-height: 200px;
   resize: none;
@@ -265,18 +265,18 @@
 }
 
 .BroadcastForm__Input:focus {
-  outline: none;
-  border-color: var(--pe-color-brand-normal);
+  outline: 1px solid var(--pe-color-focus-ring);
+  border-color: var(--pe-color-focus-ring);
 }
 
 .BroadcastForm__Input::placeholder {
-  color: rgba(var(--pe-color-white-50-rgb), 0.2);
+  color: var(--pe-color-fg-muted);
 }
 
 .BroadcastForm__Size {
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .BroadcastForm__SizeUnit {
@@ -284,7 +284,7 @@
 }
 
 .BroadcastForm__ErrorMessage {
-  color: var(--pe-color-red-default);
+  color: var(--pe-color-error-text);
   font-family: var(--pe-font-mono);
   font-size: 13px;
   line-height: 130%;
@@ -298,7 +298,7 @@
 }
 
 .BroadcastForm__HashRow a {
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
 }
 
 .BroadcastForm__HashRow a:hover {
@@ -310,8 +310,8 @@
   flex-direction: column;
   gap: var(--pe-space-3_5);
   padding: var(--pe-space-4);
-  background: rgba(var(--pe-color-gray-800-rgb), 0.4);
-  border: 1px solid var(--pe-color-gray-700);
+  background: var(--pe-color-field);
+  border: 1px solid var(--pe-color-field-border);
   border-radius: var(--pe-radius-def);
 }
 
@@ -319,7 +319,7 @@
   font-family: var(--font-montserrat);
   font-weight: var(--pe-font-weight-semibold);
   font-size: 13px;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .BroadcastForm__SignPanelMethod {
@@ -349,7 +349,7 @@
 }
 
 .BroadcastForm__SignPanelDetectedOwner code {
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .BroadcastForm__SignPanelActions {
@@ -371,7 +371,7 @@
   gap: var(--pe-space-3);
   font-family: var(--font-montserrat);
   font-size: var(--pe-text-sm);
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .BroadcastForm__SignedHexActions {
@@ -384,9 +384,9 @@
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
   line-height: 130%;
-  color: var(--pe-color-white-50);
-  background: rgba(var(--pe-color-gray-800-rgb), 0.5);
-  border: 1px solid var(--pe-color-gray-750);
+  color: var(--pe-color-fg);
+  background: var(--pe-color-field);
+  border: 1px solid var(--pe-color-field-border);
   border-radius: var(--pe-radius-def);
   padding: var(--pe-space-2_5) var(--pe-space-3);
   max-height: 200px;
@@ -419,8 +419,8 @@
 }
 
 .BroadcastForm__SignedHexAppended {
-  background: rgba(0, 141, 228, 0.45);
-  color: var(--pe-color-white-100);
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
+  color: var(--pe-color-fg);
   font-weight: var(--pe-font-weight-semibold);
   border-radius: 2px;
   padding: 1px 0;

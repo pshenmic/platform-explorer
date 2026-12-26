@@ -1,6 +1,6 @@
 .root {
   border-radius: var(--pe-radius-def);
-  background-color: rgba(46, 57, 61, 0.5019607843);
+  background-color: var(--pe-color-inset);
   border: 1px solid #2f363a;
 }
 

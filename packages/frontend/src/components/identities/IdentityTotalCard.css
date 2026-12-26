@@ -6,7 +6,7 @@
 }
 
 .IdentityTotalCard__Title .Alias__Domain {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   opacity: 1;
 }
 
@@ -47,7 +47,7 @@
   justify-content: center;
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
   width: 88px;
   height: 88px;
   border: 1px solid rgba(137, 126, 126, 0.1);
@@ -205,7 +205,7 @@
 }
 
 .IdentityTotalCard--Loading .IdentityTotalCard__Avatar::before {
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
 }
 
 .IdentityTotalCard--Loading .IdentityTotalCard__Avatar::after {
@@ -258,12 +258,12 @@
 
 .IdentityTotalCard__ToggleButton--Blue {
   background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
 }
 
 .IdentityTotalCard__ToggleButton--Gray {
   background: rgba(255, 255, 255, 0.2);
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .IdentityTotalCard__PublicKeysShowButton {
@@ -346,7 +346,7 @@
   }
 
   .IdentityTotalCard__Title .Alias__Domain {
-    color: var(--pe-color-brand-light);
+    color: var(--pe-color-link-hover);
     opacity: 1;
   }
 
@@ -386,7 +386,7 @@
     justify-content: center;
     font-family: var(--pe-font-mono);
     font-size: var(--pe-text-sm);
-    color: var(--pe-color-gray-500);
+    color: var(--pe-color-fg-subtle);
     width: 88px;
     height: 88px;
     border: 1px solid rgba(137, 126, 126, 0.1);
