@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 import Search from './Search'
 
-export const metadata: Metadata = { title: 'Search — Dash Platform Explorer' }
+export const metadata: Metadata = {
+  title: 'Search — Dash Platform Explorer',
+  robots: { index: false, follow: true }
+}
 
 export default async function SearchRoute({
   searchParams
