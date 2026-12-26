@@ -3,31 +3,18 @@
 import { useMemo } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { json } from '@codemirror/lang-json'
-import { oneDark } from '@codemirror/theme-one-dark'
+import { editorTheme, useEditorTheme } from 'src/components/data/editorTheme'
 import { EditorView, placeholder as cmPlaceholder } from '@codemirror/view'
 import type { Extension } from '@codemirror/state'
 import type { WithClassName } from '../../types/common'
 import { CopyButton } from '../ui/Buttons'
 import './JsonViewer.css'
 
-const editorTheme = EditorView.theme({
-  '&': {
-    backgroundColor: '#2E393D',
-    border: '1px solid #404E53',
-    borderRadius: '0.625rem',
-    overflow: 'hidden',
-    fontSize: '13px'
-  },
-  '.cm-gutters': {
-    backgroundColor: '#1F2528',
-    borderRight: '1px solid #404E53',
-    color: '#9AAEB6'
-  },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent' },
-  '.cm-activeLine': { backgroundColor: 'transparent' },
+const viewerTheme = EditorView.theme({
+  '&': { borderRadius: '0.625rem', fontSize: '13px' },
   '.cm-content': { caretColor: 'transparent', padding: '12px 0' },
   '.cm-scroller': { fontFamily: 'var(--pe-font-mono)', lineHeight: '1.6' },
-  '&.cm-focused': { outline: '2px solid var(--pe-color-brand-normal)', outlineOffset: '-2px' }
+  '&.cm-focused': { outline: '2px solid var(--pe-color-focus-ring)', outlineOffset: '-2px' }
 })
 
 interface JsonViewerProps extends WithClassName {
@@ -50,6 +37,7 @@ function JsonViewer({
   placeholder,
   className = ''
 }: JsonViewerProps) {
+  const theme = useEditorTheme()
   const text = useMemo(() => {
     if (value == null) return ''
     if (typeof value !== 'string') return JSON.stringify(value, null, 2)
@@ -62,6 +50,7 @@ function JsonViewer({
 
   const extensions: Extension[] = [
     json(),
+    viewerTheme,
     editorTheme,
     EditorView.editable.of(false),
     EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label })
@@ -81,7 +70,7 @@ function JsonViewer({
         value={text}
         readOnly
         extensions={extensions}
-        theme={oneDark}
+        theme={theme}
         basicSetup={{
           lineNumbers: true,
           foldGutter: true,
