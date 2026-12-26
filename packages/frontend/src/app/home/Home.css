@@ -1,7 +1,23 @@
+.HomePage {
+  --pe-color-gray-500: var(--pe-color-fg-subtle);
+}
+
+[data-theme="light"] .HomePage {
+  --home-card-bg: var(--pe-color-bg);
+  --home-inset-bg: var(--pe-color-surface);
+  --home-secondary-ink: var(--pe-color-fg-muted);
+  --home-grid: var(--pe-color-border-subtle);
+  --pe-color-gray-100: var(--pe-color-fg);
+  --pe-color-gray-250: var(--pe-color-fg-muted);
+  --pe-color-gray-400: var(--pe-color-fg-muted);
+  --pe-color-brand-light: var(--pe-color-link);
+  --pe-color-green-label: var(--pe-color-success-text);
+}
+
 .HomePage .InfoBlock {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background: rgba(24, 31, 34, 0.88);
+  background: var(--home-card-bg, rgba(24, 31, 34, 0.88));
 }
 
 .HomePage {
@@ -13,7 +29,7 @@
   margin-inline: auto;
   margin-block: var(--home-page-gap);
   padding-inline: var(--pe-space-2);
-  color: #fff;
+  color: var(--pe-color-fg);
   display: flex;
   flex-direction: column;
   gap: var(--home-page-gap);
@@ -236,7 +252,7 @@
   font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: var(--pe-color-fg);
   white-space: nowrap;
   text-align: left;
 }
@@ -324,7 +340,7 @@
   background: rgba(255, 255, 255, 0.03);
   line-height: 1.3;
   font-family: var(--pe-font-mono);
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .HomeHero__MetaChip--Status.is-ok {
   color: var(--pe-color-green-label);
@@ -397,7 +413,7 @@
   padding: 8px 16px;
   border-radius: 10px;
   text-align: right;
-  background: rgba(24, 31, 34, 0.94);
+  background: var(--home-inset-bg, rgba(24, 31, 34, 0.94));
   border: 1px solid rgba(var(--pe-color-brand-light-rgb), 0.4);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
@@ -440,7 +456,7 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
   line-height: 1.2;
-  color: #fff;
+  color: var(--pe-color-fg);
   background: rgba(var(--pe-color-brand-normal-rgb), 0.45);
   border: 1px solid rgba(var(--pe-color-brand-light-rgb), 0.5);
 }
@@ -454,7 +470,7 @@
   font-style: italic;
   font-size: 1.375rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
   white-space: nowrap;
 }
 
@@ -519,7 +535,7 @@
   font-size: 0.5625rem;
   text-transform: uppercase;
   letter-spacing: 0.22em;
-  color: rgba(var(--pe-color-brand-light-rgb), 0.9);
+  color: var(--pe-color-brand-light);
   margin-bottom: 4px;
 }
 
@@ -538,7 +554,7 @@
   font-style: italic;
   font-size: 1.375rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
   margin: 0;
 }
 

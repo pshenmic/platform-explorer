@@ -46,7 +46,7 @@
   font-style: italic;
   font-size: 1.375rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
   margin: 0 0 8px;
 }
 .TxTypesBar__Lede {
@@ -121,7 +121,7 @@
 }
 .TxTypesBar__HelpFoot {
   margin: 0;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.55));
   font-size: 0.6875rem;
   line-height: 1.45;
 }
@@ -155,7 +155,7 @@
   font-style: italic;
   font-size: clamp(1.5rem, 2.8vw, 2rem);
   line-height: 1;
-  color: #fff;
+  color: var(--pe-color-fg);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 16px rgba(var(--pe-color-brand-light-rgb), 0.28);
   min-width: 8ch;
@@ -308,7 +308,7 @@
 .TxTypesBar__Row.is-focus .TxTypesBar__RowCount,
 .TxTypesBar__Row:hover .TxTypesBar__RowLabel,
 .TxTypesBar__Row:hover .TxTypesBar__RowCount {
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .TxTypesBar__Row.is-focus .TxTypesBar__Dot,
 .TxTypesBar__Row:hover .TxTypesBar__Dot {
@@ -378,15 +378,15 @@
   font-size: 0.6875rem;
   text-align: right;
   white-space: nowrap;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .TxTypesBar__Seg--BATCH {
   background: rgba(255, 255, 255, 0.45);
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.45));
 }
 .TxTypesBar__Dot--BATCH {
   background: rgba(255, 255, 255, 0.45);
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.45));
 }
 .TxTypesBar__Seg--MASTERNODE_VOTE {
   background: #f49a58;
@@ -686,7 +686,7 @@
 }
 .TxTypesBar__Seg--UNKNOWN {
   background: rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.25);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.25));
 }
 .TxTypesBar__Seg--SHIELD_FROM_IDENTITY,
 .TxTypesBar__Dot--SHIELD_FROM_IDENTITY,
@@ -738,5 +738,5 @@
 }
 .TxTypesBar__Dot--UNKNOWN {
   background: rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.25);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.25));
 }

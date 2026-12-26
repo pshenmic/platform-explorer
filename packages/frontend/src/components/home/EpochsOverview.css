@@ -168,13 +168,13 @@
   opacity: 1;
   padding: 5px 8px;
   border-radius: 10px;
-  background: rgba(24, 31, 34, 0.94);
+  background: var(--home-inset-bg, rgba(24, 31, 34, 0.94));
   border: 1px solid rgba(var(--pe-color-brand-light-rgb), 0.4);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .EpochsWave__BoundLabel.is-approx .EpochsWave__BoundBlock {
   border-bottom: none;
-  color: #fff;
+  color: var(--pe-color-fg);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -241,7 +241,7 @@
   font-style: italic;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #fff;
+  color: var(--pe-color-fg);
   background: rgba(var(--pe-color-brand-normal-rgb), 0.45);
   border: 1px solid rgba(var(--pe-color-brand-light-rgb), 0.5);
   line-height: 1.2;
@@ -669,7 +669,7 @@
   font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: var(--pe-color-fg);
   line-height: 1.15;
   flex: 1 1 auto;
   min-width: 0;
@@ -728,7 +728,7 @@
   font-style: italic;
   font-size: 1.25rem;
   line-height: 1;
-  color: #fff;
+  color: var(--pe-color-fg);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   white-space: nowrap;
@@ -750,7 +750,7 @@
 }
 .EpochsOverview__TipMain {
   font-family: var(--pe-font-mono);
-  color: #fff;
+  color: var(--pe-color-fg);
   padding-bottom: 4px;
   margin-bottom: 2px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -784,7 +784,7 @@
   transition: color 0.15s;
 }
 .EpochsOverview__TipLink:hover {
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .EpochsOverview__TipLink:hover .EpochsOverview__TipHash {
   border-bottom-color: rgba(255, 255, 255, 0.7);

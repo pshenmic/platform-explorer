@@ -86,7 +86,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(1) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -223,7 +223,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(2) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -360,7 +360,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(3) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -497,7 +497,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(4) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -634,7 +634,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(5) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -771,7 +771,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(6) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -908,7 +908,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(7) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -1045,7 +1045,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(8) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -1182,7 +1182,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(9) .NetworkStatus__I
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
@@ -1332,7 +1332,7 @@ Tr:nth-child(10n) .NetworkStatus__Stat--Loading:nth-of-type(10) .NetworkStatus__
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }
