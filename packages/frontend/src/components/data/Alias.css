@@ -25,11 +25,11 @@
 }
 
 .Alias--Pending {
-  color: var(--pe-color-orange-default);
+  color: var(--pe-color-warning-text);
 }
 
 .Alias--Locked {
-  color: var(--pe-color-red-default);
+  color: var(--pe-color-error-text);
   text-decoration: line-through;
 }
 
@@ -45,7 +45,7 @@
 }
 
 .Alias__Domain {
-  opacity: var(--pe-opacity-muted);
+  color: var(--pe-color-fg-muted);
 }
 
 .Alias__LockedIcon {

@@ -12,10 +12,10 @@
 }
 
 .EpochTooltip__Title {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--pe-color-white-75);
   display: inline-block;
 }
 
 .EpochTooltip__Value {
-  color: var(--pe-color-fg);
+  color: var(--pe-color-tooltip-text);
 }

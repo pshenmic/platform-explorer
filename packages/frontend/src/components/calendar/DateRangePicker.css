@@ -126,7 +126,7 @@
 
 .DateRangePicker__DayBtn:focus-visible,
 .DateRangePicker__Arrow:focus-visible {
-  outline: 2px solid var(--pe-color-brand-light);
+  outline: 2px solid var(--pe-color-focus-ring);
   outline-offset: 2px;
 }
 
@@ -146,7 +146,7 @@
 }
 
 .DateRangePicker__Day--RangeMiddle .DateRangePicker__DayBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--pe-color-white-alpha-200);
 }
 
 .DateRangePicker__Day--RangeStart:not(.DateRangePicker__Day--RangeEnd) {
@@ -194,7 +194,7 @@
   color: var(--pe-color-fg);
   border: 1px solid var(--pe-color-calendar-border);
   border-radius: var(--pe-radius-def);
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.3);
+  background-color: var(--pe-color-field);
   cursor: pointer;
   transition: background-color 0.1s;
   margin: 0 var(--pe-space-1);
@@ -202,7 +202,7 @@
 
 .DateRangePicker__MonthButton:hover,
 .DateRangePicker__Arrow:hover {
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  background-color: var(--pe-color-hover);
 }
 
 .DateRangePicker__MonthButton:disabled,
@@ -218,16 +218,17 @@
 }
 
 .DateRangePicker__MonthButton:hover {
-  color: var(--pe-color-gray-100);
+  color: var(--pe-color-fg);
 }
 
 .DateRangePicker__MonthButton--Active {
-  color: var(--pe-color-fg);
-  background-color: var(--pe-color-brand-normal);
+  color: var(--pe-color-on-action);
+  background-color: var(--pe-color-action);
 }
 
 .DateRangePicker__MonthButton--Active:hover {
-  background-color: var(--pe-color-brand-normal);
+  color: var(--pe-color-on-action);
+  background-color: var(--pe-color-action);
   cursor: default;
 }
 

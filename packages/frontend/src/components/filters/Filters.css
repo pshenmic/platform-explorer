@@ -21,13 +21,13 @@
 }
 
 .Filters__Button--Brand {
-  background: var(--pe-color-brand-normal);
-  color: #fff;
+  background: var(--pe-color-action);
+  color: var(--pe-color-on-action);
 }
 
 .Filters__Button--Gray {
-  background: var(--pe-color-gray-800);
-  color: var(--pe-color-gray-250);
+  background: var(--pe-color-surface);
+  color: var(--pe-color-fg-muted);
 }
 
 .Filters__Button--ToggleFilters svg {

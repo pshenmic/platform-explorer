@@ -21,7 +21,7 @@
   border-color: var(--pe-color-brand-light);
 }
 .ChartDateRange__Trigger:focus-visible {
-  outline: 2px solid var(--pe-color-brand-light);
+  outline: 2px solid var(--pe-color-focus-ring);
   outline-offset: 3px;
 }
 .ChartDateRange__Panel {
@@ -34,7 +34,7 @@
   padding: 14px;
   border: 1px solid var(--pe-color-calendar-border);
   border-radius: 12px;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface-elevated);
   color: var(--pe-color-fg);
   box-shadow: 0 16px 40px #0006;
 }

@@ -165,7 +165,7 @@ const DateRangePicker = ({
                 )
               }
             >
-              <ChevronIcon color={'gray.250'} />
+              <ChevronIcon />
             </button>
             <div className={'DateRangePicker__HeaderMonth'}>{displayedLeft}</div>
             <button
@@ -179,7 +179,7 @@ const DateRangePicker = ({
                 )
               }
             >
-              <ChevronIcon color={'gray.250'} />
+              <ChevronIcon />
             </button>
           </>
         ) : (
@@ -216,7 +216,7 @@ const DateRangePicker = ({
             className={'DateRangePicker__Arrow DateRangePicker__Arrow--Left'}
             onClick={() => setCurrentMonthIndex(prev => prev - (single ? 1 : 2))}
           >
-            <ChevronIcon color={'gray.250'} />
+            <ChevronIcon />
           </button>
 
           {monthPairs.map((pair, i) => (
@@ -243,7 +243,7 @@ const DateRangePicker = ({
             className={'DateRangePicker__Arrow DateRangePicker__Arrow--Right'}
             onClick={() => setCurrentMonthIndex(prev => prev + (single ? 1 : 2))}
           >
-            <ChevronIcon color={'gray.250'} />
+            <ChevronIcon />
           </button>
         </div>
       )}

@@ -37,18 +37,18 @@
   border-radius: 10px;
   border: none;
   cursor: pointer;
-  background: var(--pe-color-gray-750);
+  background: var(--pe-color-surface);
   color: var(--pe-color-fg);
 }
 
 .TimeframeMenu__ValueButton--Ok {
   background: var(--pe-color-green-default);
-  color: #fff;
+  color: var(--pe-color-gray-900);
 }
 
 .TimeframeMenu__ValueButton--Active {
-  background-color: var(--pe-color-brand-normal);
-  color: var(--pe-color-fg);
+  background-color: var(--pe-color-action);
+  color: var(--pe-color-on-action);
 }
 
 .TimeframeMenu__Calendar {

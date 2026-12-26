@@ -3,7 +3,7 @@
   align-items: center;
   flex-wrap: nowrap;
   border-radius: var(--pe-radius-def);
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  background-color: var(--pe-color-inset);
   padding: var(--pe-space-3);
   transition: all 0.1s;
 }
@@ -20,22 +20,22 @@
 }
 
 .ValueContainer--Red {
-  color: var(--pe-color-red-default);
+  color: var(--pe-color-error-text);
   background: rgba(var(--pe-color-red-default-rgb), 0.2);
 }
 
 .ValueContainer--Green {
-  color: var(--pe-color-green-label);
+  color: var(--pe-color-success-text);
   background: rgba(var(--pe-color-green-label-rgb), 0.2);
 }
 
 .ValueContainer--Emeralds {
-  color: var(--pe-color-green-emeralds);
+  color: var(--pe-color-emerald-text);
   background: rgba(var(--pe-color-green-emeralds-rgb), 0.2);
 }
 
 .ValueContainer--Blue {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
 }
 
@@ -46,7 +46,7 @@
 
 .ValueContainer--LightGray {
   color: var(--pe-color-fg);
-  background: #404e53;
+  background: var(--pe-color-hover);
 }
 
 .ValueContainer:is(.ValueContainer--LightGray.ValueContainer--Clickable):hover {
@@ -55,7 +55,7 @@
 
 .ValueContainer--DarkGray {
   color: var(--pe-color-fg);
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
 }
 
 .ValueContainer--Gray {
@@ -64,7 +64,7 @@
 }
 
 .ValueContainer--Orange {
-  color: rgb(244, 154, 88);
+  color: var(--pe-color-warning-text);
   background: rgba(244, 154, 88, 0.2);
 }
 
@@ -103,13 +103,13 @@
 @media (hover: hover) and (pointer: fine) {
   .ValueContainer--Clickable:hover {
     cursor: pointer;
-    background-color: var(--pe-color-gray-800);
+    background-color: var(--pe-color-surface);
   }
 }
 
 .ValueContainer--Clickable:active {
   transform: translateY(1px);
-  background-color: var(--pe-color-gray-650);
+  background-color: var(--pe-color-surface-elevated);
 }
 
 .ValueContainer--Light {

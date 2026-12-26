@@ -81,12 +81,7 @@ function DateBlock({
     >
       <div className={'DateBlock__InfoContainer'}>
         {calendarIcon && (
-          <CalendarIcon
-            className={'DateBlock__CalendarIcon'}
-            color={'gray.250'}
-            w={'12px'}
-            h={'14px'}
-          />
+          <CalendarIcon className={'DateBlock__CalendarIcon'} w={'12px'} h={'14px'} />
         )}
         {date && <div className={'DateBlock__Date'}>{formattedDate.formatted}</div>}
         {delta && (

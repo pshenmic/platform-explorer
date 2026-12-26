@@ -13,7 +13,7 @@
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   font-weight: 600;
-  color: #fff;
+  color: var(--pe-color-tooltip-text);
   text-align: right;
   white-space: nowrap;
 }
@@ -24,5 +24,5 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--pe-color-white-75);
 }

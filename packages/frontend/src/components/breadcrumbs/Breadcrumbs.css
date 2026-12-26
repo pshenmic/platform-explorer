@@ -1,6 +1,6 @@
 .Breadcrumbs {
   max-width: var(--pe-size-container-max-navigation);
-  background: rgba(var(--pe-color-gray-675-rgb), 0.5);
+  background: var(--pe-color-panel-soft);
   border-radius: 0 0 var(--pe-space-5) var(--pe-space-5);
   margin: -31.25rem auto 0;
   padding-top: 32rem;

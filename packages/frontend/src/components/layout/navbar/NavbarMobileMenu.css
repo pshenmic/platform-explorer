@@ -16,7 +16,7 @@
   visibility: hidden;
   pointer-events: none;
   box-shadow: none;
-  background-color: var(--pe-color-gray-650);
+  background-color: var(--pe-color-surface-elevated);
   border-radius: 0 0 var(--pe-radius-block) var(--pe-radius-block);
   max-height: 100%;
   min-height: 10rem;
@@ -35,7 +35,7 @@
   visibility: visible;
   pointer-events: auto;
   transform: translateY(0);
-  box-shadow: 0 var(--pe-space-5) var(--pe-space-8) 0 var(--pe-color-gray-900);
+  box-shadow: 0 var(--pe-space-5) var(--pe-space-8) 0 var(--pe-color-border-subtle);
   overflow-y: auto;
 }
 

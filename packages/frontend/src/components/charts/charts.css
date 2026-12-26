@@ -53,7 +53,7 @@
 }
 
 .ChartContainer.loading::before {
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
 }
 
 .ChartContainer.loading::after {

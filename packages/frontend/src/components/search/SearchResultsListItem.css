@@ -5,18 +5,18 @@
   padding: var(--pe-list-row-pad-y) var(--pe-list-row-pad-x);
   margin-bottom: var(--pe-space-2);
   line-height: var(--pe-space-6);
-  color: var(--pe-color-gray-100);
+  color: var(--pe-color-fg-secondary);
   font-family: var(--pe-font-mono);
   font-size: 12pt;
   border-radius: var(--pe-list-row-radius);
-  border: 1px solid var(--pe-color-gray-750);
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  border: 1px solid var(--pe-color-divider);
+  background-color: var(--pe-color-inset);
   transition: all 0.1s;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .SearchResultsListItem:hover {
-    background-color: var(--pe-color-gray-750);
+    background-color: var(--pe-color-hover);
     text-decoration: none;
     cursor: pointer;
   }
@@ -205,8 +205,8 @@
   width: var(--pe-space-4);
   height: var(--pe-space-4);
   border-radius: 0.25rem;
-  background: var(--pe-color-brand-normal);
-  color: var(--pe-color-fg);
+  background: var(--pe-color-action);
+  color: var(--pe-color-on-action);
 }
 
 .SearchResultsListItem__ArrowButton svg {
@@ -220,7 +220,7 @@
 }
 
 .SearchResultsListItem--Loading {
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  background-color: var(--pe-color-inset);
 }
 
 .SearchResultsListItem--Loading:hover {

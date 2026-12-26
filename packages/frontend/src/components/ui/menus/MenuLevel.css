@@ -26,13 +26,13 @@
 }
 
 .MenuLevel__Item:hover {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   color: var(--pe-color-fg);
 }
 
 .MenuLevel__Item--Active {
   color: var(--pe-color-fg);
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
 }
 
 .MenuLevel__Item--Disabled {

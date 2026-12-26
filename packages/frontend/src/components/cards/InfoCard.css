@@ -108,7 +108,7 @@
 }
 
 .InfoCard--Loading .InfoCard__LoadingStub::before {
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
 }
 
 .InfoCard--Loading .InfoCard__LoadingStub::after {

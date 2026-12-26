@@ -34,7 +34,7 @@
   display: inline-block;
   padding: var(--pe-space-1_5) var(--pe-space-2);
   font-size: var(--pe-text-xs);
-  color: var(--pe-color-green-emeralds);
+  color: var(--pe-color-emerald-text);
   background-color: rgba(var(--pe-color-green-emeralds-rgb), 0.2);
   border-radius: var(--pe-radius-md);
 }

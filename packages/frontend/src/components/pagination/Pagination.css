@@ -29,7 +29,7 @@
 }
 
 .PageItem:not(.active):hover:not(.disabled) {
-  background-color: var(--pe-color-gray-750);
+  background-color: var(--pe-color-hover);
 }
 
 .PageItem.active,
@@ -39,8 +39,9 @@
 
 .PageItem.active,
 .PageItem.active:hover {
-  background-color: var(--pe-color-brand-normal);
-  border-color: var(--pe-color-brand-normal);
+  background-color: var(--pe-color-action);
+  border-color: var(--pe-color-action);
+  color: var(--pe-color-on-action);
 }
 
 .Pagination {
@@ -53,7 +54,7 @@
 
 .PageItem {
   margin: 0 var(--pe-space-1_5);
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  background-color: var(--pe-color-inset);
   border-radius: var(--pe-radius-def);
   border: 1px solid var(--pe-color-calendar-border);
 }

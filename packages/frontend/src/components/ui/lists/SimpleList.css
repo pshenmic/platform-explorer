@@ -2,18 +2,18 @@
   display: grid;
   padding: 7px 12px;
   border-radius: 10px;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   margin-bottom: 8px;
   font-family: var(--pe-font-heading);
   font-weight: 700;
   font-size: 12px;
   text-transform: uppercase;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 .SimpleList__ColumnTitles--Light {
   background: transparent;
   font-weight: 500;
-  color: #fff;
+  color: var(--pe-color-fg);
   text-transform: none;
 }
 .SimpleList__ColumnTitles {
@@ -50,7 +50,7 @@
   height: 100%;
 }
 .SimpleList__ShowMoreButton::before {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   width: 100%;
   z-index: -1;
   transition: all 1s;
@@ -106,17 +106,17 @@
   padding: 7px 12px;
   margin-bottom: 8px;
   line-height: 24px;
-  color: var(--pe-color-gray-100);
+  color: var(--pe-color-fg-secondary);
   font-family: var(--pe-font-mono);
   font-size: 12pt;
   border-radius: 10px;
-  border: 1px solid var(--pe-color-gray-750);
-  background-color: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  border: 1px solid var(--pe-color-divider);
+  background-color: var(--pe-color-inset);
   transition: all 0.1s;
 }
 @media (hover: hover) and (pointer: fine) {
   .SimpleListItem:hover {
-    background-color: var(--pe-color-gray-750);
+    background-color: var(--pe-color-hover);
     text-decoration: none;
     cursor: pointer;
   }
@@ -148,7 +148,7 @@
 .SimpleListItem__Column--Timestamp {
   font-family: var(--pe-font-mono);
   white-space: nowrap;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .SimpleListItem--Timestamp,
 .SimpleListItem--Timestamp .DateBlock__Date,
@@ -166,7 +166,7 @@
 }
 .SimpleListItem__Title--Mono {
   font-family: var(--pe-font-mono);
-  color: var(--pe-color-gray-250);
+  color: var(--pe-color-fg-muted);
 }
 .SimpleListItem__ColumnsContainer {
   display: flex;
@@ -197,7 +197,7 @@
   white-space: nowrap;
 }
 .SimpleListItem__Column--Dim {
-  color: var(--pe-color-gray-250);
+  color: var(--pe-color-fg-muted);
 }
 .SimpleListItem__Rank {
   flex-shrink: 0;
@@ -216,7 +216,7 @@
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
   line-height: 1;
 }
 .SimpleListItem--Rank1 {
