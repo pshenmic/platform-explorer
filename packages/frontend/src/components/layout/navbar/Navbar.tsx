@@ -7,6 +7,7 @@ import GlobalSearchInput from '../../search/GlobalSearchInput'
 import { Breadcrumbs } from '../../breadcrumbs/Breadcrumbs'
 import { breadcrumbsActiveRoutes } from '../../breadcrumbs/routes'
 import NetworkSelect from './NetworkSelect'
+import ThemeToggle from './ThemeToggle'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import type { MouseEvent } from 'react'
@@ -313,6 +314,7 @@ function Navbar() {
           >
             <NetworkSelect />
           </div>
+          <ThemeToggle />
 
           <div
             className={'Navbar__SearchContainer'}

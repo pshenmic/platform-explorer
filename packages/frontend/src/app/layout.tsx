@@ -43,9 +43,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html
       lang="en"
-      data-theme="dark"
+      suppressHydrationWarning
       data-scroll-behavior="smooth"
-      style={{ colorScheme: 'dark' }}
       className={`${montserrat.variable} ${openSans.variable} ${robotoMono.variable}`}
     >
       <body className={openSans.className}>
