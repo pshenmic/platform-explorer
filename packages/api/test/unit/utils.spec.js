@@ -1899,6 +1899,76 @@ describe('Utils', () => {
       }))
     })
 
+    it('should return ok if the name was transferred or purchased to our identity after the vote', () => {
+      const mockVote = {
+        alias: 'pshenmic.dash',
+        contestedState: {
+          contenders: [
+            {
+              identifier: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp'),
+              voteTally: 16,
+              document: undefined
+            }
+          ],
+          abstainVoteTally: 0,
+          lockVoteTally: 0,
+          finishedVoteInfo: {
+            finishedVoteOutcome: 0,
+            wonByIdentityId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp'),
+            finishedAtBlockHeight: 24407,
+            finishedAtCoreBlockHeight: 2158202,
+            finishedAtBlockTimeMs: 1729411671125,
+            finishedAtEpoch: 5
+          }
+        },
+        document: { ownerId: new IdentifierWASM('AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp') }
+      }
+
+      const info = utils.getAliasStateByVote(mockVote, {
+        alias: mockVote.alias,
+        timestamp: null
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: mockVote.alias,
+        status: 'ok',
+        contested: true,
+        timestamp: null
+      }))
+    })
+
+    it('should return locked if the current document belongs to another identity', () => {
+      const mockVote = {
+        alias: 'pshenmic.dash',
+        contestedState: {
+          contenders: [],
+          abstainVoteTally: 0,
+          lockVoteTally: 0,
+          finishedVoteInfo: {
+            finishedVoteOutcome: 0,
+            wonByIdentityId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp'),
+            finishedAtBlockHeight: 24407,
+            finishedAtCoreBlockHeight: 2158202,
+            finishedAtBlockTimeMs: 1729411671125,
+            finishedAtEpoch: 5
+          }
+        },
+        document: { ownerId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp') }
+      }
+
+      const info = utils.getAliasStateByVote(mockVote, {
+        alias: mockVote.alias,
+        timestamp: null
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: mockVote.alias,
+        status: 'locked',
+        contested: true,
+        timestamp: null
+      }))
+    })
+
     it('should return locked if winner identifier equal "" (empty string)', () => {
       const mockVote = {
         alias: 'pshenmic.dash',

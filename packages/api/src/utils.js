@@ -2605,6 +2605,9 @@ const getAliasStateByVote = (aliasInfo, alias, identifier) => {
     status = 'ok'
   } else if (aliasInfo.contestedState?.finishedVoteInfo === undefined) {
     status = 'pending'
+  } else if (aliasInfo.document?.ownerId?.base58() === identifier) {
+    // the vote winner never changes, but a transfer or purchase moves the name to a new owner
+    status = 'ok'
   } else {
     status = 'locked'
   }
@@ -2654,7 +2657,7 @@ const getDpnsContract = async (sdk) => {
   return await dataContract
 }
 
-const getAliasInfo = async (aliasText, sdk) => {
+const getAliasInfo = async (aliasText, sdk, identifier) => {
   const [label, domain] = aliasText.split('.')
 
   const normalizedLabel = convertToHomographSafeChars(label ?? '')
@@ -2676,7 +2679,21 @@ const getAliasInfo = async (aliasText, sdk) => {
         ContestedStateResultType.DOCUMENTS_AND_VOTE_TALLY
       )
 
-      return { alias: aliasText, contestedState }
+      // a finished vote keeps its original winner even after the name is transferred
+      // or purchased, so read the current document to find out who owns the name now
+      const wonByIdentityId = contestedState?.finishedVoteInfo?.wonByIdentityId
+
+      const document = wonByIdentityId !== undefined && wonByIdentityId.base58() !== identifier
+        ? (await sdk.documents.query(
+            DPNS_CONTRACT,
+            'domain',
+            [['parentNameAndLabel', '=', [domainBuffer, labelBuffer]]],
+            [],
+            1
+          ))[0]
+        : undefined
+
+      return { alias: aliasText, contestedState, document }
     } catch (e) {
       if (e.message !== 'Vote state not found') {
         throw e
