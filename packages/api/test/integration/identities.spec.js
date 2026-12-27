@@ -320,6 +320,56 @@ describe('Identities routes', () => {
       }])
     })
 
+    it('should return ok for a contested name transferred or purchased after the vote', async (t) => {
+      const block = await fixtures.block(knex, { timestamp: new Date(0) })
+      const owner = await fixtures.identity(knex, { block_hash: block.hash, block_height: block.height })
+
+      const transaction = await fixtures.transaction(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        type: StateTransitionEnum.IDENTITY_CREATE,
+        owner: owner.identifier,
+        data: ''
+      })
+      const identity = await fixtures.identity(knex, {
+        block_hash: block.hash,
+        block_height: block.height,
+        state_transition_hash: transaction.hash
+      })
+      const alias = await fixtures.identity_alias(knex,
+        {
+          alias: 'test.dash',
+          identity,
+          state_transition_hash: transaction.hash
+        }
+      )
+
+      t.mock.method(ContestedResourcesController.prototype, 'getContestedResourceVoteState', async () => ({
+        contenders: [],
+        finishedVoteInfo: {
+          wonByIdentityId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+        }
+      }))
+
+      t.mock.method(DocumentsController.prototype, 'query', async () => [{
+        ownerId: new IdentifierWASM(identity.identifier)
+      }])
+
+      const { body } = await client.get(`/identity/${identity.identifier}`)
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+
+      assert.deepEqual(body.aliases, [{
+        alias: alias.alias,
+        contested: true,
+        status: 'ok',
+        timestamp: '1970-01-01T00:00:00.000Z',
+        txHash: alias.state_transition_hash,
+        deleted: false,
+        tombstoned: false
+      }])
+    })
+
     it('should return deleted alias with its flags without querying the platform', async (t) => {
       const block = await fixtures.block(knex, { timestamp: new Date(0) })
       const transaction = await fixtures.transaction(knex, {
