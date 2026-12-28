@@ -15,6 +15,7 @@ import { HorisontalSeparator } from '../ui/separators'
 import { ValueCard } from '../cards'
 import { Badge } from '../ui/Badge'
 import { findActiveAlias } from '../../util'
+import { DocumentListing } from './ListingAction'
 import './DocumentTotalCard.css'
 
 // Untyped JS modules — cast until migrated
@@ -152,6 +153,9 @@ function DocumentTotalCard({ document, rate, className }: DocumentTotalCardProps
           }
         />
 
+        {!document.loading && !document.error && document.data && (
+          <DocumentListing document={document.data} />
+        )}
         <HorisontalSeparator className={'DocumentTotalCard__Separator'} />
 
         <InfoLine

@@ -18,6 +18,10 @@ import type { MarketplaceName } from '../../../types'
 import { findActiveAlias } from '../../../util'
 import { getMarketplaceNames } from '../../../util/Api'
 import { concatDecimal, sliceNumberByDecimals, trimEndZeros } from '../../../util/numbers'
+import { useWallet } from '../../../contexts'
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from '../../../components/ui/Tabs'
+import MyNames from './MyNames'
+import ListingAction from '../../../components/documents/ListingAction'
 import { columnLayout } from './Marketplace.columns'
 
 const storageKey = 'dpns-marketplace'
@@ -89,10 +93,42 @@ const columns: DataListColumn<MarketplaceName>[] = [
     ...columnLayout.timestamp,
     cell: ({ timestamp }) =>
       timestamp ? <TimeDelta showTimestampTooltip endDate={new Date(timestamp)} /> : <NotActive />
+  },
+  {
+    key: 'action',
+    header: 'Action',
+    minWidth: 120,
+    align: 'right',
+    cell: listing =>
+      listing.name ? (
+        <ListingAction key={listing.txHash ?? listing.identifier} listing={listing} />
+      ) : (
+        <NotActive />
+      )
   }
 ]
 
 export default function Marketplace() {
+  const { currentIdentity } = useWallet()
+  return (
+    <Tabs isLazy preserveScroll={false}>
+      <TabList>
+        <Tab>For sale</Tab>
+        <Tab>My names</Tab>
+      </TabList>
+      <TabPanels>
+        <TabPanel>
+          <MarketList />
+        </TabPanel>
+        <TabPanel>
+          <MyNames key={currentIdentity} />
+        </TabPanel>
+      </TabPanels>
+    </Tabs>
+  )
+}
+
+function MarketList() {
   const searchParams = useSearchParams()
   const [preferredMode, setPreferredMode] = useState<ListScrollMode>('continuous')
   useEffect(() => setPreferredMode(readListScrollMode(storageKey)), [])
