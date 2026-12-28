@@ -26,7 +26,7 @@
   padding: var(--pe-space-2) var(--pe-space-5);
 }
 
-.QuorumInfo__InfoLine {
+.InfoLine.QuorumInfo__InfoLine {
   width: 100%;
   justify-content: flex-start;
 }
@@ -42,7 +42,7 @@
     width: 11rem;
   }
 
-  .QuorumInfo__InfoLine {
+  .InfoLine.QuorumInfo__InfoLine {
     justify-content: space-between;
   }
 
