@@ -25,7 +25,7 @@
   z-index: 1;
   overflow: hidden;
   border-radius: 18px;
-  border: 1px solid var(--pe-color-gray-800);
+  border: 1px solid var(--pe-color-divider);
 }
 
 .InfoContainer::before,
@@ -40,12 +40,12 @@
 }
 
 .InfoContainer::before {
-  background: var(--pe-color-gray-675);
+  background: var(--pe-color-panel);
   z-index: -2;
 }
 
 .InfoContainer::after {
-  background: radial-gradient(circle at 0% 100%, var(--pe-color-gray-800) 0, transparent);
+  background: radial-gradient(circle at 0% 100%, var(--pe-color-surface) 0, transparent);
   opacity: var(--pe-opacity-muted);
   z-index: -1;
 }

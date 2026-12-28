@@ -60,7 +60,7 @@
   font-size: 0.5625rem;
   text-transform: uppercase;
   letter-spacing: 0.22em;
-  color: rgba(var(--pe-color-brand-light-rgb), 0.9);
+  color: var(--pe-color-brand-light);
   margin-bottom: 6px;
 }
 .ShieldedPool__Title {
@@ -69,7 +69,7 @@
   font-style: italic;
   font-size: 1.375rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
   margin: 0 0 8px;
 }
 .ShieldedPool__Lede {
@@ -189,7 +189,7 @@
   font-style: italic;
   font-size: clamp(1.5rem, 2.8vw, 2rem);
   line-height: 1;
-  color: #fff;
+  color: var(--pe-color-fg);
   font-variant-numeric: tabular-nums;
   min-width: 4ch;
 }
@@ -299,7 +299,7 @@
   gap: 0.08em;
   font-weight: 700;
   margin-left: 0.15em;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .ShieldedPool__Flow--in b {
   color: #2cffb4;
@@ -406,7 +406,7 @@
   }
 }
 .ShieldedPool__Grid {
-  stroke: rgba(255, 255, 255, 0.05);
+  stroke: var(--home-grid, rgba(255, 255, 255, 0.05));
   stroke-width: 1;
 }
 .ShieldedPool__YTick,
@@ -512,7 +512,7 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(10, 14, 16, 0.95);
+  background: var(--home-inset-bg, rgba(10, 14, 16, 0.95));
   border: 1px solid rgba(var(--pe-color-gray-800-rgb), 0.9);
   font-family: var(--pe-font-mono);
   font-size: 0.75rem;
@@ -533,7 +533,7 @@
   align-items: baseline;
   gap: 12px;
   font-weight: 600;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .ShieldedPool__TipRow strong {
   font-size: 0.875rem;

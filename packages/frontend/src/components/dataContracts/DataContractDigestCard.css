@@ -57,7 +57,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--pe-space-3_5);
-  background: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  background: var(--pe-color-inset);
   border-radius: var(--pe-radius-def);
   container-type: inline-size;
   border-radius: var(--pe-radius-block);
@@ -86,7 +86,7 @@
   justify-content: space-between;
   gap: var(--pe-space-1);
   padding: var(--pe-space-6);
-  background: rgba(var(--pe-color-gray-800-rgb), 0.5);
+  background: var(--pe-color-inset);
   border-radius: var(--pe-radius-def);
   width: 100%;
 }

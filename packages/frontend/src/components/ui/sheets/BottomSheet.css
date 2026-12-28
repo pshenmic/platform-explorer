@@ -1,5 +1,6 @@
 .BottomSheet {
-  background-color: var(--pe-color-gray-650);
+  background-color: var(--pe-color-surface-elevated);
+  color: var(--pe-color-fg);
   display: flex;
   flex-direction: column;
   border-radius: var(--pe-radius-def) var(--pe-space-5) 0 0;
@@ -7,7 +8,7 @@
 
 .BottomSheet:after {
   content: "";
-  background-color: var(--pe-color-gray-650);
+  background-color: var(--pe-color-surface-elevated);
   position: absolute;
   z-index: -1;
   top: 90%;
@@ -45,13 +46,13 @@
 
 @media (hover: hover) and (pointer: fine) {
   .BottomSheet__DragHandle:hover .BottomSheet__DragHandleLine {
-    background-color: var(--pe-color-gray-750);
+    background-color: var(--pe-color-fg);
   }
 }
 
 .BottomSheet__DragHandle:active .BottomSheet__DragHandleLine {
   width: 5.8rem;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-fg);
 }
 
 .BottomSheet__DragHandleLine {
@@ -59,7 +60,7 @@
   max-height: var(--pe-space-5);
   width: 6rem;
   height: var(--pe-space-1);
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-fg-muted);
   border-radius: 0.125rem;
   margin: 0 auto;
   transition: 0.1s;

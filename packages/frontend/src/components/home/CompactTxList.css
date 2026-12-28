@@ -136,7 +136,7 @@
   box-sizing: border-box;
   padding: 7px 12px;
   border-radius: 10px;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   font-family: var(--pe-font-heading);
   font-weight: 700;
   font-size: 12px;
@@ -144,7 +144,7 @@
   text-transform: uppercase;
   text-align: center;
   text-decoration: none;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
@@ -152,8 +152,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .CompactTxList__More:hover {
-    background-color: var(--pe-color-gray-750);
-    color: #fff;
+    background-color: var(--home-inset-bg, var(--pe-color-gray-750));
+    color: var(--pe-color-fg);
   }
 }
 

@@ -339,7 +339,7 @@
 }
 
 .ValidatorPage__SummaryHint a {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   text-decoration: none;
 }
 
@@ -348,7 +348,7 @@
   font-family: var(--pe-font-mono);
   font-size: 0.75rem;
   line-height: 1.3;
-  color: var(--pe-color-gray-400);
+  color: var(--pe-color-fg-muted);
   overflow-wrap: anywhere;
 }
 
@@ -413,7 +413,7 @@
 
 .ValidatorPage a.ValidatorPage__Link[href],
 .ValidatorPage a.ValidatorPage__Link .Identifier__SymbolsContainer {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   text-decoration: none;
   text-decoration-color: currentColor;
   text-decoration-thickness: 1px;
@@ -427,7 +427,7 @@
 
 .ValidatorPage a.ValidatorPage__Link:hover,
 .ValidatorPage a.ValidatorPage__Link:hover .Identifier__SymbolsContainer {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   text-decoration: underline;
   text-decoration-color: currentColor;
 }
@@ -441,7 +441,7 @@
 .ValidatorPage .InfoLine__Title {
   letter-spacing: 0;
   text-transform: none;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 
 .ValidatorPage .InfoLine__Value {
@@ -738,7 +738,7 @@
 
 .ValidatorPage__LoadError button {
   align-self: flex-start;
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   background: transparent;
   border: 0;
   padding: 0;
@@ -1195,7 +1195,7 @@
 }
 
 .ValidatorPage__ServiceEndpoint a {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   text-underline-offset: 3px;
 }
 

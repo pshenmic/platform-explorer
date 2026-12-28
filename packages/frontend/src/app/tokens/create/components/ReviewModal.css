@@ -1,8 +1,8 @@
 .ReviewModal {
-  background-color: #181f22;
+  background-color: var(--pe-color-panel);
   max-width: 648px;
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pe-color-border-subtle);
   border-radius: var(--pe-radius-block);
   padding: var(--pe-space-5) var(--pe-space-6);
   color: var(--pe-color-fg);
@@ -31,7 +31,7 @@
 .ReviewModal__Intro {
   font-size: var(--pe-text-sm);
   margin: 0 0 var(--pe-space-3);
-  color: var(--pe-color-gray-250);
+  color: var(--pe-color-fg-muted);
 }
 .ReviewModal__List {
   list-style: disc;
@@ -39,16 +39,16 @@
   font-family: var(--pe-font-mono);
   font-size: 12px;
   line-height: 150%;
-  color: var(--pe-color-white-100);
+  color: var(--pe-color-fg);
 }
 .ReviewModal__Owner {
   margin-top: var(--pe-space-4);
   font-size: 12px;
   font-family: var(--pe-font-mono);
-  color: var(--pe-color-gray-250);
+  color: var(--pe-color-fg-muted);
 }
 .ReviewModal__OwnerId {
-  color: var(--pe-color-white-100);
+  color: var(--pe-color-fg);
   word-break: break-all;
 }
 .ReviewModal__Tip {

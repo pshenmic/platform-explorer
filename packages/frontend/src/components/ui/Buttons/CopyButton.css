@@ -25,11 +25,11 @@
 }
 
 .CopyButton:hover {
-  color: var(--pe-color-gray-100);
+  color: var(--pe-color-fg-secondary);
 }
 
 .CopyButton:active {
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 
 .CopyButton__Icon {
@@ -38,14 +38,14 @@
   padding: 0.25rem;
   margin: -0.25rem;
   box-sizing: content-box;
-  color: var(--pe-color-gray-250);
+  color: var(--pe-color-fg-muted);
   transition: 0.2s;
 }
 
 .CopyButton:hover .CopyButton__Icon {
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 
 .CopyButton:active .CopyButton__Icon {
-  color: var(--pe-color-gray-100);
+  color: var(--pe-color-fg-secondary);
 }

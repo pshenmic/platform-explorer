@@ -39,19 +39,19 @@
 }
 
 .SubmitButton--brand {
-  background: var(--pe-color-brand-normal);
+  background: var(--pe-color-link);
   color: #fff;
   font-weight: 500;
   text-transform: none;
 }
 
 .SubmitButton--brand:hover:not(:disabled) {
-  background: var(--pe-color-brand-light);
+  background: var(--pe-color-link-hover);
 }
 
 .SubmitButton--blue {
   background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
 }
 
 .SubmitButton--blue:hover:not(:disabled) {
@@ -60,7 +60,7 @@
 
 .SubmitButton--gray {
   background: rgba(255, 255, 255, 0.2);
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 
 .SubmitButton--gray:hover:not(:disabled) {

@@ -33,7 +33,7 @@
   width: 100%;
   left: 0;
   border-radius: var(--pe-radius-def) var(--pe-space-5) 0 0;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   opacity: 1;
   top: 0;
   z-index: 0;
@@ -48,7 +48,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 0 0 var(--pe-space-5) var(--pe-space-5);
-  background: var(--pe-color-gray-675);
+  background: var(--pe-color-panel);
   padding-left: var(--pe-space-3);
 }
 

@@ -31,7 +31,7 @@
   font-style: italic;
   font-size: 1.375rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
   margin: 0 0 6px;
 }
 .GovernanceCard__Lede {

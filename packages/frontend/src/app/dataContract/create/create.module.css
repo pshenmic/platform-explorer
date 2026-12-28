@@ -71,8 +71,8 @@
 }
 
 .btnBlue {
-  background: var(--pe-color-brand-normal);
-  color: var(--pe-color-fg);
+  background: var(--pe-color-link);
+  color: var(--pe-color-white-50);
 }
 
 .btnRed {
@@ -80,14 +80,14 @@
   align-items: center;
   gap: var(--pe-space-1);
   background: rgba(var(--pe-color-red-default-rgb), 0.25);
-  color: var(--pe-color-red-default);
+  color: var(--pe-color-error-text);
 }
 
 .btnPrimary {
   align-self: flex-start;
   min-width: 160px;
-  background: var(--pe-color-brand-normal);
-  color: var(--pe-color-fg);
+  background: var(--pe-color-link);
+  color: var(--pe-color-white-50);
 }
 
 .footer {
@@ -108,5 +108,5 @@
 .footerLink {
   font-size: var(--pe-text-sm);
   white-space: nowrap;
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
 }

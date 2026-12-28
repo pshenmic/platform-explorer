@@ -12,7 +12,7 @@
   border: none;
   font-weight: var(--pe-font-weight-medium);
   text-transform: none;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   cursor: default;
   max-width: 100%;
   white-space: break-spaces;
@@ -28,13 +28,13 @@
   justify-content: center;
   width: var(--pe-space-4);
   height: var(--pe-space-4);
-  background-color: var(--pe-color-gray-700);
+  background-color: var(--pe-color-hover);
   border-radius: var(--pe-radius-sm);
 }
 
 .ActiveFilters__IconContainer:hover {
   cursor: pointer;
-  background-color: var(--pe-color-gray-600);
+  background-color: var(--pe-color-hover);
 }
 
 .ActiveFilters__IconContainer svg {

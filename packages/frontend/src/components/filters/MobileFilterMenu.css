@@ -9,7 +9,7 @@
 
 .MobileFilterMenu__Item,
 .MobileFilterMenu .MultiSelectFilter__Item {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   border-radius: var(--pe-radius-def);
   padding: var(--pe-space-4);
   transition: 0.1s;
@@ -55,7 +55,7 @@
   .MobileFilterMenu__Item:hover,
   .MobileFilterMenu .MultiSelectFilter__Item:hover {
     cursor: pointer;
-    background-color: var(--pe-color-gray-700);
+    background-color: var(--pe-color-hover);
   }
 }
 
@@ -78,13 +78,13 @@
   ):hover
   .Checkbox
   path {
-  fill: var(--pe-color-gray-600);
+  fill: currentColor;
 }
 
 .MobileFilterMenu__Item:active,
 .MobileFilterMenu .MultiSelectFilter__Item:active {
   transform: translateY(1px);
-  background-color: var(--pe-color-gray-700);
+  background-color: var(--pe-color-hover);
 }
 
 .MobileFilterMenu__Item--Active,
@@ -109,7 +109,7 @@
 .MobileFilterMenu .MultiSelectFilter__Item--Active:active,
 .MobileFilterMenu .MultiSelectFilter__Item--Selected:active {
   transform: translateY(1px);
-  background-color: rgba(var(--pe-color-brand-normal-rgb), 0.8);
+  background-color: var(--pe-color-hover);
 }
 
 .MobileFilterMenu__SubmitButton,
@@ -161,7 +161,7 @@
   height: var(--pe-space-4);
   border-radius: var(--pe-radius-sm);
   background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
 }
 
 .MobileFilterMenu__ItemIcon svg {
@@ -191,13 +191,13 @@
   align-items: center;
   padding: var(--pe-space-2);
   border-radius: var(--pe-radius-sm);
-  color: rgba(var(--pe-color-brand-normal-rgb), 0.8);
+  color: var(--pe-color-link);
 }
 
 .MobileFilterMenu__BackButton:hover {
   cursor: pointer;
   background-color: rgba(49, 130, 206, 0.1);
-  color: rgba(var(--pe-color-brand-normal-rgb), 1);
+  color: var(--pe-color-link);
 }
 
 .MobileFilterMenu__Content {

@@ -34,7 +34,7 @@
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
   color: var(--pe-color-fg);
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
   border: 1px solid var(--pe-color-gray-550);
   border-radius: var(--pe-radius-def);
   padding: var(--pe-space-1) var(--pe-space-2);

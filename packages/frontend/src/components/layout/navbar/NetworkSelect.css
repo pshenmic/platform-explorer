@@ -12,7 +12,7 @@
   font-weight: var(--pe-font-weight-normal);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
 }
 
 .NetworkSelect__Button {
@@ -23,7 +23,7 @@
   background-color: rgba(var(--pe-color-brand-normal-rgb), 0.2);
   border: 1px solid rgba(var(--pe-color-brand-normal-rgb), 0.35);
   border-radius: var(--pe-radius-def);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   cursor: pointer;
   font-weight: var(--pe-font-weight-bold);
   font-size: var(--pe-text-sm);
@@ -42,7 +42,7 @@
 }
 
 .NetworkSelect__Button--Arrow {
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   stroke-width: 1.5px;
   transform: rotate(180deg);
   transition: transform ease 0.5s;
@@ -106,13 +106,13 @@
 }
 
 .InternalNavigation__Item:hover {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   color: var(--pe-color-fg);
 }
 
 .InternalNavigation__Item.is-active {
   background-color: rgba(var(--pe-color-brand-normal-rgb), 0.2);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   cursor: default;
 }
 

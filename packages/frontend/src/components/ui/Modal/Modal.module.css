@@ -38,7 +38,7 @@
 }
 
 .dialog {
-  background-color: #181f22;
+  background-color: var(--pe-color-panel);
   max-width: 648px;
   width: 100%;
 }

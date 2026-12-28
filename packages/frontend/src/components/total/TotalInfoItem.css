@@ -178,7 +178,7 @@ Tr:nth-child(10n) .TotalInfoItem__Value--Loading::after {
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--pe-color-gray-900);
+  background-color: var(--pe-color-skeleton);
   border-radius: 5px;
   opacity: 1;
 }

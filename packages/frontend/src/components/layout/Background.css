@@ -23,6 +23,14 @@
   z-index: -1;
 }
 
+[data-theme="light"] .Background {
+  background-color: var(--pe-color-bg);
+}
+
+[data-theme="light"] .Background--Light::before {
+  opacity: 0.08;
+}
+
 .Background--Light::before {
   content: "";
   position: fixed;

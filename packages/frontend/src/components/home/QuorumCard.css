@@ -106,7 +106,7 @@
   margin: 0;
   font-size: 0.6875rem;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.88));
 }
 .QuorumCard__HelpChip {
   flex: 0 0 auto;
@@ -136,7 +136,7 @@
 }
 .QuorumCard__HelpFoot {
   margin: 0;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.55));
   font-size: 0.6875rem;
   line-height: 1.45;
 }
@@ -155,7 +155,7 @@ a.QuorumCard__HelpMark:hover {
   font-style: italic;
   font-size: 1.375rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
   margin: 0;
 }
 .QuorumCard__Lede {
@@ -236,7 +236,7 @@ a.QuorumCard__HelpMark:hover {
   font-weight: 800;
   font-size: 1.125rem;
   line-height: 1;
-  color: #fff;
+  color: var(--pe-color-fg);
   font-variant-numeric: tabular-nums;
 }
 .QuorumCard__Leg.is-on,
@@ -310,7 +310,7 @@ a.QuorumCard__HelpMark:hover {
   font-size: 0.625rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  color: #fff;
+  color: var(--pe-color-fg);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   white-space: nowrap;
@@ -385,7 +385,7 @@ a.QuorumCard__HelpMark:hover {
   background: rgba(255, 255, 255, 0.03);
 }
 .QuorumCard__DiffItem--stay {
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .QuorumCard__DiffItem--join {
   color: #7ad7ff;
@@ -393,7 +393,7 @@ a.QuorumCard__HelpMark:hover {
   background: rgba(122, 215, 255, 0.08);
 }
 .QuorumCard__DiffItem--leave {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.55));
   border-style: dashed;
 }
 .QuorumCard__DiffNote {
@@ -427,13 +427,13 @@ a.QuorumCard__HelpMark:hover {
 }
 .QuorumCard__TipStatus {
   font-weight: 700;
-  color: #fff;
+  color: var(--pe-color-fg);
   line-height: 1.25;
 }
 .QuorumCard__TipCountry {
   margin-top: 2px;
   font-size: 0.6875rem;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.65));
   line-height: 1.3;
 }
 .QuorumCard__TipRow {
@@ -444,12 +444,12 @@ a.QuorumCard__HelpMark:hover {
   line-height: 1.35;
 }
 .QuorumCard__TipRow span {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.55));
   flex-shrink: 0;
 }
 .QuorumCard__TipRow b {
   font-weight: 600;
-  color: #fff;
+  color: var(--pe-color-fg);
   text-align: right;
   min-width: 0;
   word-break: break-word;
@@ -614,7 +614,7 @@ a.QuorumCard__HelpMark:hover {
 }
 .QuorumCard__QCaption b {
   font-weight: 800;
-  color: #fff;
+  color: var(--pe-color-fg);
   font-family: var(--pe-font-heading);
   font-style: italic;
   font-size: 1.125rem;
@@ -834,7 +834,7 @@ a.QuorumCard__HelpMark:hover {
 .QuorumCard__TurnTipBrief {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--pe-color-fg);
   line-height: 1.3;
 }
 .QuorumCard__TurnTipRows {
@@ -844,7 +844,7 @@ a.QuorumCard__HelpMark:hover {
 }
 
 .QuorumCard__QBtn.is-on {
-  color: #fff;
+  color: var(--pe-color-fg);
   border-color: rgba(var(--pe-color-brand-light-rgb), 0.55);
   background: rgba(var(--pe-color-brand-normal-rgb), 0.22);
 }
@@ -855,7 +855,7 @@ a.QuorumCard__HelpMark:hover {
 }
 .QuorumCard__QBtn.is-signed.is-on {
   border-style: dotted;
-  border-color: var(--pe-color-white-50);
+  border-color: var(--pe-color-fg);
   background: rgba(var(--pe-color-white-50-rgb), 0.2);
 }
 @keyframes qSignedDash {
@@ -863,7 +863,7 @@ a.QuorumCard__HelpMark:hover {
     border-color: rgba(var(--pe-color-white-50-rgb), 0.35);
   }
   50% {
-    border-color: var(--pe-color-white-50);
+    border-color: var(--pe-color-fg);
   }
   100% {
     border-color: rgba(var(--pe-color-white-50-rgb), 0.35);
@@ -872,7 +872,7 @@ a.QuorumCard__HelpMark:hover {
 @media (prefers-reduced-motion: reduce) {
   .QuorumCard__QBtn.is-signed {
     animation: none;
-    border-color: var(--pe-color-white-50);
+    border-color: var(--pe-color-fg);
   }
 }
 .QuorumCard__Matrix {
@@ -935,7 +935,7 @@ a.QuorumCard__HelpMark:hover {
 }
 .QuorumCard__Cell--idle .QuorumCard__CellIdx,
 .QuorumCard__Cell--inactive .QuorumCard__CellIdx {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.55));
 }
 @media screen and (max-width: 48em) {
   .QuorumCard__Cell {
@@ -943,10 +943,10 @@ a.QuorumCard__HelpMark:hover {
   }
 }
 .QuorumCard__Stage[data-window="next"] {
-  --q-win: var(--pe-color-yellow-default);
+  --q-win: var(--pe-color-yellow-text);
 }
 .QuorumCard__Stage[data-window="later"] {
-  --q-win: rgba(255, 255, 255, 0.7);
+  --q-win: var(--pe-color-fg-muted);
 }
 .QuorumCard__Cell.is-in-window {
   z-index: 1;
@@ -983,7 +983,7 @@ a.QuorumCard__HelpMark:hover {
   animation: qCarryDash 2.4s ease-in-out 0.4s infinite;
 }
 .QuorumCard__Cell--next .QuorumCard__CellIdx {
-  color: var(--pe-color-yellow-default);
+  color: var(--pe-color-yellow-text);
 }
 @keyframes qCarryDash {
   0%,
@@ -1007,8 +1007,8 @@ a.QuorumCard__HelpMark:hover {
   }
 }
 .QuorumCard__Cell--inactive {
-  --q-fill: 255, 255, 255;
-  background-color: rgba(255, 255, 255, 0.22);
+  --q-fill: var(--pe-color-white-alpha-300-rgb);
+  background-color: rgba(var(--q-fill), 0.22);
 }
 .QuorumCard__Cell--banned,
 .QuorumCard__Cell--invalid {
@@ -1017,7 +1017,7 @@ a.QuorumCard__HelpMark:hover {
 }
 .QuorumCard__Cell--banned .QuorumCard__CellIdx,
 .QuorumCard__Cell--invalid .QuorumCard__CellIdx {
-  color: var(--pe-color-red-default);
+  color: var(--pe-color-error-text);
 }
 .QuorumCard__Cell--idle {
   background-color: rgba(255, 255, 255, 0.06);
@@ -1045,7 +1045,7 @@ a.QuorumCard__HelpMark:hover {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: rgba(24, 31, 34, 0.62);
+  background: var(--home-inset-bg, rgba(24, 31, 34, 0.62));
   z-index: 0;
 }
 .QuorumCard__Cell.is-done:not(.is-proposer) .QuorumCard__CellIdx {
@@ -1096,7 +1096,7 @@ a.QuorumCard__HelpMark:hover {
   display: block;
   padding: 8px 8px 6px;
   pointer-events: none;
-  background: var(--pe-color-gray-900);
+  background: var(--pe-color-bg);
 }
 .QuorumCard__HostSearchLabel {
   position: absolute;
@@ -1112,8 +1112,8 @@ a.QuorumCard__HelpMark:hover {
   padding: 7px 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-  background: var(--pe-color-gray-800);
-  color: #fff;
+  background: var(--pe-color-surface);
+  color: var(--pe-color-fg);
   font-family: var(--pe-font-mono);
   font-size: 0.75rem;
   line-height: 1.3;
@@ -1197,7 +1197,7 @@ a.QuorumCard__HelpMark:hover {
   font-family: var(--pe-font-heading);
   font-style: italic;
   font-weight: 800;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .QuorumCard__HostsFoldCount::after {
   content: "";
@@ -1380,7 +1380,7 @@ a.QuorumCard__HelpMark:hover {
   font-family: var(--pe-font-mono);
   font-size: 0.75rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--pe-color-fg);
   white-space: nowrap;
 }
 .QuorumCard__RailNums {
@@ -1395,7 +1395,7 @@ a.QuorumCard__HelpMark:hover {
   font-style: italic;
   font-weight: 800;
   font-size: 1.125rem;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .QuorumCard__RailNums em {
   font-family: var(--pe-font-mono);
@@ -1421,7 +1421,7 @@ a.QuorumCard__HelpMark:hover {
   color: var(--pe-color-yellow-default);
 }
 .QuorumCard__Rail--inactive {
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--home-secondary-ink, rgba(255, 255, 255, 0.22));
 }
 .QuorumCard__Rail--banned {
   color: var(--pe-color-red-default);

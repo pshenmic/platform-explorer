@@ -101,7 +101,7 @@
   font-weight: var(--pe-font-weight-bold);
   font-style: italic;
   letter-spacing: 0.04em;
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
   margin: 0 0 10px;
 }
 .HomeHero__Title {
@@ -131,8 +131,8 @@
   display: inline-block;
   max-width: 100%;
   padding: 0.04em 0.1em 0.06em 0.04em;
-  color: #fff;
-  -webkit-text-fill-color: #fff;
+  color: var(--pe-color-fg);
+  -webkit-text-fill-color: var(--pe-color-fg);
   background: none;
   text-shadow: none;
 }
@@ -142,7 +142,7 @@
   font-weight: 700;
   font-size: 1.125rem;
   line-height: 1.3;
-  color: #fff;
+  color: var(--pe-color-fg);
   margin: 0 0 12px;
 }
 @media screen and (max-width: 48em) {
@@ -292,7 +292,7 @@
   font-style: italic;
   font-size: 1.5rem;
   line-height: 1;
-  color: #fff;
+  color: var(--pe-color-fg);
   text-shadow: 0 0 12px rgba(var(--pe-color-brand-normal-rgb), 0.45);
   transition:
     color 0.15s,
@@ -373,7 +373,7 @@
   font-style: italic;
   font-size: 1.125rem;
   line-height: 1.15;
-  color: #fff;
+  color: var(--pe-color-fg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -411,7 +411,7 @@
   font-style: italic;
   font-size: 1.125rem;
   line-height: 1.15;
-  color: #fff;
+  color: var(--pe-color-fg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -461,7 +461,7 @@
 .HomeHero__StatusValue {
   font-size: 0.8125rem;
   font-family: var(--pe-font-mono);
-  color: #fff;
+  color: var(--pe-color-fg);
   display: inline-flex;
   align-items: center;
 }
@@ -528,7 +528,7 @@
   font-style: italic;
   font-size: 1.75rem;
   line-height: 1;
-  color: #fff;
+  color: var(--pe-color-fg);
   text-shadow: 0 0 12px rgba(var(--pe-color-brand-normal-rgb), 0.45);
   transition: color 0.15s;
 }
@@ -689,7 +689,7 @@
   font-style: italic;
   font-size: 2.25rem;
   line-height: 1.1;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .HomeHero__Height--epoch {
   font-size: 2rem;
@@ -814,7 +814,7 @@
   font-style: italic;
   font-size: 1.35rem;
   line-height: 1.15;
-  color: #fff;
+  color: var(--pe-color-fg);
   white-space: nowrap;
   overflow: visible;
 }

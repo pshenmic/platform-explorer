@@ -35,7 +35,7 @@
   font-weight: 700;
   line-height: 24px;
   letter-spacing: 0.02em;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 .DataList__Total {
   font-family: var(--pe-font-heading);
@@ -43,7 +43,7 @@
   font-weight: 600;
   line-height: 24px;
   letter-spacing: 0.04em;
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
   font-variant-numeric: tabular-nums;
 }
 .DataList__TitleExtra {
@@ -76,10 +76,10 @@
   height: 24px;
   max-width: 16rem;
   padding: 0 6px 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pe-color-border-subtle);
   border-radius: 999px;
-  background: var(--pe-color-gray-800);
-  color: var(--pe-color-gray-200);
+  background: var(--pe-color-surface);
+  color: var(--pe-color-fg-secondary);
   font-family: var(--pe-font-heading);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -94,7 +94,7 @@
   flex-shrink: 0;
   background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
   border-color: rgba(var(--pe-color-brand-normal-rgb), 0.35);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   padding-right: 8px;
@@ -102,7 +102,7 @@
 .DataList__FilterChip--Clear:hover {
   background: rgba(var(--pe-color-brand-light-rgb), 0.22);
   border-color: rgba(var(--pe-color-brand-light-rgb), 0.45);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
 }
 .DataList__FilterChipLabel {
   min-width: 0;
@@ -199,7 +199,7 @@
   font-weight: 600;
   font-size: 0.5625rem;
   letter-spacing: 0.14em;
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
 }
 .DataList--feed .DataList__Head .DataList__HeadCell {
   background: transparent;
@@ -265,10 +265,10 @@
   font-size: var(--pe-text-sm);
   line-height: 1.2;
   text-transform: uppercase;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
 }
 .DataList__Head .DataList__HeadCell {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   border-top: 1px solid transparent;
   border-bottom: 1px solid transparent;
 }
@@ -339,7 +339,7 @@
 }
 .DataList__HeadMenuBtn--Filtered {
   opacity: 1;
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
 }
 .DataList__HeadMenuIcon {
   display: block;
@@ -385,11 +385,11 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .DataList__HeadCell--Sortable:hover {
-    color: #fff;
+    color: var(--pe-color-fg);
   }
 }
 .DataList__HeadCell--Active {
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .DataList__SortIcon {
   flex-shrink: 0;
@@ -402,10 +402,10 @@
   flex-shrink: 0;
 }
 .DataList__Row {
-  --DataList-row-bg: rgba(var(--pe-color-gray-800-rgb), 0.5);
-  --DataList-row-border: var(--pe-color-gray-750);
+  --DataList-row-bg: var(--pe-color-inset);
+  --DataList-row-border: var(--pe-color-divider);
   --DataList-row-radius: 10px;
-  color: var(--pe-color-gray-100);
+  color: var(--pe-color-fg-secondary);
   font-family: var(--pe-font-mono);
   font-size: 0.75rem;
   line-height: 18px;
@@ -470,7 +470,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .DataList__Row:hover > .DataList__Cell {
-    background-color: var(--pe-color-gray-750);
+    background-color: var(--pe-color-hover);
   }
 }
 .DataList__Row:active {
@@ -531,7 +531,7 @@
 .DataList__Row__Column--Timestamp {
   font-family: var(--pe-font-mono);
   white-space: nowrap;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .DataList__Row--Timestamp,
 .DataList__Row--Timestamp .DateBlock__Date,
@@ -582,7 +582,7 @@
   border-spacing: 0;
 }
 .DataList--pinFirst .DataList__Head .DataList__HeadCell {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
 }
 .DataList--pinFirst .DataList__Head .DataList__HeadCell--pin {
   z-index: 10;
@@ -594,10 +594,10 @@
   border-radius: 0 10px 10px 0;
 }
 .DataList--pinFirst .DataList__Head--light .DataList__HeadCell {
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
 }
 .DataList--pinFirst .DataList__Row {
-  --DataList-row-bg: rgb(38, 46, 50);
+  --DataList-row-bg: var(--pe-color-row-solid);
 }
 .DataList--pinFirst .DataList__Row:active {
   transform: none;
@@ -614,11 +614,11 @@
 .DataList--pinFirst .DataList__Cell--pin {
   position: sticky;
   left: 0;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
 }
 .DataList--pinFirst .DataList__Row > .DataList__Cell--pin {
   z-index: 3;
-  background-color: rgb(38, 46, 50);
+  background-color: var(--pe-color-row-solid);
 }
 .DataList--pinFirst .DataList__Cell--pin::after {
   content: "";
@@ -643,7 +643,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .DataList--pinFirst .DataList__Row:hover > .DataList__Cell--pin {
-    background-color: var(--pe-color-gray-750);
+    background-color: var(--pe-color-hover);
   }
 }
 
@@ -737,7 +737,7 @@
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
   line-height: 1;
 }
 .DataList__Entity {
@@ -813,7 +813,7 @@
   min-width: 0;
   margin-top: 8px;
   padding: 4px 0;
-  color: var(--pe-color-gray-400);
+  color: var(--pe-color-fg-muted);
   font-family: var(--pe-font-heading);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
@@ -857,16 +857,16 @@
 }
 .DataList__PagerBtn:hover:not(:disabled),
 .DataList__PagerSelect:hover:not(:disabled) {
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
 }
 .DataList__PagerBtn--On,
 .DataList__PagerBtn--On:hover:not(:disabled) {
   background: rgba(var(--pe-color-brand-light-rgb), 0.12);
   border-color: rgba(var(--pe-color-brand-light-rgb), 0.24);
-  color: var(--pe-color-brand-light);
+  color: var(--pe-color-link-hover);
 }
 .DataList__PagerEllipsis {
-  color: var(--pe-color-gray-400);
+  color: var(--pe-color-fg-muted);
   padding: 0 4px;
   min-width: 24px;
   border-color: transparent;
@@ -888,7 +888,7 @@
   padding: 4px;
   border: 1px solid var(--DataList-row-border);
   border-radius: 8px;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 .DataList__PagerOption {
@@ -960,7 +960,7 @@
   gap: 8px;
   min-width: 0;
   overflow: hidden;
-  color: var(--pe-color-gray-400);
+  color: var(--pe-color-fg-muted);
   font-family: var(--pe-font-heading);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -970,7 +970,7 @@
   font-variant-numeric: tabular-nums;
 }
 .DataList__StatusHint {
-  color: var(--pe-color-gray-500);
+  color: var(--pe-color-fg-subtle);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   font-size: 0.625rem;
@@ -979,10 +979,10 @@
   flex-shrink: 0;
   height: 24px;
   padding: 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pe-color-border-subtle);
   border-radius: 999px;
-  background: var(--pe-color-gray-800);
-  color: var(--pe-color-gray-200);
+  background: var(--pe-color-surface);
+  color: var(--pe-color-fg-secondary);
   font-family: var(--pe-font-heading);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -1011,7 +1011,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--pe-color-gray-300);
+  color: var(--pe-color-fg-muted);
   cursor: pointer;
 }
 .DataList__PageBtn:hover:not(:disabled) {
@@ -1026,7 +1026,7 @@
   min-width: 0;
   padding: 0 4px;
   text-align: center;
-  color: var(--pe-color-gray-300);
+  color: var(--pe-color-fg-muted);
   font-family: var(--pe-font-heading);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -1039,9 +1039,9 @@
   align-items: center;
   height: 24px;
   padding: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pe-color-border-subtle);
   border-radius: 999px;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
 }
 .DataList__ModeBtn {
   height: 20px;
@@ -1049,7 +1049,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--pe-color-gray-400);
+  color: var(--pe-color-fg-muted);
   font-family: var(--pe-font-heading);
   font-size: 0.625rem;
   font-weight: 700;
@@ -1059,8 +1059,8 @@
   cursor: pointer;
 }
 .DataList__ModeBtn--On {
-  background: rgba(var(--pe-color-brand-normal-rgb), 0.2);
-  color: var(--pe-color-brand-light);
+  background: rgba(var(--pe-color-brand-normal-rgb), 0.14);
+  color: var(--pe-color-link-hover);
 }
 .DataList__Sentinel {
   height: 1px;
@@ -1138,7 +1138,7 @@
   width: 100%;
   padding: var(--pe-space-2) var(--pe-space-3);
   cursor: pointer;
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
   font-family: var(--pe-font-heading);
   font-style: italic;
   font-weight: var(--pe-font-weight-extrabold);
@@ -1177,7 +1177,7 @@
   box-sizing: border-box;
   padding: 7px 12px;
   border-radius: 10px;
-  background-color: var(--pe-color-gray-800);
+  background-color: var(--pe-color-surface);
   font-family: var(--pe-font-heading);
   font-weight: 700;
   font-size: 12px;
@@ -1185,15 +1185,15 @@
   text-transform: uppercase;
   text-align: center;
   text-decoration: none;
-  color: var(--pe-color-white-50);
+  color: var(--pe-color-fg);
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .DataList__ShowMore:hover {
-    background-color: var(--pe-color-gray-750);
-    color: #fff;
+    background-color: var(--pe-color-hover);
+    color: var(--pe-color-fg);
   }
 }
 .DataList__ShowMore:active {
@@ -1263,7 +1263,7 @@
   position: sticky;
   top: 0;
   z-index: 12;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
 }
 .DataList--contained .DataList__Scroll:focus-visible {
   outline: 2px solid var(--pe-color-brand-light);

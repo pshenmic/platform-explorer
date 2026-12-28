@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { json } from '@codemirror/lang-json'
-import { oneDark } from '@codemirror/theme-one-dark'
-import { EditorView } from '@codemirror/view'
+import { editorTheme, useEditorTheme } from 'src/components/data/editorTheme'
 import { useTokenWizard } from '../../TokenWizardContext'
 import type {
   HistoryFlags,
@@ -16,29 +15,7 @@ import { buildTokenConfiguration } from '../../buildTokenConfiguration'
 import type { PreviewView } from '../../CreateTokenPage'
 import FaqView from './FaqView'
 
-// Same palette override as /dataContract/create SchemaField — Platform Explorer dark.
-const platformTheme = EditorView.theme({
-  '&': {
-    backgroundColor: '#2E393D',
-    border: '1px solid #404E53',
-    borderRadius: '0.375rem',
-    overflow: 'hidden',
-    fontSize: '12px'
-  },
-  '.cm-gutters': {
-    backgroundColor: '#1F2528',
-    borderRight: '1px solid #404E53',
-    color: '#6B7780'
-  },
-  '.cm-activeLineGutter': {
-    backgroundColor: 'transparent'
-  },
-  '.cm-activeLine': {
-    backgroundColor: 'transparent'
-  }
-})
-
-const editableExtensions = [json(), platformTheme]
+const editableExtensions = [json(), editorTheme]
 
 const basicSetup = {
   lineNumbers: true,
@@ -206,6 +183,7 @@ interface JsonPreviewProps {
 }
 
 function JsonPreview({ view, onViewChange }: JsonPreviewProps) {
+  const theme = useEditorTheme()
   const { form, setField } = useTokenWizard()
   const configuration = useMemo(() => buildTokenConfiguration(form), [form])
   const code = useMemo(() => JSON.stringify(configuration, null, 2), [configuration])
@@ -275,7 +253,7 @@ function JsonPreview({ view, onViewChange }: JsonPreviewProps) {
           <CodeMirror
             value={editorValue}
             extensions={editableExtensions}
-            theme={oneDark}
+            theme={theme}
             basicSetup={basicSetup}
             onChange={handleChange}
             onFocus={() => {

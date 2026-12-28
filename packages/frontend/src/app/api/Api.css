@@ -32,7 +32,7 @@
   max-width: 100%;
   overflow-x: auto;
   padding: var(--pe-space-4);
-  border: 1px solid var(--pe-color-gray-800);
+  border: 1px solid var(--pe-color-divider);
   border-radius: var(--pe-radius-lg);
   background: var(--pe-color-bg);
   font-size: var(--pe-text-sm);
@@ -70,7 +70,7 @@
 .ApiNavigation__Toggle {
   display: none;
   padding: var(--pe-space-3);
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -80,7 +80,7 @@
   max-height: calc(100dvh - 11rem);
   overflow-y: auto;
   padding: var(--pe-space-3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pe-color-border-subtle);
   border-radius: var(--pe-radius-block);
   background: var(--pe-color-bg);
 }
@@ -114,7 +114,7 @@
   width: 100%;
   min-width: 0;
   padding: var(--pe-space-2);
-  border: 1px solid var(--pe-color-gray-800);
+  border: 1px solid var(--pe-color-divider);
   border-radius: var(--pe-radius-lg);
   background: var(--pe-color-bg);
   color: var(--pe-color-fg);
@@ -135,12 +135,12 @@
   overflow-wrap: anywhere;
 }
 .ApiNavigation a:hover {
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
   background: rgba(0, 141, 228, 0.08);
 }
 .ApiExample {
   margin-block: var(--pe-space-4);
-  border: 1px solid var(--pe-color-gray-800);
+  border: 1px solid var(--pe-color-divider);
   border-radius: var(--pe-radius-lg);
   background: var(--pe-color-bg);
   overflow: hidden;
@@ -152,7 +152,7 @@
   padding: var(--pe-space-2) var(--pe-space-4);
   gap: var(--pe-space-3);
   min-height: 52px;
-  border-bottom: 1px solid var(--pe-color-gray-800);
+  border-bottom: 1px solid var(--pe-color-divider);
   color: var(--pe-color-fg-muted);
   font-size: var(--pe-text-sm);
 }
@@ -180,8 +180,8 @@
   padding: 7px 12px;
   border: 0;
   border-radius: 10px;
-  background: var(--pe-color-gray-800);
-  color: var(--pe-color-white-50);
+  background: var(--pe-color-surface);
+  color: var(--pe-color-fg);
   font-family: var(--pe-font-heading);
   font-weight: 700;
   font-size: 12px;
@@ -194,8 +194,8 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .ApiExample__Toggle:hover {
-    background: var(--pe-color-gray-750);
-    color: #fff;
+    background: var(--pe-color-hover);
+    color: var(--pe-color-fg);
   }
 }
 .Api :is(button, input, a, pre):focus-visible {
@@ -217,7 +217,7 @@
     display: flex;
     justify-content: space-between;
     width: 100%;
-    border: 1px solid var(--pe-color-gray-800);
+    border: 1px solid var(--pe-color-divider);
     border-radius: var(--pe-radius-lg);
     min-height: 44px;
     align-items: center;
@@ -238,7 +238,7 @@
 .ApiConnection {
   margin-bottom: var(--pe-space-6);
   padding-bottom: var(--pe-space-4);
-  border-bottom: 1px solid var(--pe-color-gray-800);
+  border-bottom: 1px solid var(--pe-color-divider);
 }
 .ApiConnection__Heading,
 .ApiConnection__Address {
@@ -254,7 +254,7 @@
 }
 .ApiConnection__Network {
   text-transform: uppercase;
-  color: var(--pe-color-brand-normal);
+  color: var(--pe-color-link);
   font-size: var(--pe-text-sm);
 }
 .ApiConnection p {
@@ -279,7 +279,7 @@
 }
 .ApiRequest__Actions button[aria-pressed="true"] {
   color: var(--pe-color-fg);
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
   font-weight: 600;
 }
 
@@ -363,9 +363,9 @@
 }
 .ApiEndpoint {
   margin-bottom: var(--pe-space-4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--pe-color-border-subtle);
   border-radius: var(--pe-radius-block);
-  background: rgba(24, 31, 34, 0.2);
+  background: var(--pe-color-panel-soft);
   scroll-margin-top: 6rem;
 }
 .ApiEndpoint > summary {
@@ -423,7 +423,7 @@
   font-size: var(--pe-text-sm);
 }
 .ApiEndpoint__Body {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--pe-color-border-subtle);
   padding: var(--pe-space-6);
   min-width: 0;
 }
@@ -451,7 +451,7 @@
 .ApiNavigation a[aria-current="location"] {
   color: var(--pe-color-fg);
   font-weight: 700;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
 }
 .Api .Markdown a {
   color: var(--pe-color-fg);
@@ -462,7 +462,7 @@
   font-family: var(--pe-font-heading);
   margin: 2rem 0 1rem;
   padding: 0 0 0.5rem;
-  border-bottom: 1px solid var(--pe-color-gray-800);
+  border-bottom: 1px solid var(--pe-color-divider);
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
@@ -472,13 +472,8 @@
   background: #e6ecef;
 }
 
-.ApiEndpoint__Copy.CopyButton {
-  position: static;
-  flex-shrink: 0;
-}
-
 .Api .CopyButton {
-  position: static;
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: var(--pe-radius-lg);
@@ -508,7 +503,7 @@
 .ApiEndpoint .Markdown :not(pre) > code {
   padding: 2px 5px;
   border-radius: 4px;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
   font-size: 0.875em;
   font-weight: 500;
   box-decoration-break: clone;
@@ -533,7 +528,7 @@
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  border: 1px solid var(--pe-color-gray-800);
+  border: 1px solid var(--pe-color-divider);
   border-radius: var(--pe-radius-lg);
 }
 
@@ -603,7 +598,7 @@
     display: grid;
     padding: var(--pe-space-4);
     gap: var(--pe-space-2);
-    border-bottom: 1px solid var(--pe-color-gray-800);
+    border-bottom: 1px solid var(--pe-color-divider);
   }
   .ApiEndpoint .Markdown tbody tr:last-child {
     border-bottom: 0;

@@ -1,8 +1,8 @@
 .InfoBlock {
   backdrop-filter: blur(44px);
   border-radius: var(--pe-radius-block);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(24, 31, 34, 0.2);
+  border: 1px solid var(--pe-color-border-subtle);
+  background: var(--pe-color-panel-soft);
   box-shadow: 2px 2px var(--pe-color-brand-normal);
   position: relative;
   z-index: 1;
@@ -29,7 +29,7 @@
   height: 100%;
   top: 0;
   left: 0;
-  background-color: #181f22;
+  background-color: var(--pe-color-panel);
   opacity: var(--pe-opacity-subtle);
 }
 
@@ -52,16 +52,16 @@
 .InfoBlock--Green {
   backdrop-filter: blur(44px);
   border-radius: var(--pe-radius-block);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(24, 31, 34, 0.2);
+  border: 1px solid var(--pe-color-border-subtle);
+  background: var(--pe-color-panel-soft);
   box-shadow: 2px 2px var(--pe-color-green-default);
 }
 
 .InfoBlock--Red {
   backdrop-filter: blur(44px);
   border-radius: var(--pe-radius-block);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(24, 31, 34, 0.2);
+  border: 1px solid var(--pe-color-border-subtle);
+  background: var(--pe-color-panel-soft);
   box-shadow: 2px 2px var(--pe-color-red-default);
 }
 

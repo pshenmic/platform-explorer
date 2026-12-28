@@ -37,7 +37,7 @@
   font-weight: var(--pe-font-weight-bold);
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  background: var(--pe-color-gray-750);
+  background: var(--pe-color-surface);
   color: var(--pe-color-fg);
 }
 
@@ -54,8 +54,8 @@
 }
 
 .TimeframeSelector__Button--Active {
-  background-color: var(--pe-color-fg);
-  color: var(--pe-color-brand-normal);
+  background-color: var(--pe-color-action);
+  color: var(--pe-color-on-action);
 }
 
 @media screen and (max-width: 555px) {

@@ -86,7 +86,7 @@
   height: 100%;
 }
 .MetricChart__GhostGrid {
-  stroke: rgba(255, 255, 255, 0.06);
+  stroke: var(--home-grid, rgba(255, 255, 255, 0.06));
   stroke-width: 1px;
 }
 .MetricChart__GhostLine {
@@ -117,7 +117,7 @@
   }
 }
 .MetricChart__Grid {
-  stroke: rgba(255, 255, 255, 0.06);
+  stroke: var(--home-grid, rgba(255, 255, 255, 0.06));
   stroke-width: 1;
 }
 .MetricChart__Tick {
@@ -173,14 +173,14 @@
   padding: 4px 8px;
   border-radius: 6px;
   white-space: nowrap;
-  background: var(--pe-color-gray-800);
+  background: var(--pe-color-surface);
   border: 1px solid rgba(var(--pe-color-brand-normal-rgb), 0.4);
   z-index: 2;
 }
 .MetricChart__TipValue {
   font-family: var(--pe-font-mono);
   font-size: 0.75rem;
-  color: #fff;
+  color: var(--pe-color-fg);
 }
 .MetricChart__TipDate {
   font-size: 0.5625rem;

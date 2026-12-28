@@ -39,7 +39,7 @@
   overflow: auto;
   font-family: var(--pe-font-mono);
   font-size: var(--pe-text-sm);
-  background: var(--pe-color-gray-900);
+  background: var(--pe-color-bg);
 }
 
 @container (max-width: 600px) {
