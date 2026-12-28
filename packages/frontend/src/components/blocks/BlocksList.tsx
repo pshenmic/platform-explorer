@@ -117,7 +117,7 @@ function BlocksList({
       filterPlaceholder: 'Block Hash',
       cell: ({ header }: any) =>
         typeof header?.hash === 'string' ? (
-          <Identifier ellipsis={true} copyButton={true}>
+          <Identifier href={`/block/${header.hash}`} ellipsis={true} copyButton={true}>
             {header.hash}
           </Identifier>
         ) : null

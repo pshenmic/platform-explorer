@@ -3,24 +3,11 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import * as Api from '../../util/Api'
 import DataContractsList from '../../components/dataContracts/DataContractsList'
-import {
-  readListScrollMode,
-  writeListScrollMode,
-  type ListScrollMode
-} from '../../components/ui/lists/DataList/listScrollMode'
+import { useListPagination } from '../../hooks/useListPagination'
 import { ErrorMessageBlock } from '@components/Errors'
 import { fetchHandlerSuccess, fetchHandlerError } from '../../util'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { DataContract, LoadableState, PaginatedResultSet } from '../../types'
 import './DataContractsPage.css'
-
-const paginateConfig = {
-  pageSize: {
-    default: 25,
-    values: [10, 25, 50, 75, 100]
-  },
-  defaultPage: 1
-}
 
 type QueryFilters = Record<string, string | number | boolean | string[] | null | undefined>
 const IDENTIFIER_RE = /^[A-Za-z0-9]{43,44}$/
@@ -115,38 +102,33 @@ function isEmptyFilterValue(value: unknown) {
   return false
 }
 
-function DataContractsLayout() {
+function DataContractsLayout({ initialPage }: { initialPage?: PaginatedResultSet<DataContract> }) {
   const [contracts, setContracts] = useState<LoadableState<PaginatedResultSet<DataContract>>>({
-    data: {} as PaginatedResultSet<DataContract>,
-    loading: true,
+    data: initialPage ?? null,
+    loading: !initialPage,
     error: false
   })
-  const [total, setTotal] = useState(1)
-  const [pageSize, setPageSize] = useState(paginateConfig.pageSize.default)
-  const [currentPage, setCurrentPage] = useState(0)
-  const [scrollMode, setScrollMode] = useState<ListScrollMode>('continuous')
+  const [total, setTotal] = useState(initialPage?.pagination.total ?? 1)
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    scrollMode,
+    onScrollModeChange,
+    pageHref
+  } = useListPagination('dataContracts')
   const [loadingMore, setLoadingMore] = useState(false)
-  const [systemItems, setSystemItems] = useState<DataContract[]>([])
   const fetchGen = useRef(0)
+  const hasInitialPage = useRef(Boolean(initialPage))
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>({})
   const [columnFilters, setColumnFilters] = useState<Record<string, unknown>>({})
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   useEffect(() => {
-    setScrollMode(readListScrollMode('dataContracts'))
-  }, [])
-
-  useEffect(() => {
-    Api.getDataContracts(1, 12, 'desc', 'block_height', { is_system: 'true' }).then(res => {
-      setSystemItems(res.resultSet)
-    })
-  }, [])
-
-  useEffect(() => {
+    if (!scrollMode) return
     const gen = ++fetchGen.current
+    if (gen === 1 && hasInitialPage.current) return
     const replace = scrollMode === 'pages' || currentPage === 0
     if (replace) {
       setContracts(prev => ({ ...prev, loading: true, error: false }))
@@ -161,7 +143,6 @@ function DataContractsLayout() {
     const listFilters: QueryFilters = { ...filters }
     delete listFilters.identifier
     delete listFilters.name
-    if (listFilters.is_system == null) listFilters.is_system = 'false'
 
     const request = identifier
       ? Api.getDataContractByIdentifier(identifier).then(contract => ({
@@ -227,32 +208,6 @@ function DataContractsLayout() {
       })
   }, [currentPage, pageSize, filters, scrollMode, retryKey])
 
-  useEffect(() => {
-    setPageSize(
-      parseInt(searchParams.get('page-size') || '', 10) || paginateConfig.pageSize.default
-    )
-    if (scrollMode !== 'pages') return
-    const page = parseInt(searchParams.get('page') || '', 10) || paginateConfig.defaultPage
-    setCurrentPage(Math.max(page - 1, 0))
-  }, [searchParams, pathname, scrollMode])
-
-  useEffect(() => {
-    const urlParameters = new URLSearchParams(Array.from(searchParams.entries()))
-    if (pageSize === paginateConfig.pageSize.default) {
-      urlParameters.delete('page-size')
-    } else {
-      urlParameters.set('page-size', String(pageSize))
-    }
-    if (scrollMode === 'pages' && currentPage + 1 !== paginateConfig.defaultPage) {
-      urlParameters.set('page', String(currentPage + 1))
-    } else {
-      urlParameters.delete('page')
-    }
-    const next = urlParameters.toString()
-    const href = next ? `${pathname}?${next}` : pathname
-    router.replace(href, { scroll: false })
-  }, [currentPage, pageSize, scrollMode])
-
   const onColumnFilterChange = (key: string, value: unknown) => {
     setColumnFilters(prev => {
       if (isEmptyFilterValue(value)) {
@@ -281,28 +236,17 @@ function DataContractsLayout() {
     return () => window.clearTimeout(id)
   }, [columnFilters])
 
-  const onScrollModeChange = useCallback((mode: ListScrollMode) => {
-    writeListScrollMode('dataContracts', mode)
-    setScrollMode(mode)
-    setCurrentPage(0)
-  }, [])
-
   const onLoadMore = useCallback(() => {
     setCurrentPage(page => page + 1)
   }, [])
 
-  const includeSystem = filters.is_system == null && !filters.identifier && !filters.name
   const pageItems = contracts.data?.resultSet ?? []
-  const pageCount = Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
-  const atEnd = scrollMode === 'pages' ? currentPage + 1 >= pageCount : pageItems.length >= total
-  const listItems =
-    includeSystem && atEnd && systemItems.length > 0 ? [...pageItems, ...systemItems] : pageItems
-  const displayTotal = total + (includeSystem ? systemItems.length : 0)
 
   const paging = {
-    mode: scrollMode,
+    mode: scrollMode ?? (currentPage > 0 ? 'pages' : 'continuous'),
+    pageHref,
     onModeChange: onScrollModeChange,
-    total: displayTotal,
+    total,
     pageSize,
     page: currentPage,
     onPageChange: setCurrentPage,
@@ -324,7 +268,7 @@ function DataContractsLayout() {
           </div>
         ) : null}
         <DataContractsList
-          dataContracts={listItems}
+          dataContracts={pageItems}
           loading={contracts.loading && (scrollMode === 'pages' || pageItems.length === 0)}
           filterValues={columnFilters}
           onFilterChange={onColumnFilterChange}

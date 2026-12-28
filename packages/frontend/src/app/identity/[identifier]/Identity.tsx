@@ -1,5 +1,6 @@
 'use client'
 
+import { useEntity } from 'src/hooks/useEntity'
 import { useState, useEffect } from 'react'
 import * as Api from '../../../util/Api'
 import TransactionsList from '../../../components/transactions/TransactionsList'
@@ -39,11 +40,9 @@ function Identity({ identifier }: IdentityProps) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { setBreadcrumbs } = useBreadcrumbs()
-  const [identity, setIdentity] = useState<LoadableState<IdentityType>>({
-    data: {} as IdentityType,
-    loading: true,
-    error: false
-  })
+  const identity = useEntity<IdentityType>(['identity', identifier], () =>
+    Api.getIdentity(identifier)
+  )
   const [txFilters, setTxFilters] = useState<Record<string, unknown>>({})
   const [txColumnFilters, setTxColumnFilters] = useState<Record<string, unknown>>({})
   const [txToolbarTarget, setTxToolbarTarget] = useState<HTMLDivElement | null>(null)
@@ -105,14 +104,10 @@ function Identity({ identifier }: IdentityProps) {
   }, [setBreadcrumbs, identifier])
 
   useEffect(() => {
-    Api.getIdentity(identifier)
-      .then(paginatedTransactions => fetchHandlerSuccess(setIdentity, paginatedTransactions))
-      .catch(err => fetchHandlerError(setIdentity, err))
-
     Api.getRate()
       .then(res => fetchHandlerSuccess(setRate, res))
       .catch(err => fetchHandlerError(setRate, err))
-  }, [identifier])
+  }, [])
 
   const dataContracts = useIdentityList(
     'contracts',

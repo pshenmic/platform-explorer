@@ -71,7 +71,7 @@ function TransactionsList({
       cell: (tx: Transaction) =>
         tx?.hash ? (
           <span className={'DataList__Entity'}>
-            <Identifier ellipsis={true} copyButton={true}>
+            <Identifier href={`/transaction/${tx.hash}`} ellipsis={true} copyButton={true}>
               {tx.hash}
             </Identifier>
           </span>

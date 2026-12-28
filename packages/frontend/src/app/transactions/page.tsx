@@ -1,26 +1,19 @@
-import type { Metadata } from 'next'
+import { loadListPage, transactionSummaries } from '../serverData'
+import ListMetadata from '../ListMetadata'
+import type { ListRouteProps } from '../pageMetadata'
 import Transactions from './Transactions'
 
-export const metadata: Metadata = {
-  title: 'Transactions — Dash Platform Explorer',
-  description: 'Identities on Dash Platform. The Identifier, Date of Creation',
-  keywords: ['Dash', 'platform', 'explorer', 'blockchain', 'Identities'],
-  applicationName: 'Dash Platform Explorer'
+export default async function TransactionsRoute(props: ListRouteProps) {
+  const initialPage = await loadListPage(props, (page, limit, cache) =>
+    transactionSummaries(limit, page, cache)
+  )
+  return (
+    <>
+      <ListMetadata
+        name="Transactions"
+        description="Browse Dash Platform transactions by hash, status, type, block, gas and owner."
+      />
+      <Transactions initialPage={initialPage} />
+    </>
+  )
 }
-
-interface TransactionsRouteProps {
-  searchParams: Promise<{
-    page?: string
-    'page-size'?: string
-  }>
-}
-
-async function TransactionsRoute(props: TransactionsRouteProps) {
-  const searchParams = await props.searchParams
-  const page = Number(searchParams.page) || 1
-  const pageSize = Number(searchParams['page-size'])
-
-  return <Transactions defaultPage={page} defaultPageSize={pageSize} />
-}
-
-export default TransactionsRoute

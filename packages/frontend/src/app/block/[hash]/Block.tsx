@@ -1,5 +1,6 @@
 'use client'
 
+import { useEntity } from 'src/hooks/useEntity'
 import { useState, useEffect } from 'react'
 import * as Api from '../../../util/Api'
 import TransactionsList from '../../../components/transactions/TransactionsList'
@@ -43,11 +44,7 @@ function Block({ hash }: BlockProps) {
     setMemberPage(0)
   }
   const { setBreadcrumbs } = useBreadcrumbs()
-  const [block, setBlock] = useState<LoadableState<BlockDetail>>({
-    data: {} as BlockDetail,
-    loading: true,
-    error: false
-  })
+  const block = useEntity<BlockDetail>(['block', hash], () => Api.getBlockByHash(hash))
   const [rate, setRate] = useState<LoadableState<Rate>>({
     data: {} as Rate,
     loading: true,
@@ -115,19 +112,11 @@ function Block({ hash }: BlockProps) {
     router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false })
   }, [activeTab, pathname, router, searchParams])
 
-  const fetchData = () => {
-    setBlock(state => ({ ...state, loading: true }))
-
-    Api.getBlockByHash(hash)
-      .then(res => fetchHandlerSuccess(setBlock, res))
-      .catch(err => fetchHandlerError(setBlock, err))
-
+  useEffect(() => {
     Api.getRate()
       .then(res => fetchHandlerSuccess(setRate, res))
       .catch(err => fetchHandlerError(setRate, err))
-  }
-
-  useEffect(fetchData, [hash])
+  }, [])
 
   const height = block.data?.header?.height
 

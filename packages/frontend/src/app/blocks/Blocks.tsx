@@ -3,24 +3,11 @@
 import * as Api from '../../util/Api'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import BlocksList from '../../components/blocks/BlocksList'
-import {
-  readListScrollMode,
-  writeListScrollMode,
-  type ListScrollMode
-} from '../../components/ui/lists/DataList/listScrollMode'
+import { useListPagination } from '../../hooks/useListPagination'
 import { ErrorMessageBlock } from '../../components/Errors'
 import { fetchHandlerSuccess, fetchHandlerError } from '../../util'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Block, LoadableState, PaginatedResultSet } from '../../types'
 import './Blocks.css'
-
-const paginateConfig = {
-  pageSize: {
-    default: 25,
-    values: [10, 25, 50, 75, 100]
-  },
-  defaultPage: 1
-}
 
 type QueryFilters = Record<string, string | number | boolean | string[] | null | undefined>
 
@@ -180,35 +167,36 @@ async function getBlocksWithFilters(
 }
 
 interface BlocksProps {
-  defaultPage?: number
-  defaultPageSize?: number
+  initialPage?: PaginatedResultSet<Block>
 }
 
-function Blocks({ defaultPage = 1, defaultPageSize }: BlocksProps) {
+function Blocks({ initialPage }: BlocksProps) {
   const [blocks, setBlocks] = useState<LoadableState<PaginatedResultSet<Block>>>({
-    data: {} as PaginatedResultSet<Block>,
-    loading: true,
+    data: initialPage ?? null,
+    loading: !initialPage,
     error: false
   })
-  const [total, setTotal] = useState(1)
-  const [pageSize, setPageSize] = useState(defaultPageSize || paginateConfig.pageSize.default)
-  const [currentPage, setCurrentPage] = useState(defaultPage ? defaultPage - 1 : 0)
-  const [scrollMode, setScrollMode] = useState<ListScrollMode>('continuous')
+  const [total, setTotal] = useState(initialPage?.pagination.total ?? 1)
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    scrollMode,
+    onScrollModeChange,
+    pageHref
+  } = useListPagination('blocks')
   const [loadingMore, setLoadingMore] = useState(false)
   const fetchGen = useRef(0)
+  const hasInitialPage = useRef(Boolean(initialPage))
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>({})
   const [columnFilters, setColumnFilters] = useState<Record<string, unknown>>({})
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   useEffect(() => {
-    setScrollMode(readListScrollMode('blocks'))
-  }, [])
-
-  useEffect(() => {
+    if (!scrollMode) return
     const gen = ++fetchGen.current
+    if (gen === 1 && hasInitialPage.current) return
     const replace = scrollMode === 'pages' || currentPage === 0
     if (replace) {
       setBlocks(prev => ({ ...prev, loading: true, error: false }))
@@ -265,32 +253,6 @@ function Blocks({ defaultPage = 1, defaultPageSize }: BlocksProps) {
       })
   }, [currentPage, pageSize, filters, scrollMode, retryKey])
 
-  useEffect(() => {
-    setPageSize(
-      parseInt(searchParams.get('page-size') || '', 10) || paginateConfig.pageSize.default
-    )
-    if (scrollMode !== 'pages') return
-    const page = parseInt(searchParams.get('page') || '', 10) || paginateConfig.defaultPage
-    setCurrentPage(Math.max(page - 1, 0))
-  }, [searchParams, pathname, scrollMode])
-
-  useEffect(() => {
-    const urlParameters = new URLSearchParams(Array.from(searchParams.entries()))
-    if (pageSize === paginateConfig.pageSize.default) {
-      urlParameters.delete('page-size')
-    } else {
-      urlParameters.set('page-size', String(pageSize))
-    }
-    if (scrollMode === 'pages' && currentPage + 1 !== paginateConfig.defaultPage) {
-      urlParameters.set('page', String(currentPage + 1))
-    } else {
-      urlParameters.delete('page')
-    }
-    const next = urlParameters.toString()
-    const href = next ? `${pathname}?${next}` : pathname
-    router.replace(href, { scroll: false })
-  }, [currentPage, pageSize, scrollMode])
-
   const onColumnFilterChange = (key: string, value: unknown) => {
     setColumnFilters(prev => {
       if (
@@ -327,19 +289,14 @@ function Blocks({ defaultPage = 1, defaultPageSize }: BlocksProps) {
     return () => window.clearTimeout(id)
   }, [columnFilters])
 
-  const onScrollModeChange = useCallback((mode: ListScrollMode) => {
-    writeListScrollMode('blocks', mode)
-    setScrollMode(mode)
-    setCurrentPage(0)
-  }, [])
-
   const onLoadMore = useCallback(() => {
     setCurrentPage(page => page + 1)
   }, [])
 
   const items = blocks.data?.resultSet ?? []
   const paging = {
-    mode: scrollMode,
+    mode: scrollMode ?? (currentPage > 0 ? 'pages' : 'continuous'),
+    pageHref,
     onModeChange: onScrollModeChange,
     total,
     pageSize,

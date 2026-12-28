@@ -1,6 +1,7 @@
 'use client'
 
 import * as Api from '../../../util/Api'
+import { useEntity } from 'src/hooks/useEntity'
 import { useState, useEffect } from 'react'
 import {
   fetchHandlerSuccess,
@@ -48,11 +49,7 @@ interface DocumentProps {
 
 function Document({ identifier }: DocumentProps) {
   const { setBreadcrumbs } = useBreadcrumbs()
-  const [document, setDocument] = useState<LoadableState<DocumentDetail>>({
-    data: {} as DocumentDetail,
-    loading: true,
-    error: false
-  })
+
   const [revisions, setRevisions] = useState<LoadableState<PaginatedResultSet<DocumentDetail>>>({
     data: {} as PaginatedResultSet<DocumentDetail>,
     props: { currentPage: 0 },
@@ -67,6 +64,9 @@ function Document({ identifier }: DocumentProps) {
   const searchParams = useSearchParams()
   const DocumentId = searchParams.get('contract-id') || null
   const typeName = searchParams.get('document-type-name') || null
+  const document = useEntity<DocumentDetail>(['document', identifier, DocumentId, typeName], () =>
+    Api.getDocumentByIdentifier(identifier, DocumentId ?? undefined, typeName ?? undefined)
+  )
   const pageSize = pagintationConfig.itemsOnPage.default
 
   useEffect(() => {
@@ -81,20 +81,10 @@ function Document({ identifier }: DocumentProps) {
       { label: document?.data?.documentTypeName ?? '' },
       { label: identifier, avatar: true }
     ])
-  }, [setBreadcrumbs, identifier, document])
+  }, [setBreadcrumbs, identifier, document.data])
 
-  const fetchData = () => {
+  useEffect(() => {
     let cancelled = false
-    setDocument(state => ({ ...state, loading: true }))
-
-    Api.getDocumentByIdentifier(identifier, DocumentId ?? undefined, typeName ?? undefined)
-      .then(doc => {
-        if (!cancelled) fetchHandlerSuccess(setDocument, doc as Partial<DocumentDetail>)
-      })
-      .catch(err => {
-        if (!cancelled) fetchHandlerError(setDocument, err)
-      })
-
     Api.getRate()
       .then(res => {
         if (!cancelled) fetchHandlerSuccess(setRate, res)
@@ -106,9 +96,7 @@ function Document({ identifier }: DocumentProps) {
     return () => {
       cancelled = true
     }
-  }
-
-  useEffect(fetchData, [identifier, DocumentId, typeName])
+  }, [])
 
   useEffect(() => {
     if (!identifier) return

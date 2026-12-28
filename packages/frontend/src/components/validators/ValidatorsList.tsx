@@ -74,7 +74,12 @@ function validatorColumns(canFilter: boolean) {
       cell: (validator: Validator) =>
         validator?.proTxHash ? (
           <span className={'DataList__Entity'}>
-            <Identifier avatar={true} copyButton={true} ellipsis={true}>
+            <Identifier
+              href={`/validator/${validator.proTxHash}`}
+              avatar={true}
+              copyButton={true}
+              ellipsis={true}
+            >
               {validator.proTxHash}
             </Identifier>
           </span>

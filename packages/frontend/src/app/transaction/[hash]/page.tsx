@@ -1,3 +1,6 @@
+import { pageMetadata } from 'src/app/pageMetadata'
+import { EntityData } from 'src/app/serverData'
+import { getTransaction } from 'src/util/Api'
 import { Transaction } from './components/Transaction'
 
 interface TransactionPageParams {
@@ -6,30 +9,20 @@ interface TransactionPageParams {
 
 export async function generateMetadata(props: { params: Promise<TransactionPageParams> }) {
   const params = await props.params
-  return {
-    title: 'Transaction #' + params.hash + ' — Dash Platform Explorer',
-    description:
-      'Transaction #' +
-      params.hash +
-      ' on dash platform. The Hash, Height, Type, Timestamp, Transaction data.',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'Transaction',
-      'Hash',
-      'Height',
-      'Type',
-      'Timestamp',
-      'Data'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+  return pageMetadata(
+    `/transaction/${encodeURIComponent(params.hash)}`,
+    `Transaction ${params.hash} — Dash Platform Explorer`,
+    `Check the status, block, fee and details of Dash Platform transaction ${params.hash}.`
+  )
 }
 
-function TransactionRoute() {
-  return <Transaction />
+async function TransactionRoute(props: { params: Promise<TransactionPageParams> }) {
+  const { hash } = await props.params
+  return (
+    <EntityData queryKey={['transaction', hash]} load={() => getTransaction(hash)}>
+      <Transaction />
+    </EntityData>
+  )
 }
 
 export default TransactionRoute

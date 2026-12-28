@@ -3,24 +3,11 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import * as Api from '../../util/Api'
 import TokensList from '../../components/tokens/TokensList'
-import {
-  readListScrollMode,
-  writeListScrollMode,
-  type ListScrollMode
-} from '../../components/ui/lists/DataList/listScrollMode'
+import { useListPagination } from '../../hooks/useListPagination'
 import { ErrorMessageBlock } from '../../components/Errors'
 import { fetchHandlerSuccess, fetchHandlerError } from '../../util'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { LoadableState, PaginatedResultSet, Token } from '../../types'
 import './Tokens.css'
-
-const paginateConfig = {
-  pageSize: {
-    default: 25,
-    values: [10, 25, 50, 75, 100]
-  },
-  defaultPage: 1
-}
 
 type QueryFilters = Record<string, string | number | boolean | string[] | null | undefined>
 
@@ -59,31 +46,33 @@ function isEmptyFilterValue(value: unknown) {
   return false
 }
 
-function Tokens() {
+function Tokens({ initialPage }: { initialPage?: PaginatedResultSet<Token> }) {
   const [tokens, setTokens] = useState<LoadableState<PaginatedResultSet<Token>>>({
-    data: {} as PaginatedResultSet<Token>,
-    loading: true,
+    data: initialPage ?? null,
+    loading: !initialPage,
     error: false
   })
-  const [total, setTotal] = useState(1)
-  const [pageSize, setPageSize] = useState(paginateConfig.pageSize.default)
-  const [currentPage, setCurrentPage] = useState(0)
-  const [scrollMode, setScrollMode] = useState<ListScrollMode>('continuous')
+  const [total, setTotal] = useState(initialPage?.pagination.total ?? 1)
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    scrollMode,
+    onScrollModeChange,
+    pageHref
+  } = useListPagination('tokens')
   const [loadingMore, setLoadingMore] = useState(false)
   const fetchGen = useRef(0)
+  const hasInitialPage = useRef(Boolean(initialPage))
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>({})
   const [columnFilters, setColumnFilters] = useState<Record<string, unknown>>({})
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   useEffect(() => {
-    setScrollMode(readListScrollMode('tokens'))
-  }, [])
-
-  useEffect(() => {
+    if (!scrollMode) return
     const gen = ++fetchGen.current
+    if (gen === 1 && hasInitialPage.current) return
     const replace = scrollMode === 'pages' || currentPage === 0
     if (replace) {
       setTokens(prev => ({ ...prev, loading: true, error: false }))
@@ -131,32 +120,6 @@ function Tokens() {
       })
   }, [currentPage, pageSize, filters, scrollMode, retryKey])
 
-  useEffect(() => {
-    setPageSize(
-      parseInt(searchParams.get('page-size') || '', 10) || paginateConfig.pageSize.default
-    )
-    if (scrollMode !== 'pages') return
-    const page = parseInt(searchParams.get('page') || '', 10) || paginateConfig.defaultPage
-    setCurrentPage(Math.max(page - 1, 0))
-  }, [searchParams, pathname, scrollMode])
-
-  useEffect(() => {
-    const urlParameters = new URLSearchParams(Array.from(searchParams.entries()))
-    if (pageSize === paginateConfig.pageSize.default) {
-      urlParameters.delete('page-size')
-    } else {
-      urlParameters.set('page-size', String(pageSize))
-    }
-    if (scrollMode === 'pages' && currentPage + 1 !== paginateConfig.defaultPage) {
-      urlParameters.set('page', String(currentPage + 1))
-    } else {
-      urlParameters.delete('page')
-    }
-    const next = urlParameters.toString()
-    const href = next ? `${pathname}?${next}` : pathname
-    router.replace(href, { scroll: false })
-  }, [currentPage, pageSize, scrollMode])
-
   const onColumnFilterChange = (key: string, value: unknown) => {
     setColumnFilters(prev => {
       if (isEmptyFilterValue(value)) {
@@ -180,19 +143,14 @@ function Tokens() {
     return () => window.clearTimeout(id)
   }, [columnFilters])
 
-  const onScrollModeChange = useCallback((mode: ListScrollMode) => {
-    writeListScrollMode('tokens', mode)
-    setScrollMode(mode)
-    setCurrentPage(0)
-  }, [])
-
   const onLoadMore = useCallback(() => {
     setCurrentPage(page => page + 1)
   }, [])
 
   const items = tokens.data?.resultSet ?? []
   const paging = {
-    mode: scrollMode,
+    mode: scrollMode ?? (currentPage > 0 ? 'pages' : 'continuous'),
+    pageHref,
     onModeChange: onScrollModeChange,
     total,
     pageSize,

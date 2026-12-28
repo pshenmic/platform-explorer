@@ -13,24 +13,12 @@ import {
   BATCH_TYPES,
   type QueryFilters
 } from '../../components/transactions/transactionsApiFilters'
-import {
-  readListScrollMode,
-  writeListScrollMode,
-  type ListScrollMode
-} from '../../components/ui/lists/DataList/listScrollMode'
+import { useListPagination } from '../../hooks/useListPagination'
 import { ErrorMessageBlock } from '../../components/Errors'
 import { fetchHandlerSuccess, fetchHandlerError } from '../../util'
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { LoadableState, PaginatedResultSet, Transaction } from '../../types'
 import './Transactions.css'
-
-const paginateConfig = {
-  pageSize: {
-    default: 25,
-    values: [10, 25, 50, 75, 100]
-  },
-  defaultPage: 1
-}
 
 function isEmptyFilterValue(value: unknown) {
   if (value == null || value === '') return true
@@ -44,11 +32,10 @@ function isEmptyFilterValue(value: unknown) {
 }
 
 interface TransactionsProps {
-  defaultPage?: number
-  defaultPageSize?: number
+  initialPage?: PaginatedResultSet<Transaction>
 }
 
-function Transactions({ defaultPage = 1, defaultPageSize }: TransactionsProps) {
+function Transactions({ initialPage }: TransactionsProps) {
   const searchParams = useSearchParams()
   const typeParams = parseTypeParams(searchParams)
   const batchTypes = typeParams.batch_type.filter(type => BATCH_TYPES.has(type))
@@ -62,16 +49,23 @@ function Transactions({ defaultPage = 1, defaultPageSize }: TransactionsProps) {
   const urlTypeKey = JSON.stringify(urlTypes)
   const [typeKey, setTypeKey] = useState(urlTypeKey)
   const [transactions, setTransactions] = useState<LoadableState<PaginatedResultSet<Transaction>>>({
-    data: {} as PaginatedResultSet<Transaction>,
-    loading: true,
+    data: initialPage ?? null,
+    loading: !initialPage,
     error: false
   })
-  const [total, setTotal] = useState(1)
-  const [pageSize, setPageSize] = useState(defaultPageSize || paginateConfig.pageSize.default)
-  const [currentPage, setCurrentPage] = useState(defaultPage ? defaultPage - 1 : 0)
-  const [scrollMode, setScrollMode] = useState<ListScrollMode>('continuous')
+  const [total, setTotal] = useState(initialPage?.pagination.total ?? 1)
+  const {
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    scrollMode,
+    onScrollModeChange,
+    pageHref
+  } = useListPagination('transactions')
   const [loadingMore, setLoadingMore] = useState(false)
   const fetchGen = useRef(0)
+  const hasInitialPage = useRef(Boolean(initialPage))
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>(() =>
     toTransactionsApiFilters({ type: urlTypes })
@@ -98,11 +92,9 @@ function Transactions({ defaultPage = 1, defaultPageSize }: TransactionsProps) {
   }
 
   useEffect(() => {
-    setScrollMode(readListScrollMode('transactions'))
-  }, [])
-
-  useEffect(() => {
+    if (!scrollMode) return
     const gen = ++fetchGen.current
+    if (gen === 1 && hasInitialPage.current) return
     const replace = scrollMode === 'pages' || currentPage === 0
     if (replace) {
       setTransactions(prev => ({ ...prev, loading: true, error: false }))
@@ -165,34 +157,6 @@ function Transactions({ defaultPage = 1, defaultPageSize }: TransactionsProps) {
       })
   }, [currentPage, pageSize, filters, scrollMode, retryKey])
 
-  useEffect(() => {
-    setPageSize(
-      parseInt(searchParams.get('page-size') || '', 10) || paginateConfig.pageSize.default
-    )
-    if (scrollMode !== 'pages') return
-    const page = parseInt(searchParams.get('page') || '', 10) || paginateConfig.defaultPage
-    setCurrentPage(Math.max(page - 1, 0))
-  }, [searchParams, scrollMode])
-
-  useEffect(() => {
-    const urlParameters = new URLSearchParams(window.location.search)
-    if (pageSize === paginateConfig.pageSize.default) {
-      urlParameters.delete('page-size')
-    } else {
-      urlParameters.set('page-size', String(pageSize))
-    }
-    if (scrollMode === 'pages' && currentPage + 1 !== paginateConfig.defaultPage) {
-      urlParameters.set('page', String(currentPage + 1))
-    } else {
-      urlParameters.delete('page')
-    }
-    const next = urlParameters.toString()
-    const href = next ? `${pathname}?${next}` : pathname
-    if (href !== `${window.location.pathname}${window.location.search}`) {
-      window.history.replaceState(null, '', href)
-    }
-  }, [currentPage, pageSize, scrollMode, pathname])
-
   const onColumnFilterChange = (key: string, value: unknown) => {
     if (key === 'type') {
       const next = toTransactionsApiFilters({ type: value })
@@ -235,19 +199,14 @@ function Transactions({ defaultPage = 1, defaultPageSize }: TransactionsProps) {
     return () => window.clearTimeout(id)
   }, [columnFilters])
 
-  const onScrollModeChange = useCallback((mode: ListScrollMode) => {
-    writeListScrollMode('transactions', mode)
-    setScrollMode(mode)
-    setCurrentPage(0)
-  }, [])
-
   const onLoadMore = useCallback(() => {
     setCurrentPage(page => page + 1)
   }, [])
 
   const items = transactions.data?.resultSet ?? []
   const paging = {
-    mode: scrollMode,
+    mode: scrollMode ?? (currentPage > 0 ? 'pages' : 'continuous'),
+    pageHref,
     onModeChange: onScrollModeChange,
     total,
     pageSize,
