@@ -16,6 +16,7 @@ export interface Document {
   identifier: string
   dataContractIdentifier: string
   revision: number
+  price?: string | null
   txHash: string | null
   deleted: boolean
   data: string
