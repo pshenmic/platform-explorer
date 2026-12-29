@@ -25,7 +25,8 @@ const menuItems: NavMenuItem[] = [
     title: 'Blockchain',
     submenuItems: [
       { title: 'Blocks', href: '/blocks' },
-      { title: 'Transactions', href: '/transactions' }
+      { title: 'Transactions', href: '/transactions' },
+      { title: 'DPNS Marketplace', href: '/dpns/marketplace' }
     ]
   },
   { title: 'Tokens', href: '/tokens' },
