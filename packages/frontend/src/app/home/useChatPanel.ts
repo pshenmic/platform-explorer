@@ -69,7 +69,7 @@ export function useChatPanel(
   })
   const { getFloatingProps } = useInteractions([useDismiss(context, { outsidePress: false })])
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const closeDuration = reducedMotion ? 0 : 300
+  const closeDuration = reducedMotion ? 0 : 240
   const ready = middlewareData.dock?.expanded === expanded
 
   const { isMounted } = useTransitionStatus(context, {
@@ -116,25 +116,11 @@ export function useChatPanel(
       return
     }
 
-    const fold =
-      open && !resizing && !interrupted.length
-        ? button
-            .getAnimations()
-            .find(
-              animation =>
-                animation instanceof CSSTransition && animation.transitionProperty === 'width'
-            )
-        : undefined
-    const delay = Math.max(
-      0,
-      Number(fold?.effect?.getComputedTiming().endTime ?? 0) - Number(fold?.currentTime ?? 0)
-    )
-    const duration = open ? 360 : closeDuration
+    const delay = open && !resizing && !interrupted.length && anchor.width > anchor.height ? 100 : 0
+    const duration = open ? (resizing ? 300 : 280) : closeDuration
     const frame = (rect: DOMRect) => ({
-      transform: `translate(${rect.left - bounds.left}px, ${rect.top - bounds.top}px)`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      borderRadius: rect.width <= anchor.height ? `${anchor.height / 2}px` : '20px'
+      transform: `translate(${rect.left - bounds.left}px, ${rect.top - bounds.top}px) scale(${rect.width / bounds.width}, ${rect.height / bounds.height})`,
+      borderRadius: rect === circle ? '50%' : '20px'
     })
     shell.animate(
       [
@@ -154,14 +140,11 @@ export function useChatPanel(
     )) {
       const current = getComputedStyle(child).opacity
       for (const animation of child.getAnimations()) animation.cancel()
-      child.animate(
-        open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: current }, { opacity: 0 }],
-        {
-          duration: open ? 140 : 70,
-          delay: open ? delay + duration - 140 : 0,
-          fill: 'backwards'
-        }
-      )
+      child.animate([{ opacity: resizing ? 0 : current }, { opacity: open ? 1 : 0 }], {
+        duration: open ? 120 : 70,
+        delay: open ? delay + duration - 120 : 0,
+        fill: 'backwards'
+      })
     }
     panel.dataset.visible = String(open)
   }, [
