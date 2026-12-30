@@ -56,11 +56,14 @@ function NetworkSelect() {
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
-      onMouseEnter={() => {
+      onPointerEnter={event => {
+        if (event.pointerType !== 'mouse') return
         cancelClose()
-        if (!open && window.matchMedia('(hover: hover)').matches) setMenu('hover')
+        if (!open) setMenu('hover')
       }}
-      onMouseLeave={scheduleClose}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse') scheduleClose()
+      }}
     >
       <button
         ref={buttonRef}
