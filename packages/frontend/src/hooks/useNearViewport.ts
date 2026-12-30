@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-export default function useNearViewport<T extends HTMLElement = HTMLDivElement>() {
+export default function useNearViewport<T extends HTMLElement = HTMLDivElement>(
+  rootMargin = '400px'
+) {
   const ref = useRef<T | null>(null)
   const [enabled, setEnabled] = useState(false)
 
@@ -17,11 +19,11 @@ export default function useNearViewport<T extends HTMLElement = HTMLDivElement>(
         setEnabled(true)
         observer.disconnect()
       },
-      { rootMargin: '400px' }
+      { rootMargin }
     )
     observer.observe(element)
     return () => observer.disconnect()
-  }, [])
+  }, [rootMargin])
 
   return { ref, enabled }
 }
