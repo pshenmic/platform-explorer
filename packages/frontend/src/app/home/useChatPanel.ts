@@ -21,7 +21,7 @@ export function useChatPanel(
   const surface = useRef<HTMLDivElement>(null)
   const previousBounds = useRef<DOMRect | null>(null)
 
-  const { refs, floatingStyles, context, update, middlewareData } = useFloating({
+  const { refs, floatingStyles, context, update, middlewareData, isPositioned } = useFloating({
     open,
     elements: { reference: trigger.current },
     onOpenChange: next => {
@@ -70,6 +70,8 @@ export function useChatPanel(
   const { getFloatingProps } = useInteractions([useDismiss(context, { outsidePress: false })])
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const closeDuration = reducedMotion ? 0 : 300
+  const ready = middlewareData.dock?.expanded === expanded
+
   const { isMounted } = useTransitionStatus(context, {
     duration: closeDuration
   })
@@ -85,8 +87,12 @@ export function useChatPanel(
     const panel = refs.floating.current
     const shell = surface.current
     const button = trigger.current
-    if (!isMounted || !panel || !shell || !button || middlewareData.dock?.expanded !== expanded)
+    if (!isMounted || !ready || !panel || !shell || !button) return
+    if (open && !isPositioned) {
+      if (panel.dataset.visible === 'false') update()
       return
+    }
+    if (!open && panel.dataset.visible !== 'true') return
 
     const anchor = button.getBoundingClientRect()
     const circle = new DOMRect(
@@ -160,13 +166,14 @@ export function useChatPanel(
     panel.dataset.visible = String(open)
   }, [
     open,
-    expanded,
+    ready,
     refs.floating,
     trigger,
-    middlewareData.dock?.expanded,
     reducedMotion,
     isMounted,
-    closeDuration
+    isPositioned,
+    closeDuration,
+    update
   ])
 
   function toggleExpanded() {
