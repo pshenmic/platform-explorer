@@ -50,6 +50,20 @@ export function saveConversations(key: string, chats: Conversation[]) {
   } catch {}
 }
 
+export const epochRewardsPrompt = 'Chart rewards for the last 20 epochs'
+export const dpnsOperationsPrompt = 'Chart DPNS operations by type'
+
+const chartQueries = new Map([
+  [
+    epochRewardsPrompt,
+    'Chart rewards for the last 20 completed epochs in ascending order. Use a Mermaid xychart bar chart with quoted epoch numbers. Keep the original values and label the title "Epoch rewards (credits)" for credits or "Epoch rewards (DASH)" for DASH.'
+  ],
+  [
+    dpnsOperationsPrompt,
+    'Show DPNS domain operations by type for the last 7 complete UTC days. Count indexed domain transitions only, excluding preorders. Return a Markdown table with Operation and Count columns and a final Total row. No chart or percentages. If unavailable, say so.'
+  ]
+])
+
 export async function ask(query: string, messages: Message[], signal: AbortSignal) {
   const history = messages.map(({ role, content }) => ({
     role,
@@ -58,7 +72,10 @@ export async function ask(query: string, messages: Message[], signal: AbortSigna
   const response = await fetch('/api/assistant', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, history }),
+    body: JSON.stringify({
+      query: history.length ? query : (chartQueries.get(query) ?? query),
+      history
+    }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(90000)])
   })
   if (response.status === 429) {

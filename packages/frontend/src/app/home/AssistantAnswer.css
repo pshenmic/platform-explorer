@@ -1,0 +1,213 @@
+.Assistant__Answer {
+  font-weight: 400;
+  color: #d3e2e8;
+}
+.Assistant__Answer > * {
+  margin-block: 0 12px;
+}
+.Assistant__Answer :is(h1, h2, h3, h4, h5, h6, strong) {
+  font: 600 1em / 1.45 var(--pe-font-heading);
+  color: #f5fbff;
+}
+.Assistant__Answer :is(h1, h2, h3) {
+  font-size: 16px;
+}
+.Assistant__Answer :is(ul, ol) {
+  padding-left: 1.25em;
+}
+.Assistant__Answer li + li {
+  margin-top: 6px;
+}
+.Assistant__Answer a {
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.Assistant__Answer a + a {
+  margin-inline-start: 0.65em;
+}
+.Assistant__Reference::after {
+  content: "\00a0↗";
+}
+.Assistant__Answer > :is(h2, h3) + ul {
+  list-style: none;
+  padding: 12px 16px;
+  border: 1px solid #32464f;
+  border-radius: 16px;
+  background: #141d22;
+}
+.Assistant__Answer > :is(h2, h3) + ul li + li {
+  margin-top: 10px;
+}
+.Assistant__Identifier {
+  font: 13px / 1.55 var(--pe-font-mono);
+}
+.Assistant__Answer figure {
+  margin-inline: 0;
+}
+.AssistantChart {
+  padding: clamp(10px, 2cqi, 20px);
+  border: 1px solid #32464f;
+  border-radius: 16px;
+  background: #141d22;
+}
+.AssistantChart figcaption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.AssistantChart figcaption > span,
+.AssistantChart output {
+  grid-area: 1 / 1;
+}
+.AssistantChart small,
+.AssistantChart output {
+  font: 12px / 1.5 var(--pe-font-mono);
+  color: #b6cdd9;
+}
+.AssistantChart small {
+  grid-area: 1 / 2;
+}
+.AssistantChart output {
+  overflow-wrap: anywhere;
+}
+.AssistantChart:not(:hover, :focus-within) output,
+.AssistantChart:is(:hover, :focus-within) figcaption > span {
+  visibility: hidden;
+}
+.AssistantChart__Slice {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.AssistantChart__Plot {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.AssistantChart__Plot svg {
+  display: block;
+  font: 11px monospace;
+  fill: #b8cbd3;
+}
+.AssistantChart__Plot input {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.AssistantChart__Plot:has(:focus-visible) {
+  outline: 2px solid #2cbbff;
+}
+.AssistantChart__Pie {
+  position: relative;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 1rem auto;
+}
+.AssistantChart__Pie span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 0.75rem;
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+.AssistantChart__Slice {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding-block: 4px;
+}
+.AssistantChart__Slice span {
+  height: 10px;
+  border-radius: 2px;
+}
+.Assistant__Answer img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 25rem;
+  object-fit: contain;
+}
+.Assistant__Answer figcaption {
+  margin-bottom: var(--pe-space-3);
+  font-weight: var(--pe-font-weight-bold);
+  text-wrap: balance;
+}
+.Assistant__Answer pre,
+.Assistant__Table {
+  border-radius: 16px;
+  border: 1px solid #32464f;
+  background: #141d22;
+  padding: 4px 14px;
+}
+.Assistant__Answer pre {
+  padding-block: 12px;
+}
+.Assistant__Answer :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px / 1.55 var(--pe-font-mono);
+}
+.Assistant__Table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.Assistant__Table :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 8px 0;
+}
+.Assistant__Table :is(th, td) + :is(th, td) {
+  padding-left: 10px;
+}
+.Assistant__Table th {
+  font-weight: 600;
+  color: #f5fbff;
+  border-bottom: 1px solid #32464f;
+}
+.Assistant__Table table:not(.Assistant__Wide) :first-child:is(th, td) {
+  width: 35%;
+  color: #a4bbc7;
+}
+.Assistant__Table table:not(.Assistant__Wide) :last-child:is(th, td) {
+  text-align: right;
+}
+.Assistant__Column {
+  display: none;
+}
+@container (max-width: 32rem) {
+  .Assistant__Wide thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .Assistant__Wide :is(tbody, tr) {
+    display: block;
+  }
+  .Assistant__Wide tr + tr {
+    border-top: 1px solid #32464f;
+  }
+  .Assistant__Wide tbody tr td {
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    gap: 10px;
+    padding: 6px 0;
+    text-align: right;
+  }
+  .Assistant__Column {
+    display: block;
+    text-align: left;
+    color: #a4bbc7;
+  }
+}

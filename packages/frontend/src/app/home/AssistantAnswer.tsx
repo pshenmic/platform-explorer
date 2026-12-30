@@ -1,9 +1,24 @@
-import { isValidElement, memo, useEffect, useState } from 'react'
+import {
+  Children,
+  createContext,
+  isValidElement,
+  memo,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode
+} from 'react'
+import { Sparkles } from 'lucide-react'
+import Link from 'next/link'
+import { entityPattern, isEntityRoute, useAnswerLinks } from './useAnswerLinks'
+import Tooltip from '../../components/ui/Tooltips/Tooltip'
 import Image from 'next/image'
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { assistantChart } from './AssistantChart'
+import { assistantChart, pieChart } from './AssistantChart'
+import { dpnsOperationsPrompt } from './assistantApi'
+import './AssistantAnswer.css'
 
 let diagramId = 0
 
@@ -145,21 +160,145 @@ function Diagram({ source }: { source: string }) {
   )
 }
 
+const AnswerLinks = createContext<ReturnType<typeof useAnswerLinks>['links']>(new Map())
+
+function EntityReference({ value }: { value: string }) {
+  const href = useContext(AnswerLinks).get(value)
+  if (!href) return value
+  if (/\s/.test(value))
+    return (
+      <Link href={href} prefetch={false}>
+        {value}
+      </Link>
+    )
+  return (
+    <Tooltip content={value}>
+      <Link
+        href={href}
+        prefetch={false}
+        className="Assistant__Identifier"
+        aria-label={`View ${href.split('/')[1]} ${value}`}
+      >
+        {`${value.slice(0, 8)}…${value.slice(-8)}`}
+      </Link>
+    </Tooltip>
+  )
+}
+
+function compactIdentifiers(children: ReactNode) {
+  return Children.map(children, child =>
+    typeof child === 'string'
+      ? child
+          .split(entityPattern)
+          .map((part, index) => (index % 2 ? <EntityReference key={index} value={part} /> : part))
+      : child
+  )
+}
+
+function tableElements(children: ReactNode) {
+  return Children.toArray(children).filter(isValidElement<{ children: ReactNode }>)
+}
+
+function AnswerTable({ children }: { children?: ReactNode }) {
+  const [head, body] = tableElements(children)
+  const header = tableElements(head?.props.children)[0]
+  const columns = tableElements(header?.props.children)
+  const wide = columns.length > 2 && body
+  return (
+    <div className="Assistant__Table">
+      <table className={wide ? 'Assistant__Wide' : undefined}>
+        {wide ? (
+          <>
+            {head}
+            <tbody>
+              {tableElements(body.props.children).map(row => (
+                <tr key={row.key}>
+                  {tableElements(row.props.children).map((cell, index) => (
+                    <td key={cell.key}>
+                      <span className="Assistant__Column" aria-hidden>
+                        {columns[index]?.props.children}
+                      </span>
+                      <span>{compactIdentifiers(cell.props.children)}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </>
+        ) : (
+          children
+        )}
+      </table>
+    </div>
+  )
+}
+
+function cellText(node: ReactNode): string {
+  return Children.toArray(node)
+    .map(child =>
+      isValidElement<{ children: ReactNode }>(child)
+        ? cellText(child.props.children)
+        : String(child)
+    )
+    .join('')
+    .trim()
+}
+
+function OperationsTable({ children }: { children?: ReactNode }) {
+  const [head, body] = tableElements(children)
+  const columns = tableElements(tableElements(head?.props.children)[0]?.props.children)
+  const fallback = <AnswerTable>{children}</AnswerTable>
+  if (columns.map(cellText).join('|').toLowerCase() !== 'operation|count') return fallback
+  const entries = []
+  let total: number | undefined
+  for (const row of tableElements(body?.props.children)) {
+    const [name, count] = tableElements(row.props.children).map(cellText)
+    if (!name || !/^\d+$/.test(count) || !Number.isSafeInteger(Number(count))) return fallback
+    if (/^total\b/i.test(name)) {
+      if (total !== undefined) return fallback
+      total = Number(count)
+    } else entries.push({ name, value: Number(count) })
+  }
+  const sum = entries.reduce((result, entry) => result + entry.value, 0)
+  if (total !== sum) return fallback
+  return pieChart(entries, `DPNS operations · ${sum} total`) ?? fallback
+}
+
 const components: Components = {
   img: () => null,
-  a: ({ href, children }) =>
-    href && /^https?:\/\//i.test(href) ? (
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {children}
-      </a>
-    ) : (
-      <>{children}</>
-    ),
-  table: ({ children }) => (
-    <div className="Assistant__Table">
-      <table>{children}</table>
-    </div>
+  strong: ({ children }) => <strong>{compactIdentifiers(children)}</strong>,
+  h1: ({ children }) => <h1>{compactIdentifiers(children)}</h1>,
+  h2: ({ children }) => <h2>{compactIdentifiers(children)}</h2>,
+  h3: ({ children }) => <h3>{compactIdentifiers(children)}</h3>,
+  p: ({ children }) => <p>{compactIdentifiers(children)}</p>,
+  li: ({ children }) => <li>{compactIdentifiers(children)}</li>,
+  td: ({ children }) => <td>{compactIdentifiers(children)}</td>,
+  code: ({ children, className }) => (
+    <code className={className}>{className ? children : compactIdentifiers(children)}</code>
   ),
+  a: ({ href, children }) => {
+    if (href && isEntityRoute(href))
+      return (
+        <Link href={href} prefetch={false}>
+          {children}
+        </Link>
+      )
+    if (!href || !/^https?:\/\//i.test(href)) return <>{children}</>
+    const path = typeof children === 'string' && children.split(' / ')
+    const section = path && path.length >= 3 ? path.at(-1) : undefined
+    const link = (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={section ? 'Assistant__Reference' : undefined}
+      >
+        {section || children}
+      </a>
+    )
+    return section ? <Tooltip content={String(children)}>{link}</Tooltip> : link
+  },
+  table: AnswerTable,
   pre: ({ children }) =>
     isValidElement<{ className?: string; children?: string }>(children) &&
     children.props.className === 'language-mermaid' &&
@@ -172,12 +311,32 @@ const components: Components = {
     )
 }
 
-export default memo(function AssistantAnswer({ text }: { text: string }) {
+const operationsComponents = { ...components, table: OperationsTable }
+
+export default memo(function AssistantAnswer({
+  question,
+  text
+}: {
+  question: string
+  text: string
+}) {
+  const { ref, links } = useAnswerLinks(text)
+  const operations = question === dpnsOperationsPrompt && !text.includes('```mermaid')
   return (
-    <div className="Assistant__Answer">
-      <Markdown skipHtml remarkPlugins={[remarkGfm]} components={components}>
-        {text}
-      </Markdown>
+    <div className="Assistant__Answer" ref={ref}>
+      <div className="Assistant__Byline">
+        <Sparkles size={18} aria-hidden />
+        Platform AI
+      </div>
+      <AnswerLinks.Provider value={links}>
+        <Markdown
+          skipHtml
+          remarkPlugins={[remarkGfm]}
+          components={operations ? operationsComponents : components}
+        >
+          {text}
+        </Markdown>
+      </AnswerLinks.Provider>
     </div>
   )
 })

@@ -406,7 +406,7 @@ export default function Assistant({
               <div key={`${index}:${message.content}`}>
                 <p className="Assistant__Question">{message.content}</p>
                 <Suspense fallback={<span role="status">Formatting answer…</span>}>
-                  <AssistantAnswer text={messages[index + 1]?.content ?? ''} />
+                  <AssistantAnswer question={message.content} text={messages[index + 1]?.content ?? ''} />
                 </Suspense>
               </div>
             )
