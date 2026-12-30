@@ -1,5 +1,6 @@
 'use client'
 
+import { currentProvider } from 'src/util/apiProvider'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import * as Api from '../../util/Api'
 import { ContestedResourcesList } from '../../components/contestedResources'
@@ -115,7 +116,7 @@ function ContestedResources({
   } = useListPagination('contestedResources')
   const [loadingMore, setLoadingMore] = useState(false)
   const fetchGen = useRef(0)
-  const hasInitialPage = useRef(Boolean(initialPage))
+  const hasInitialPage = useRef(Boolean(initialPage) && currentProvider === 'Official')
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>({})
   const [columnFilters, setColumnFilters] = useState<Record<string, unknown>>({})

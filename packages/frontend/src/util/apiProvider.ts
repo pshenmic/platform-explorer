@@ -4,7 +4,8 @@ import type { Status } from '../types'
 const storageKey = `pe:api-provider:${activeNetwork}`
 
 export const providers = {
-  Official: typeof window === 'undefined' ? process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') : '/api',
+  Official:
+    typeof window === 'undefined' ? process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') : '/api',
   DashHQ:
     activeNetwork === 'mainnet' ? 'https://api.pe.dashhq.org' : 'https://api.testnet.pe.dashhq.org'
 }

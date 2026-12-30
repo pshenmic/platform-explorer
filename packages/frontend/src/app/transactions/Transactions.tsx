@@ -1,5 +1,6 @@
 'use client'
 
+import { currentProvider } from 'src/util/apiProvider'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import * as Api from '../../util/Api'
 import TransactionsList from '../../components/transactions/TransactionsList'
@@ -65,7 +66,7 @@ function Transactions({ initialPage }: TransactionsProps) {
   } = useListPagination('transactions')
   const [loadingMore, setLoadingMore] = useState(false)
   const fetchGen = useRef(0)
-  const hasInitialPage = useRef(Boolean(initialPage))
+  const hasInitialPage = useRef(Boolean(initialPage) && currentProvider === 'Official')
   const [retryKey, setRetryKey] = useState(0)
   const [filters, setFilters] = useState<QueryFilters>(() =>
     toTransactionsApiFilters({ type: urlTypes })
