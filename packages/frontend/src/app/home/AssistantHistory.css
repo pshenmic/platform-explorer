@@ -1,0 +1,175 @@
+.Assistant__History .AssistantHistory {
+  max-width: 952px;
+  margin-inline: auto;
+}
+.Assistant__Switcher {
+  min-width: 0;
+  margin-left: -8px;
+  margin-right: auto;
+}
+.Assistant .Assistant__Switcher > button {
+  position: relative;
+  max-width: 100%;
+  padding-inline: 8px;
+  font: inherit;
+}
+.Assistant__Switcher strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pe-color-fg);
+}
+.Assistant__Switcher [aria-expanded="true"] svg:last-child {
+  rotate: 180deg;
+}
+.Assistant .Assistant__Dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 12px;
+  width: min(390px, 100% - 24px);
+  height: auto;
+  max-height: min(280px, var(--available) - 84px);
+  padding: 8px;
+  border: 1px solid #374b55;
+  border-radius: 16px;
+  background: #192328;
+  box-shadow: 0 12px 30px #0005;
+}
+.Assistant__Dropdown .AssistantHistory__List {
+  flex: 0 1 auto;
+}
+.Assistant__Dropdown .AssistantHistory__Row:has([aria-current]) {
+  background: #1c3b50;
+  border-color: #3997c2;
+}
+.Assistant__Dropdown time {
+  margin-right: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .Assistant__Dropdown {
+    transition:
+      opacity 180ms ease-out,
+      translate 180ms ease-out;
+    @starting-style {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+  .Assistant__Dropdown[inert] {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+.Assistant .AssistantHistory__Actions .Assistant__Action {
+  background: #1c3b50;
+  border-color: #2a5b77;
+  color: var(--pe-color-brand-light);
+}
+.AssistantHistory__Select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.Assistant .AssistantHistory__Actions .Assistant__Action:hover {
+  background: #224961;
+  border-color: var(--pe-color-brand-light);
+}
+.AssistantHistory {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 14px 20px 20px;
+  gap: 8px;
+}
+.AssistantHistory__Search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  color: #b6cdd9;
+}
+.AssistantHistory__Search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  border: none;
+  outline: none;
+}
+.AssistantHistory__List {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.AssistantHistory__Row {
+  display: flex;
+  align-items: center;
+}
+.AssistantHistory__Row + .AssistantHistory__Row {
+  margin-top: 8px;
+}
+.Assistant .AssistantHistory__Row button:hover {
+  background: transparent;
+}
+.Assistant .AssistantHistory__Row .AssistantHistory__Select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding-right: 0;
+  font: inherit;
+}
+.AssistantHistory__Select svg {
+  color: var(--pe-color-brand-light);
+}
+.AssistantHistory time {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--pe-color-fg-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.AssistantHistory__Delete {
+  color: #b6cdd9;
+}
+.Assistant .AssistantHistory__Row .AssistantHistory__Delete {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .AssistantHistory__Row {
+    position: relative;
+  }
+  .AssistantHistory time {
+    margin-right: 12px;
+  }
+  .Assistant .AssistantHistory__Row .AssistantHistory__Delete {
+    position: absolute;
+    right: 0;
+    width: 56px;
+  }
+  .AssistantHistory__Row:has(.AssistantHistory__Delete):is(:hover, :focus-within) time {
+    opacity: 0;
+  }
+  .AssistantHistory__Row:not(:hover, :focus-within) .AssistantHistory__Delete {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.AssistantHistory__Actions {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 8px;
+}
+.AssistantHistory__Actions span {
+  margin-right: auto;
+  font-size: 13px;
+}
+.AssistantHistory__Actions .AssistantHistory__Delete,
+.AssistantHistory__Delete:hover {
+  color: #ff9a9a;
+}
