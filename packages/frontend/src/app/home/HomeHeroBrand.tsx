@@ -5,9 +5,7 @@ export default function HomeHeroBrand() {
     <div className={'HomeHero__Brand'}>
       <div className={'HomeHero__BrandCopy'}>
         <p className={'HomeHero__Welcome'}>Welcome to</p>
-        <h1 className={'HomeHero__Title'}>
-          Platform <span>Explorer</span>
-        </h1>
+        <h1 className={'HomeHero__Title'}>Platform Explorer</h1>
         <p className={'HomeHero__Tagline'}>The information resource about Dash Platform</p>
         <p className={'HomeHero__Description'}>
           Your portal for real-time and historical data across the Dash blockchain — track and
