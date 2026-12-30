@@ -14,6 +14,7 @@ import {
 } from 'src/contexts'
 import Background from './Background'
 import Navbar from './navbar/Navbar'
+import AssistantWidget from '../../app/home/AssistantWidget'
 
 const Footer = dynamic(() => import('./footer'), { ssr: false })
 
@@ -36,6 +37,7 @@ export default function RootComponent({ children }: RootComponentProps) {
                     <main>{children}</main>
                   </BreadcrumbsProvider>
                   <Footer />
+                  <AssistantWidget />
                 </ModalProvider>
               </TooltipProvider>
             </ThemeProvider>

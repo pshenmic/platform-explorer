@@ -1,0 +1,136 @@
+@property --assistant-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 45deg;
+}
+
+.AssistantWidget {
+  --diameter: 56px;
+  position: fixed;
+  z-index: 19;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 144px;
+  height: var(--diameter);
+  border: 2px solid transparent;
+  border-radius: 30px;
+  background:
+    linear-gradient(110deg, #14344b, #151e32) padding-box,
+    conic-gradient(from var(--assistant-angle), #38d6ff, #508aff, #bf88ff, #48f2dc, #38d6ff)
+    border-box;
+  color: #f5fbff;
+  font: 600 16px var(--pe-font-heading);
+  box-shadow:
+    0 6px 20px #0008,
+    0 0 18px #2cbbff40;
+}
+.AssistantWidget svg {
+  color: var(--pe-color-brand-light);
+}
+.AssistantWidget[data-ready]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #151e32;
+  border-radius: 50%;
+  background: var(--pe-color-brand-light);
+}
+.AssistantWidget__Notification {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.AssistantWidget span {
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.AssistantWidget > svg {
+  position: absolute;
+  opacity: 0;
+  transform: translateY(-5px);
+}
+.AssistantWidget[aria-expanded="true"] span {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.AssistantWidget[aria-expanded="true"] > svg {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes assistant-orbit {
+    to {
+      --assistant-angle: 405deg;
+    }
+  }
+  .AssistantWidget {
+    animation: assistant-orbit 14s linear infinite;
+    transition:
+      width 230ms cubic-bezier(0.2, 0.85, 0.25, 1),
+      box-shadow 180ms ease-out,
+      translate 180ms ease-out;
+  }
+  .AssistantWidget[aria-expanded="true"] {
+    animation-play-state: paused;
+  }
+  @media (hover: hover) {
+    .AssistantWidget[aria-expanded="false"]:hover {
+      translate: 0 -2px;
+    }
+  }
+  .AssistantWidget span,
+  .AssistantWidget > svg {
+    transition:
+      opacity 110ms,
+      transform 180ms ease-out;
+  }
+  .AssistantWidget[aria-expanded="true"] > svg {
+    transition-delay: 80ms;
+  }
+  .AssistantWidget[aria-expanded="false"] {
+    transition-delay: 300ms, 0ms, 0ms;
+  }
+  .AssistantWidget[aria-expanded="false"] span {
+    transition-delay: 370ms;
+  }
+}
+.AssistantWidget[aria-expanded="true"] {
+  width: var(--diameter);
+  overflow: hidden;
+}
+@media (hover: hover) {
+  .AssistantWidget:hover {
+    box-shadow:
+      0 8px 24px #0009,
+      0 0 24px #2cbbff70;
+  }
+}
+.AssistantWidget:focus-visible {
+  outline: 2px solid var(--pe-color-brand-light);
+  outline-offset: 3px;
+}
+@media (max-width: 48em), (max-height: 740px) {
+  .AssistantWidget {
+    right: max(12px, env(safe-area-inset-right));
+    width: 110px;
+    --diameter: 44px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 48em) {
+  .AssistantWidget {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
