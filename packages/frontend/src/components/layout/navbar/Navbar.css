@@ -67,10 +67,26 @@
 }
 
 .Navbar__SearchPanel {
-  position: absolute;
-  top: calc(100% + 1rem);
-  right: 0;
-  width: min(28rem, 100vw - 24px);
+  width: clamp(16rem, 22vw, 28rem);
+}
+
+@media (min-width: 75em) {
+  .Navbar__SearchToggle {
+    display: none;
+  }
+}
+
+@media (width < 75em) {
+  .Navbar__SearchPanel {
+    position: absolute;
+    top: calc(100% + 1rem);
+    right: 0;
+    width: min(28rem, 100vw - 2 * var(--navbar-gutter));
+  }
+
+  .Navbar__SearchPanel[data-open="false"] {
+    display: none;
+  }
 }
 
 .Navbar::before {

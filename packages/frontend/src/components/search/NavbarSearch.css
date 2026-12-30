@@ -1,0 +1,89 @@
+.NavbarSearch {
+  position: relative;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: var(--pe-space-1);
+  background: rgba(var(--pe-color-gray-675-rgb), 0.94);
+  border: 1px solid var(--pe-color-gray-750);
+  border-radius: var(--pe-radius-def);
+  color: var(--pe-color-fg-muted);
+}
+.NavbarSearch:focus-within {
+  border-color: var(--pe-color-brand-light);
+  box-shadow: 0 0 0 3px rgba(var(--pe-color-brand-normal-rgb), 0.18);
+}
+.NavbarSearch__Field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-right: var(--pe-space-2);
+  font: 1rem var(--pe-font-mono);
+}
+.NavbarSearch input {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--pe-color-fg);
+  font: inherit;
+  outline: none;
+}
+.NavbarSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+.NavbarSearch__Hash {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  pointer-events: none;
+  color: var(--pe-color-fg);
+}
+.NavbarSearch__Field input:is(:not(:focus), [data-preview]):has(+ .NavbarSearch__Hash) {
+  color: transparent;
+}
+.NavbarSearch__Field input:is(:not(:focus), [data-preview]) + .NavbarSearch__Hash {
+  display: flex;
+}
+.NavbarSearch__Hash span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.NavbarSearch input::placeholder {
+  color: var(--pe-color-fg-muted);
+}
+.NavbarSearch > button[value="search"],
+.NavbarSearch__Clear {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 100%;
+  color: inherit;
+}
+.NavbarSearch__Clear {
+  width: 2rem;
+  margin-right: var(--pe-space-1);
+}
+.NavbarSearch > button:hover {
+  color: var(--pe-color-brand-light);
+}
+.NavbarSearch__Results {
+  z-index: 101;
+  max-width: calc(100vw - 24px);
+  max-height: min(27rem, 55dvh, var(--available));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: 1px solid var(--pe-color-gray-750);
+  border-radius: var(--pe-radius-def);
+  background: rgb(var(--pe-color-gray-675-rgb));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+  color: var(--pe-color-fg);
+  font: var(--pe-text-sm) / 1.55 var(--pe-font-mono);
+}
+.NavbarSearch__Results :is(button, a):focus-visible {
+  outline: 2px solid var(--pe-color-brand-light);
+  outline-offset: -2px;
+}

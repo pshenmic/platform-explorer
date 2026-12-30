@@ -14,7 +14,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
-import { validateInput } from './heroQuery'
+import { validateInput } from '../../components/search/searchQuery'
 import TimeDelta from '../../components/data/TimeDelta'
 import type { useAssistant } from './useAssistant'
 import './Assistant.css'

@@ -1,7 +1,6 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import HeroSearch from './HeroSearch'
 import TimeDelta from '../../components/data/TimeDelta'
 import BigNumber from '../../components/data/BigNumber'
 import { useCountUp } from '../../components/home/hooks'
@@ -80,8 +79,6 @@ export default function HomeHero({
 
       <div className={'HomeHero__Inner'}>
         {brand}
-
-        <HeroSearch />
 
         <div className={`HomeHero__HeightRail ${loading ? 'HomeHero__HeightRail--Loading' : ''}`}>
           <div className={'HomeHero__Stat'}>

@@ -54,7 +54,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 28rem minmax(0, 1fr) max-content;
+  grid-template-columns: minmax(0, 1fr) max-content;
   grid-template-rows: auto 1fr auto;
   gap: var(--pe-space-2) var(--pe-space-6);
   padding: 20px 32px;
@@ -62,7 +62,6 @@
 }
 @media screen and (max-width: 72em) {
   .HomeHero__Inner {
-    grid-template-columns: minmax(0, 1fr) auto;
     padding: 20px 24px;
   }
 }
@@ -74,108 +73,14 @@
     padding: 16px;
   }
 }
-.HomeHero__Search {
-  position: relative;
-  align-self: center;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  padding-right: var(--pe-space-1);
-  background: rgba(var(--pe-color-gray-675-rgb), 0.94);
-  border: 1px solid var(--pe-color-gray-750);
-  border-radius: var(--pe-radius-def);
-  color: var(--pe-color-fg-muted);
-}
-.HomeHero__Search:focus-within {
-  border-color: var(--pe-color-brand-light);
-  box-shadow: 0 0 0 3px rgba(var(--pe-color-brand-normal-rgb), 0.18);
-}
-.HomeHero__Field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  margin-right: var(--pe-space-2);
-  font: 1rem var(--pe-font-mono);
-}
-.HomeHero__Search input {
-  width: 100%;
-  padding: 0;
-  background: transparent;
-  color: var(--pe-color-fg);
-  font: inherit;
-  outline: none;
-}
-.HomeHero__Search input::-webkit-search-cancel-button {
-  display: none;
-}
-.HomeHero__Hash {
-  display: none;
-  position: absolute;
-  inset: 0;
-  align-items: center;
-  pointer-events: none;
-  color: var(--pe-color-fg);
-}
-.HomeHero__Field input:is(:not(:focus), [data-preview]):has(+ .HomeHero__Hash) {
-  color: transparent;
-}
-.HomeHero__Field input:is(:not(:focus), [data-preview]) + .HomeHero__Hash {
-  display: flex;
-}
-.HomeHero__Hash span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.HomeHero__Search input::placeholder {
-  color: var(--pe-color-fg-muted);
-}
-.HomeHero__Search > button[value="search"],
-.HomeHero__Clear {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  color: inherit;
-}
-.HomeHero__Clear {
-  width: 2rem;
-  margin-right: var(--pe-space-1);
-}
-.HomeHero__Search > button:hover {
-  color: var(--pe-color-brand-light);
-}
-.HomeHero__Ask {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pe-space-1);
-  min-height: 2rem;
-  padding-inline: var(--pe-space-2);
-  color: var(--pe-color-brand-light);
-  background: rgba(var(--pe-color-brand-normal-rgb), 0.12);
-  font: var(--pe-text-xs) var(--pe-font-mono);
-  border-radius: var(--pe-radius-md);
-  white-space: nowrap;
-}
-.HomeHero__Ask:hover {
-  background: rgba(var(--pe-color-brand-normal-rgb), 0.22);
-}
 @media screen and (min-width: 48em) {
   .HomeHero__Brand {
     grid-row: 1 / -1;
   }
-  .HomeHero__Inner > .HomeHero__Search {
-    grid-column: 2;
-    grid-row: 1 / -1;
-    justify-self: center;
-    width: min(100%, 32vw, 32rem);
-  }
 }
-@media screen and (min-width: 48em) and (max-width: 72em) {
-  .HomeHero__Inner > .HomeHero__Search {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    width: min(100%, 32rem);
+@media screen and (width > 72em) {
+  .HomeHero__Brand {
+    max-width: 28rem;
   }
 }
 .HomeHero__Bottom {
@@ -229,9 +134,6 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
-}
-.HomeHero__Title span {
-  color: var(--pe-color-brand-light);
 }
 .HomeHero__Tagline {
   font-family: var(--pe-font-heading);

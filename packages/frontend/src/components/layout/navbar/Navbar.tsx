@@ -14,7 +14,7 @@ import NavItem from './NavItem'
 import type { NavMenuItem } from './types'
 import './Navbar.css'
 
-const HeroSearch = dynamic(() => import('../../../app/home/HeroSearch'))
+const NavbarSearch = dynamic(() => import('../../search/NavbarSearch'))
 const NavbarMobileMenu = dynamic(() => import('./NavbarMobileMenu'), { ssr: false })
 
 const menuItems: NavMenuItem[] = [
@@ -78,7 +78,7 @@ function Navigation({ pathname }: { pathname: string }) {
     ref: searchRef,
     enabled: searchOpen,
     handler: event => {
-      if (!(event.target instanceof Element && event.target.closest('.Assistant'))) {
+      if (!(event.target instanceof Element && event.target.closest('.NavbarSearch__Results'))) {
         setSearchOpen(false)
       }
     }
@@ -125,36 +125,32 @@ function Navigation({ pathname }: { pathname: string }) {
           ))}
         </nav>
         <div className="Navbar__Right">
+          <div
+            ref={searchRef}
+            onKeyDown={event => {
+              if (searchOpen && event.key === 'Escape' && !event.defaultPrevented) {
+                setSearchOpen(false)
+                triggerRef.current?.focus()
+              }
+            }}
+          >
+            <button
+              type="button"
+              ref={triggerRef}
+              className="Navbar__SearchToggle"
+              aria-label={searchOpen ? 'Close search' : 'Open search'}
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen(!searchOpen)}
+            >
+              {searchOpen ? <X size={19} /> : <Search size={19} />}
+            </button>
+            <div className="Navbar__SearchPanel" data-open={searchOpen}>
+              <NavbarSearch focusOnMount={searchOpen} />
+            </div>
+          </div>
           <div className="Navbar__NetworkSelectContainer">
             <NetworkSelect />
           </div>
-          {pathname !== '/' && (
-            <div
-              ref={searchRef}
-              onKeyDown={event => {
-                if (event.key === 'Escape' && !event.defaultPrevented) {
-                  setSearchOpen(false)
-                  triggerRef.current?.focus()
-                }
-              }}
-            >
-              <button
-                type="button"
-                ref={triggerRef}
-                className="Navbar__SearchToggle"
-                aria-label={searchOpen ? 'Close search' : 'Open search'}
-                aria-expanded={searchOpen}
-                onClick={() => setSearchOpen(!searchOpen)}
-              >
-                {searchOpen ? <X size={19} /> : <Search size={19} />}
-              </button>
-              {searchOpen && (
-                <div className="Navbar__SearchPanel">
-                  <HeroSearch focusOnMount />
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </header>
 
