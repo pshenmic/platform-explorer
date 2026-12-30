@@ -1,8 +1,10 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
+import { creditsToDash } from '../../util'
 import useResizeObserver from '@react-hook/resize-observer'
 import * as d3 from 'd3'
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 })
+const dashSupplyUpperBound = 21_000_000
 
 function tickLabel(value: number) {
   return value !== 0 && Math.abs(value) < 0.001 ? value.toExponential(2) : compact.format(value)
@@ -10,7 +12,7 @@ function tickLabel(value: number) {
 
 function parseSeries(source: string) {
   const match = source.match(
-    /^xychart(?:-beta)?\s+title "([^"\n]+)"\s+x-axis (\[[^\n]+\])\s+(?:y-axis ([-.\d]+) --> ([-.\d]+)\s+)?(line|bar) (\[[^\n]+\])$/
+    /^xychart(?:-beta)?\s+title "([^"\n]+)"\s+x-axis (\[[^\n]+\])\s+(?:y-axis (?:"[^"\n]*" )?([-.\d]+) --> ([-.\d]+)\s+)?(line|bar) (\[[^\n]+\])$/
   )
   if (!match) return
   const [, title, names, min, max, type, data] = match
@@ -32,7 +34,37 @@ function parseSeries(source: string) {
     const start = baseline ? Math.min(low, 0) : low
     const end = baseline ? Math.max(high, 0) : high
     const domain = [start, start === end ? 1 : end]
-    if (min !== undefined && (Number(min) !== domain[0] || Number(max) !== domain[1])) return
+    if (min !== undefined && !(Number(min) <= start && Number(max) >= end)) return
+    if (
+      /\bepochs?\b/i.test(title) &&
+      /\brewards?\b/i.test(title) &&
+      labels.every(label => /^#?\d+$/.test(label)) &&
+      low >= 0
+    ) {
+      const dash = /\(dash\)$/i.test(title)
+      const exceedsSupply = dash && high > dashSupplyUpperBound
+      const credits =
+        /\(credits\)$/i.test(title) ||
+        (exceedsSupply &&
+          values.every(
+            value => value === 0 || (Number.isInteger(value) && value > dashSupplyUpperBound)
+          ))
+      const points = labels
+        .map((label, index) => ({
+          epoch: label.replace(/^#/, ''),
+          value: credits ? creditsToDash(values[index]) : values[index]
+        }))
+        .sort((first, second) => Number(first.epoch) - Number(second.epoch))
+      const peak = credits ? creditsToDash(high) : high
+      return {
+        title: credits || dash ? 'Epoch rewards' : title,
+        unit: exceedsSupply && !credits ? 'Unit unverified' : credits || dash ? 'DASH' : '',
+        labels: points.map(point => point.epoch),
+        values: points.map(point => point.value),
+        domain: [0, peak || 1],
+        type: 'bar'
+      }
+    }
     return { title, labels, values, domain, type }
   } catch {
     return
@@ -41,6 +73,7 @@ function parseSeries(source: string) {
 
 function Series({
   title,
+  unit,
   labels,
   values,
   domain,
@@ -48,9 +81,11 @@ function Series({
 }: NonNullable<ReturnType<typeof parseSeries>>) {
   const ref = useRef<HTMLElement>(null)
   const [width, setWidth] = useState(320)
-  const [selected, select] = useState(0)
+  const gradient = useId()
+  const [selected, select] = useState(values.length - 1)
+  const bars = type === 'bar'
   useResizeObserver(ref as RefObject<HTMLElement>, entry => setWidth(entry.contentRect.width))
-  const height = Math.min(260, Math.max(150, width * 0.45))
+  const height = Math.min(180, Math.max(135, width * 0.25))
   const scale = d3.scaleLinear(domain, [height, 10]).nice(4)
   const ticks: number[] = scale.ticks(4)
   const names = ticks.map(tickLabel)
@@ -60,13 +95,21 @@ function Series({
   const step = span / values.length
   const center = (index: number) => left + step * (index + 0.5)
   const labelWidth = Math.max(...labels.map(name => name.length)) * 7 + 16
-  const count = Math.min(labels.length, Math.floor(span / labelWidth))
-  const detail = `${labels[selected]}: ${values[selected]}`
+  const count = Math.min(5, labels.length, Math.floor(span / labelWidth))
+  const amount = values[selected].toLocaleString(
+    'en-US',
+    unit === 'DASH' ? { maximumFractionDigits: 8 } : { maximumSignificantDigits: 16 }
+  )
+  const detail = `${unit !== undefined ? 'Epoch #' : ''}${labels[selected]}: ${amount}`
+  const peak = Math.max(...values)
 
   return (
     <figure ref={ref} className="AssistantChart">
-      <figcaption>{title}</figcaption>
-      <output>{detail}</output>
+      <figcaption>
+        <span>{title}</span>
+        <output>{detail}</output>
+        {unit && <small>{unit}</small>}
+      </figcaption>
       <div
         className="AssistantChart__Plot"
         onPointerMove={event => {
@@ -75,12 +118,18 @@ function Series({
         }}
       >
         <svg width="100%" height={height + 24} aria-hidden="true">
+          <defs>
+            <linearGradient id={gradient} x2="0%" y2="100%">
+              <stop stopColor="#2ca2da" />
+              <stop offset="100%" stopColor="#175d86" />
+            </linearGradient>
+          </defs>
           {ticks.map(value => (
             <g key={value} transform={`translate(0,${scale(value)})`}>
               <text x={left - 7} dy="0.35em" textAnchor="end">
                 {format(value)}
               </text>
-              <line x1={left} x2={width} stroke="currentColor" opacity={value === 0 ? 0.5 : 0.15} />
+              <line x1={left} x2={width} stroke="#32464f" strokeDasharray="4 4" />
             </g>
           ))}
           {Array.from({ length: count }, (_, slot) => {
@@ -93,15 +142,18 @@ function Series({
               </text>
             )
           })}
-          {type === 'bar' ? (
+          {bars ? (
             values.map((value, index) => (
               <rect
                 key={labels[index]}
-                x={center(index) - step * 0.38}
-                width={step * 0.76}
+                x={center(index) - step * 0.35}
+                width={step * 0.7}
+                rx={Math.min(4, step * 0.15)}
                 y={scale(Math.max(0, value))}
                 height={Math.abs(scale(value) - scale(0))}
-                fill="#2cbbff"
+                fill={
+                  index === selected ? '#82e3fc' : value === peak ? '#16aff1' : `url(#${gradient})`
+                }
               />
             ))
           ) : (
@@ -112,7 +164,9 @@ function Series({
               strokeWidth="2"
             />
           )}
-          <circle cx={center(selected)} cy={scale(values[selected])} r="4" fill="white" />
+          {!bars && (
+            <circle cx={center(selected)} cy={scale(values[selected])} r="4" fill="white" />
+          )}
         </svg>
         <input
           type="range"
@@ -130,24 +184,43 @@ function Series({
 }
 
 function pie(source: string) {
-  const [header, ...rows] = source.split('\n')
-  if (!header.startsWith('pie showData title ') || !rows.length || rows.length > 12) return
-  const slices: { name: string; value: number; start: number; color: string }[] = []
-  let total = 0
+  const [header, ...rows] = source
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean)
+  const matchTitle = header.match(/^pie(?:\s+showData)?(?:\s+title\s+(.+))?$/)
+  if (!matchTitle) return
+  const title = matchTitle[1] ?? (rows[0]?.startsWith('title ') ? rows.shift()?.slice(6) : null)
+  if (!rows.length || rows.length > 12) return
+  const entries = []
   for (const row of rows) {
     const match = row.match(/^\s*"([^"]+)"\s*:\s*(\d+(?:\.\d+)?)$/)
     if (!match || !(Number(match[2]) > 0) || Number(match[2]) > Number.MAX_SAFE_INTEGER) return
-    const value = Number(match[2])
-    if (slices.some(slice => slice.name === match[1])) return
-    slices.push({ name: match[1], value, start: total, color: d3.schemePaired[slices.length] })
-    total += value
+    entries.push({ name: match[1], value: Number(match[2]) })
   }
+  return pieChart(entries, title)
+}
+
+export function pieChart(entries: { name: string; value: number }[], title?: string | null) {
+  if (
+    !entries.length ||
+    entries.length > 12 ||
+    new Set(entries.map(entry => entry.name)).size !== entries.length
+  )
+    return
+  let total = 0
+  const slices = entries.map(({ name, value }, index) => {
+    const start = total
+    total += value
+    return { name, value, start, color: d3.schemePaired[index] }
+  })
+  if (!total) return
   const stops = slices.map(
     ({ color, start, value }) => `${color} ${start / total}turn ${(start + value) / total}turn`
   )
   return (
     <figure>
-      <figcaption>{header.slice('pie showData title '.length)}</figcaption>
+      {title && <figcaption>{title}</figcaption>}
       <div
         className="AssistantChart__Pie"
         style={{ background: `conic-gradient(${stops.join(',')})` }}
