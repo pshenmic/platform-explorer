@@ -89,6 +89,7 @@ class AssistantService {
     let mode = this.indexerDAO.schema != null ? null : await moderation
     let messages = await this.initialMessages(mode, query, history)
     let lastError = null
+    let forceText = false
 
     const docs = new DocsContext()
     // Chart inputs are scoped to this request. History is client-supplied.
@@ -113,6 +114,8 @@ class AssistantService {
         if (results.size > 0 && round + 1 >= constants.AI_SEARCH_FORCE_ANSWER_ROUND) {
           // block further data queries but keep composition tools (charts)
           tools = COMPOSITION_TOOLS
+          // a model that still asked for data tools must answer with text
+          if (forceText) toolChoice = 'none'
         }
       }
 
@@ -163,6 +166,18 @@ class AssistantService {
           messages.push({ role: 'user', content: 'Use create_chart for diagrams. If unavailable, give a text answer without Mermaid code.' })
           continue
         }
+        // Hashes must come from this request's tool output, the history or the question.
+        const grounded = new Set()
+        const collect = text => { for (const m of String(text).matchAll(/\b[A-Fa-f0-9]{64}\b/g)) grounded.add(m[0].toLowerCase()) }
+        collect(query)
+        history.forEach(m => collect(m.content))
+        messages.filter(m => m.role === 'tool').forEach(m => collect(m.content))
+        const invented = [...new Set([...answer.matchAll(/\b[A-Fa-f0-9]{64}\b/g)].map(m => m[0]))]
+          .filter(hash => !grounded.has(hash.toLowerCase()))
+        if (invented.length) {
+          messages.push({ role: 'user', content: `These hashes appear in no tool result: ${invented.join(', ')}. Never invent hashes; answer only from retrieved data, or say it cannot be retrieved.` })
+          continue
+        }
         if (!answer && !charts.size) {
           throw new Error('Assistant: empty model response')
         }
@@ -175,6 +190,7 @@ class AssistantService {
         try {
           // the model may call a tool it was not offered; never execute it
           if (!offered.has(call.name)) {
+            if (tools === COMPOSITION_TOOLS) forceText = true
             throw new Error(`${call.name} is not available in this round; compose the answer from the data already retrieved`)
           }
 

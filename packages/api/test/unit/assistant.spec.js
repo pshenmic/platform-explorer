@@ -155,6 +155,26 @@ describe('AssistantService', () => {
       assert.match(toolMessage.content, /^ERROR: column does not exist/)
     })
 
+    it('should reject invented hashes and ask for retrieved data', async () => {
+      const invented = '9a9b1d1c4f8e6a7b2d3c4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b'
+      const client = fakeClient([okMessage, { role: 'assistant', content: `Hash ${invented}` }, answerMessage])
+      const service = serviceWith(client)
+
+      const result = await service.search('what is the latest block?')
+
+      assert.equal(result, answerMessage.content)
+      assert.match(client.requests[2].messages.at(-1).content, /no tool result/)
+    })
+
+    it('should accept a hash returned by a tool', async () => {
+      const hash = 'A1B2C3D4E5F6'.repeat(5) + 'A1B2'
+      const client = fakeClient([okMessage, sqlToolCall, { role: 'assistant', content: `Block ${hash}` }])
+      const service = serviceWith(client)
+      mock.method(service.indexerDAO, 'executeSql', async () => [{ hash }])
+
+      assert.equal(await service.search('latest block hash'), `Block ${hash}`)
+    })
+
     it('should give up after the round limit', async () => {
       const client = fakeClient([okMessage, sqlToolCall])
       const service = serviceWith(client)
@@ -162,6 +182,20 @@ describe('AssistantService', () => {
 
       await assert.rejects(service.search('query'), /round limit: statement timeout/)
       assert.equal(client.requests.length, constants.AI_SEARCH_MAX_ROUNDS + 1)
+    })
+
+    it('should force a text answer when the model keeps querying past the force round', async () => {
+      const client = fakeClient([okMessage, ...Array.from({ length: constants.AI_SEARCH_FORCE_ANSWER_ROUND }, () => sqlToolCall), answerMessage])
+      const service = serviceWith(client)
+      mock.method(service.indexerDAO, 'executeSql', async () => [{ height: 42 }])
+
+      const result = await service.search('Chart DPNS operations by type')
+
+      assert.equal(result, answerMessage.content)
+      const blocked = constants.AI_SEARCH_FORCE_ANSWER_ROUND
+      assert.deepEqual(client.requests[blocked].tools.map(t => t.function.name), ['create_chart', 'search_docs'])
+      assert.equal(client.requests[blocked + 1].tool_choice, 'none')
+      assert.match(client.requests[blocked + 1].messages.at(-1).content, /not available in this round/)
     })
 
     it('should pass the client history to the agent but not to moderation', async () => {
