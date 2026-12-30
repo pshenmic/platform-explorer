@@ -1,4 +1,5 @@
 import { ResponseErrorInternalServer, ResponseErrorNotFound, ResponseErrorTimeout } from './Errors'
+import { currentProvider, providers } from './apiProvider'
 import type {
   Block,
   ContestedResource,
@@ -25,9 +26,6 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
 type SortOrder = 'asc' | 'desc'
 type QueryValue = string | number | boolean | string[] | null | undefined
 export type QueryFilters = Record<string, QueryValue>
-
-const BASE_URL =
-  typeof window === 'undefined' ? process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') : '/api'
 
 interface ServerReadOptions {
   revalidate: number
@@ -68,6 +66,7 @@ const call = async <T>(
   body?: unknown,
   server?: ServerReadOptions
 ): Promise<T> => {
+  const baseUrl = method === 'GET' ? providers[currentProvider] : providers.Official
   try {
     const retryable =
       typeof window !== 'undefined' &&
@@ -78,7 +77,7 @@ const call = async <T>(
     for (let attempt = 0; ; attempt++) {
       try {
         response = await fetchWrapper(
-          `${BASE_URL}/${path}`,
+          `${baseUrl}/${path}`,
           {
             method,
             headers: body ? { 'content-type': 'application/json' } : undefined,
