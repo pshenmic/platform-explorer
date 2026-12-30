@@ -590,47 +590,52 @@
 @media screen and (max-width: 47.99em) {
   .ShieldedPool__Head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 12px;
     margin-bottom: 12px;
   }
-  .ShieldedPool__HeadText {
-    display: contents;
-  }
-  .ShieldedPool__Eyebrow {
-    grid-column: 1;
-    grid-row: 1;
-    margin-bottom: 0;
-    align-self: end;
-  }
   .ShieldedPool__Title {
-    grid-column: 1;
-    grid-row: 2;
     font-size: 1.125rem;
-    margin-bottom: 0;
-  }
-  .ShieldedPool__Lede {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    font-size: 0.5625rem;
-    line-height: 1.45;
-  }
-  .ShieldedPool__Legend {
-    grid-column: 1 / -1;
-    grid-row: 5;
-    justify-self: start;
-    margin-top: 0;
   }
   .ShieldedPool__Controls {
-    grid-column: 1;
-    grid-row: 3;
-    width: 100%;
-    gap: 8px;
-    margin-left: auto;
-    flex-shrink: 1;
+    display: contents;
+  }
+  .ShieldedPool__Stat {
+    grid-column: 1 / -1;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .ShieldedPool__StatMain {
+    align-items: flex-start;
+    gap: 0;
+  }
+  .ShieldedPool__Flows {
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
   .ShieldedPool__StatCount,
   .ShieldedPool__StatValue {
     font-size: 1.25rem;
+  }
+  @container shielded-pool (max-width: 24rem) {
+    .ShieldedPool .ChartDateRange {
+      display: grid;
+      grid-template-columns: repeat(4, 2rem);
+      gap: 3px;
+    }
+    .ShieldedPool .Presets {
+      display: contents;
+    }
+    .ShieldedPool .Presets__Chip {
+      padding: 0;
+      font-size: 0.6875rem;
+    }
+  }
+  @container shielded-pool (max-width: 18rem) {
+    .ShieldedPool__Title {
+      font-size: 1rem;
+    }
   }
 }
