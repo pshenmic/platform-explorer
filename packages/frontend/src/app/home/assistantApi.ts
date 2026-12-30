@@ -7,26 +7,18 @@ export type Conversation = {
   updatedAt: number
 }
 
-export const lifetime = 30 * 60 * 1000
+export const lifetime = 7 * 24 * 60 * 60 * 1000
 
 export function readConversations(key: string): Conversation[] {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(key) ?? '[]')
-    const chats = Array.isArray(saved)
-      ? saved
-      : [
-          {
-            id: 'previous',
-            title: saved.messages?.[0]?.content,
-            messages: saved.messages,
-            updatedAt: saved.expiresAt - lifetime
-          }
-        ]
+    const chats = JSON.parse(localStorage.getItem(key) ?? '[]')
+    if (!Array.isArray(chats)) return []
     return chats.filter(
       chat =>
         typeof chat?.id === 'string' &&
         typeof chat.title === 'string' &&
         Number.isFinite(chat.updatedAt) &&
+        chat.updatedAt <= Date.now() &&
         chat.updatedAt + lifetime > Date.now() &&
         Array.isArray(chat.messages) &&
         chat.messages.length > 0 &&
@@ -40,14 +32,27 @@ export function readConversations(key: string): Conversation[] {
   }
 }
 
-export function saveConversations(key: string, chats: Conversation[]) {
+export async function persistConversation(
+  key: string,
+  change: Conversation | string,
+  previous?: number
+) {
+  function write() {
+    const chats = readConversations(key)
+    const id = typeof change === 'string' ? change : change.id
+    if (previous !== undefined && chats.find(item => item.id === id)?.updatedAt !== previous)
+      return false
+    const saved = chats.filter(item => item.id !== id)
+    if (typeof change !== 'string') saved.unshift(change)
+    if (saved.length) localStorage.setItem(key, JSON.stringify(saved))
+    else localStorage.removeItem(key)
+    return true
+  }
   try {
-    const saved = chats
-      .filter(chat => chat.messages.length)
-      .map(({ id, title, messages, updatedAt }) => ({ id, title, messages, updatedAt }))
-    if (saved.length) sessionStorage.setItem(key, JSON.stringify(saved))
-    else sessionStorage.removeItem(key)
-  } catch {}
+    return navigator.locks ? await navigator.locks.request(key, write) : write()
+  } catch {
+    return null
+  }
 }
 
 export const epochRewardsPrompt = 'Chart rewards for the last 20 epochs'
