@@ -18,7 +18,7 @@
 .NetworkSelect__Button {
   position: relative;
   box-sizing: border-box;
-  min-height: 2rem;
+  min-height: 40px;
   padding: var(--pe-space-1_5) var(--pe-space-3);
   background-color: rgba(var(--pe-color-brand-normal-rgb), 0.2);
   border: 1px solid rgba(var(--pe-color-brand-normal-rgb), 0.35);

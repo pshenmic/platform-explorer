@@ -1,8 +1,11 @@
 @import "./NavbarShell.css";
 
 .Navbar {
-  padding-left: var(--pe-space-4);
-  padding-right: var(--pe-space-4);
+  --navbar-gutter: calc(var(--pe-space-3) + var(--pe-space-8) + 1px);
+  padding-inline: calc(
+    max(0px, (100% - var(--pe-size-container-max-page)) / 2) +
+    var(--navbar-gutter)
+  );
   padding-block: var(--pe-space-2);
   position: fixed;
   z-index: 100;
@@ -127,8 +130,6 @@
     display: grid;
     grid-template-columns: max-content 1fr max-content;
     column-gap: var(--pe-space-5);
-    padding-left: var(--pe-space-5);
-    padding-right: var(--pe-space-5);
   }
 
   .Navbar__Menu {
@@ -136,9 +137,21 @@
   }
 }
 
+@media screen and (max-width: 72em) {
+  .Navbar {
+    --navbar-gutter: calc(var(--pe-space-3) + var(--pe-space-6) + 1px);
+  }
+}
+
+@media screen and (width < 48em) {
+  .Navbar {
+    --navbar-gutter: calc(var(--pe-space-2) + var(--pe-space-4) + 1px);
+  }
+}
+
 @media screen and (max-width: 48em) {
   .Navbar {
-    padding: 6px 12px;
+    padding-block: 6px;
   }
 
   .Navbar__Right {

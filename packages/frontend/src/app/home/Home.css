@@ -9,7 +9,7 @@
   --home-page-gap: var(--pe-space-3);
   box-sizing: border-box;
   width: 100%;
-  max-width: 1920px;
+  max-width: var(--pe-size-container-max-page);
   margin-inline: auto;
   margin-block: var(--home-page-gap);
   padding-inline: var(--pe-space-2);
