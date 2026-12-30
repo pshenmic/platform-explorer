@@ -43,8 +43,6 @@ function Footer() {
 
   return (
     <div className={'FooterShell'}>
-      <div className={'FooterStub'}></div>
-
       <footer className={'Footer'}>
         <div className={'Footer__TimezoneContainer'}>
           <BigClockIcon className={'Footer__ClockIcon'} w={'35px'} h={'34px'} />

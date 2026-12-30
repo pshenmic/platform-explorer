@@ -3,11 +3,6 @@
 }
 
 .Footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 22;
   background-color: var(--pe-color-gray-650);
   padding: var(--pe-space-2_5) var(--pe-space-4);
   padding-left: var(--pe-space-3);
@@ -107,13 +102,11 @@
 
 @media screen and (max-width: 62em) {
   .Footer {
-    position: fixed;
     flex-direction: row;
     align-items: center;
     gap: var(--pe-space-2);
     min-height: var(--layout-footer-h);
     padding: 8px 12px;
-    transition: transform 0.22s ease;
   }
 
   .Footer > * {
@@ -150,19 +143,9 @@
 
 @media screen and (max-width: 48em) {
   .Footer {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    z-index: 2;
-    min-height: var(--layout-footer-h);
     padding: 4px 10px;
     gap: 8px;
     border-radius: 10px 10px 0 0;
-  }
-
-  .FooterStub {
-    display: none;
   }
 
   .Footer > p,
@@ -193,15 +176,5 @@
 @media screen and (max-width: 30em) {
   .Footer__LocalTime span {
     display: inline;
-  }
-}
-
-.FooterStub {
-  height: 66px;
-}
-
-@media screen and (max-width: 62em) {
-  .FooterStub {
-    height: var(--layout-footer-h);
   }
 }

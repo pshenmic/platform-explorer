@@ -86,7 +86,6 @@
   margin-inline: auto;
   margin-block: 0;
   padding: var(--pe-space-3);
-  padding-bottom: calc(var(--layout-footer-h) + 0.75rem);
   color: #fff;
 }
 .ListPage .InfoBlock {
@@ -95,7 +94,6 @@
 @media screen and (min-width: 48.01em) {
   .ListPage {
     padding: var(--pe-space-4);
-    padding-bottom: calc(var(--layout-footer-h) + 0.75rem);
   }
   .ListPage .InfoBlock {
     padding: var(--pe-space-5) var(--pe-space-6);
