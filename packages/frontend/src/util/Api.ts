@@ -27,7 +27,23 @@ type SortOrder = 'asc' | 'desc'
 type QueryValue = string | number | boolean | string[] | null | undefined
 export type QueryFilters = Record<string, QueryValue>
 
-const fetchWrapper = (url: string, options: RequestInit): Promise<Response> => {
+interface ServerReadOptions {
+  revalidate: number
+  timeoutMs?: number
+}
+
+const fetchWrapper = (
+  url: string,
+  options: RequestInit,
+  server?: ServerReadOptions
+): Promise<Response> => {
+  if (typeof window === 'undefined') {
+    return fetch(url, {
+      ...options,
+      next: server && { revalidate: server.revalidate },
+      signal: AbortSignal.timeout(server?.timeoutMs ?? 1500)
+    })
+  }
   const controller = new AbortController()
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -44,19 +60,31 @@ const fetchWrapper = (url: string, options: RequestInit): Promise<Response> => {
   })
 }
 
-const call = async <T>(path: string, method: HttpMethod, body?: unknown): Promise<T> => {
+const call = async <T>(
+  path: string,
+  method: HttpMethod,
+  body?: unknown,
+  server?: ServerReadOptions
+): Promise<T> => {
   const baseUrl = method === 'GET' ? providers[currentProvider] : providers.Official
   try {
-    const retryable = method === 'GET' && path.split('?')[0].replace(/^\//, '') !== 'status'
+    const retryable =
+      typeof window !== 'undefined' &&
+      method === 'GET' &&
+      path.split('?')[0].replace(/^\//, '') !== 'status'
     const delays = [500, 1500]
     let response: Response
     for (let attempt = 0; ; attempt++) {
       try {
-        response = await fetchWrapper(`${baseUrl}/${path}`, {
-          method,
-          headers: body ? { 'content-type': 'application/json' } : undefined,
-          body: body ? JSON.stringify(body) : undefined
-        })
+        response = await fetchWrapper(
+          `${baseUrl}/${path}`,
+          {
+            method,
+            headers: body ? { 'content-type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined
+          },
+          server
+        )
       } catch (error) {
         if (!retryable || attempt >= delays.length || error instanceof ResponseErrorTimeout) {
           throw error
@@ -230,7 +258,8 @@ const getTransactions = (
   page: number = 1,
   limit: number = 10,
   order: SortOrder = 'asc',
-  filters: QueryFilters = {}
+  filters: QueryFilters = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<Transaction>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -239,18 +268,22 @@ const getTransactions = (
     ...filters
   })
 
-  return call<PaginatedResultSet<Transaction>>(`transactions?${params.toString()}`, 'GET')
+  return call<PaginatedResultSet<Transaction>>(`transactions?${params}`, 'GET', undefined, server)
 }
 
 const getTransaction = (txHash: string): Promise<Transaction> => {
-  return call<Transaction>(`transaction/${txHash}`, 'GET')
+  return call<Transaction>(`transaction/${txHash}`, 'GET', undefined, {
+    revalidate: 30,
+    timeoutMs: 5000
+  })
 }
 
 const getTokens = (
   page: number = 1,
   limit: number = 30,
   order: SortOrder = 'asc',
-  filters: QueryFilters = {}
+  filters: QueryFilters = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<Token>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -259,7 +292,7 @@ const getTokens = (
     ...filters
   })
 
-  return call<PaginatedResultSet<Token>>(`tokens?${params.toString()}`, 'GET')
+  return call<PaginatedResultSet<Token>>(`tokens?${params}`, 'GET', undefined, server)
 }
 
 const getTokensRating = (
@@ -298,7 +331,8 @@ const getBlocks = (
   page: number = 1,
   limit: number = 30,
   order: SortOrder = 'asc',
-  filters: QueryFilters = {}
+  filters: QueryFilters = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<Block>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -307,7 +341,7 @@ const getBlocks = (
     ...filters
   })
 
-  return call<PaginatedResultSet<Block>>(`blocks?${params.toString()}`, 'GET')
+  return call<PaginatedResultSet<Block>>(`blocks?${params}`, 'GET', undefined, server)
 }
 
 interface AvgBlockTimeHistoryPoint {
@@ -344,7 +378,8 @@ const getContestedResources = (
   limit: number = 30,
   order: SortOrder = 'asc',
   orderBy?: string,
-  filters: QueryFilters = {}
+  filters: QueryFilters = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<ContestedResource>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -355,13 +390,18 @@ const getContestedResources = (
   })
 
   return call<PaginatedResultSet<ContestedResource>>(
-    `contestedResources?${params.toString()}`,
-    'GET'
+    `contestedResources?${params}`,
+    'GET',
+    undefined,
+    server
   )
 }
 
 const getContestedResourceByValue = (value: string): Promise<ContestedResource> => {
-  return call<ContestedResource>(`contestedResource/${value}`, 'GET')
+  return call<ContestedResource>(`contestedResource/${value}`, 'GET', undefined, {
+    revalidate: 15,
+    timeoutMs: 5000
+  })
 }
 
 const getContestedResourceVotes = (
@@ -421,7 +461,8 @@ const getDataContracts = (
   limit: number = 30,
   order: SortOrder = 'asc',
   orderBy?: string,
-  filters: QueryFilters = {}
+  filters: QueryFilters = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<DataContract>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -431,7 +472,7 @@ const getDataContracts = (
     ...filters
   })
 
-  return call<PaginatedResultSet<DataContract>>(`dataContracts?${params.toString()}`, 'GET')
+  return call<PaginatedResultSet<DataContract>>(`dataContracts?${params}`, 'GET', undefined, server)
 }
 
 const getDocumentByIdentifier = (
@@ -590,7 +631,7 @@ const getTokensByIdentity = (
 }
 
 const getIdentity = (identifier: string): Promise<Identity> => {
-  return call<Identity>(`identity/${identifier}`, 'GET')
+  return call<Identity>(`identity/${identifier}`, 'GET', undefined, { revalidate: 10 })
 }
 
 interface IdentitiesFilters {
@@ -617,7 +658,8 @@ const getIdentities = (
   limit: number = 30,
   order: SortOrder = 'asc',
   orderBy?: string,
-  { includeMasternodes = false, filters = {} }: GetIdentitiesOptions = {}
+  { includeMasternodes = false, filters = {} }: GetIdentitiesOptions = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<Identity>> => {
   const params = prepareQueryParams({
     page,
@@ -634,7 +676,7 @@ const getIdentities = (
     data_contracts_min: filters?.data_contracts_min,
     data_contracts_max: filters?.data_contracts_max
   })
-  return call<PaginatedResultSet<Identity>>(`identities?${params.toString()}`, 'GET')
+  return call<PaginatedResultSet<Identity>>(`identities?${params}`, 'GET', undefined, server)
 }
 
 interface IdentitiesHistoryPoint {
@@ -707,7 +749,8 @@ const getValidators = (
   page: number = 1,
   limit: number = 30,
   order: SortOrder = 'asc',
-  filters?: QueryFilters
+  filters?: QueryFilters,
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<Validator>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -716,11 +759,11 @@ const getValidators = (
     ...filters
   })
 
-  return call<PaginatedResultSet<Validator>>(`validators?${params}`, 'GET')
+  return call<PaginatedResultSet<Validator>>(`validators?${params}`, 'GET', undefined, server)
 }
 
 const getValidatorByProTxHash = (proTxHash: string): Promise<Validator> => {
-  return call<Validator>(`validator/${proTxHash}`, 'GET')
+  return call<Validator>(`validator/${proTxHash}`, 'GET', undefined, { revalidate: 10 })
 }
 
 export interface ValidatorEarnings {
@@ -832,7 +875,8 @@ const getMasternodeVotes = (
   page: number = 1,
   limit: number = 10,
   order: SortOrder = 'asc',
-  filters: QueryFilters = {}
+  filters: QueryFilters = {},
+  server?: ServerReadOptions
 ): Promise<PaginatedResultSet<Vote>> => {
   const params = prepareQueryParams({
     page: Math.max(1, Number(page)),
@@ -841,7 +885,7 @@ const getMasternodeVotes = (
     ...filters
   })
 
-  return call<PaginatedResultSet<Vote>>(`masternodes/votes?${params.toString()}`, 'GET')
+  return call<PaginatedResultSet<Vote>>(`masternodes/votes?${params}`, 'GET', undefined, server)
 }
 
 const getContestedResourcesStats = (): Promise<ContestedResourcesStatus> => {

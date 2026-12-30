@@ -1,16 +1,20 @@
-import type { Metadata } from 'next'
+import { getTokens } from 'src/util/Api'
+import { loadListPage } from '../serverData'
+import ListMetadata from '../ListMetadata'
+import type { ListRouteProps } from '../pageMetadata'
 import Tokens from './Tokens'
 
-export const metadata: Metadata = {
-  title: 'Tokens — Dash Platform Explorer',
-  description:
-    'Tokens on the Platform Explorer are digital assets managed through Dash Platform data contracts.',
-  keywords: ['Dash', 'platform', 'explorer', 'blockchain', 'Tokens', 'digital assets'],
-  applicationName: 'Dash Platform Explorer'
+export default async function TokensRoute(props: ListRouteProps) {
+  const initialPage = await loadListPage(props, (page, limit, cache) =>
+    getTokens(page, limit, 'asc', {}, cache)
+  )
+  return (
+    <>
+      <ListMetadata
+        name="Tokens"
+        description="Browse Dash Platform tokens, their supply, owners and data contracts."
+      />
+      <Tokens initialPage={initialPage} />
+    </>
+  )
 }
-
-function TokensRoute() {
-  return <Tokens />
-}
-
-export default TokensRoute

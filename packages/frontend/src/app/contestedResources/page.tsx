@@ -1,31 +1,20 @@
-import type { Metadata } from 'next'
+import { getContestedResources } from 'src/util/Api'
+import { loadListPage } from '../serverData'
+import ListMetadata from '../ListMetadata'
+import type { ListRouteProps } from '../pageMetadata'
 import ContestedResources from './ContestedResources'
 
-export async function generateMetadata(): Promise<Metadata> {
-  return {
-    title: 'Contested Resources — Dash Platform Explorer',
-    description:
-      'Browse active contested resource disputes on the Dash Platform. View ongoing masternode vote tallies, dispute deadlines, and resolution history for contested resources in the Dash ecosystem',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'contested resources',
-      'DPNS',
-      'name service',
-      'masternodes',
-      'voting',
-      'dispute',
-      'resource registry',
-      'data contract'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+export default async function ContestedResourcesRoute(props: ListRouteProps) {
+  const initialPage = await loadListPage(props, (page, limit, cache) =>
+    getContestedResources(page, limit, 'desc', undefined, {}, cache)
+  )
+  return (
+    <>
+      <ListMetadata
+        name="Contested resources"
+        description="Track contested Dash Platform resources, voting deadlines and dispute outcomes."
+      />
+      <ContestedResources initialPage={initialPage} />
+    </>
+  )
 }
-
-function ContestedResourcesRoute() {
-  return <ContestedResources />
-}
-
-export default ContestedResourcesRoute

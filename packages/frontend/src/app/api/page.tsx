@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from 'src/app/pageMetadata'
 import { endpointMarkdown, readDocumentation } from './documentation'
 import Markdown from '../../components/markdown'
 import { Children, isValidElement, type ReactNode } from 'react'
@@ -31,22 +31,11 @@ function ApiCode({ text }: { text: string }) {
   return <ApiRequest method={request[1]} path={request[2]} body={body} />
 }
 
-export const metadata: Metadata = {
-  title: 'API — Dash Platform Explorer',
-  description:
-    'HTTP API reference for querying Dash Platform blocks, transactions, identities, and contracts.',
-  keywords: [
-    'Dash',
-    'platform',
-    'explorer',
-    'blockchain',
-    'block',
-    'Timestamp',
-    'Transactions',
-    'Block'
-  ],
-  applicationName: 'Dash Platform Explorer'
-}
+export const metadata = pageMetadata(
+  '/api',
+  'API — Dash Platform Explorer',
+  'Query Dash Platform blocks, transactions, identities, contracts and documents with the HTTP API.'
+)
 
 async function ApiRoute() {
   const { introduction, sections } = await readDocumentation()

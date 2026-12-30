@@ -1,16 +1,20 @@
-import type { Metadata } from 'next'
+import { getValidators } from 'src/util/Api'
+import { loadListPage } from '../serverData'
+import ListMetadata from '../ListMetadata'
+import type { ListRouteProps } from '../pageMetadata'
 import Validators from './Validators'
 
-export const metadata: Metadata = {
-  title: 'Validators — Dash Platform Explorer',
-  description:
-    'All validators on Dash Platform. Statistics and status of validators on Dash Platform.',
-  keywords: ['Dash', 'platform', 'explorer', 'blockchain', 'Validators'],
-  applicationName: 'Dash Platform Explorer'
+export default async function ValidatorsRoute(props: ListRouteProps) {
+  const initialPage = await loadListPage(props, (page, limit, cache) =>
+    getValidators(page, limit, 'asc', {}, cache)
+  )
+  return (
+    <>
+      <ListMetadata
+        name="Validators"
+        description="Check validator status, proposed blocks and recent activity on Dash Platform."
+      />
+      <Validators initialPage={initialPage} />
+    </>
+  )
 }
-
-function ValidatorsRoute() {
-  return <Validators />
-}
-
-export default ValidatorsRoute

@@ -4,7 +4,7 @@ const Validator = require('../models/Validator')
 const DashCoreRPC = require('../dashcoreRpc')
 const ProTxInfo = require('../models/ProTxInfo')
 const GeoIP = require('../geoip')
-const { checkTcpConnect, calculateInterval, iso8601duration, getFinalPoSeBanHeight, getPlatformQuorums, getProTxList, blocksUntilCorePayment, getCoreBlockHash, getCoreBlockTime, getCoreNetworkInfo, getCoreYieldPerYear, getPendingEpochReward } = require('../utils')
+const { checkTcpConnect, calculateInterval, iso8601duration, getFinalPoSeBanHeight, getProTxList, blocksUntilCorePayment, getCoreBlockHash, getCoreBlockTime, getCoreNetworkInfo, getCoreYieldPerYear, getPendingEpochReward } = require('../utils')
 const Epoch = require('../models/Epoch')
 const { base58 } = require('@scure/base')
 const Intervals = require('../enums/IntervalsEnum')
@@ -14,9 +14,10 @@ const cache = require('../cache')
 const { VALIDATORS_CACHE_KEY, VALIDATORS_LIST_CACHE_KEY, VALIDATORS_CACHE_LIFE_INTERVAL, CREDITS_PER_DASH, CORE_BLOCKS_PER_DAY } = require('../constants')
 
 class ValidatorsController {
-  constructor (knex, sdk) {
+  constructor (knex, sdk, quorumsService) {
     this.validatorsDAO = new ValidatorsDAO(knex)
     this.sdk = sdk
+    this.quorumsService = quorumsService
   }
 
   getValidatorByProTxHash = async (request, response) => {
@@ -181,7 +182,7 @@ class ValidatorsController {
       return response.status(404).send({ message: 'not found' })
     }
 
-    const { quorums } = await getPlatformQuorums()
+    const { quorums } = await this.quorumsService.get()
 
     response.send(
       quorums.filter(quorum =>

@@ -25,6 +25,7 @@ function PlatformAddress() {
 
   const address = useQuery({
     queryKey: ['platformAddress', hash],
+    staleTime: 30_000,
     queryFn: () => Api.getPlatformAddressInfo(hash),
     enabled: !!hash
   })

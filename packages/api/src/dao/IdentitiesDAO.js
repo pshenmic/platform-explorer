@@ -159,7 +159,7 @@ module.exports = class IdentitiesDAO {
           return getAliasStateByVote({}, alias, identifier)
         }
 
-        const aliasInfo = await getAliasInfo(alias.alias, this.sdk)
+        const aliasInfo = await getAliasInfo(alias.alias, this.sdk, identifier)
 
         return getAliasStateByVote(aliasInfo, alias, identifier)
       })),
@@ -222,7 +222,7 @@ module.exports = class IdentitiesDAO {
     }
 
     return Promise.all(rows.map(async row => {
-      const aliasInfo = await getAliasInfo(row.alias, this.sdk)
+      const aliasInfo = await getAliasInfo(row.alias, this.sdk, row.identity_identifier)
 
       return {
         identifier: row.identity_identifier,

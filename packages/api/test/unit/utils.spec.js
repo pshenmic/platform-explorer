@@ -1,4 +1,4 @@
-const { describe, it, mock, before } = require('node:test')
+const { describe, it, mock, before, after } = require('node:test')
 const assert = require('node:assert').strict
 const utils = require('../../src/utils')
 const DashCoreRPC = require('../../src/dashcoreRpc')
@@ -1899,6 +1899,76 @@ describe('Utils', () => {
       }))
     })
 
+    it('should return ok if the name was transferred or purchased to our identity after the vote', () => {
+      const mockVote = {
+        alias: 'pshenmic.dash',
+        contestedState: {
+          contenders: [
+            {
+              identifier: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp'),
+              voteTally: 16,
+              document: undefined
+            }
+          ],
+          abstainVoteTally: 0,
+          lockVoteTally: 0,
+          finishedVoteInfo: {
+            finishedVoteOutcome: 0,
+            wonByIdentityId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp'),
+            finishedAtBlockHeight: 24407,
+            finishedAtCoreBlockHeight: 2158202,
+            finishedAtBlockTimeMs: 1729411671125,
+            finishedAtEpoch: 5
+          }
+        },
+        document: { ownerId: new IdentifierWASM('AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp') }
+      }
+
+      const info = utils.getAliasStateByVote(mockVote, {
+        alias: mockVote.alias,
+        timestamp: null
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: mockVote.alias,
+        status: 'ok',
+        contested: true,
+        timestamp: null
+      }))
+    })
+
+    it('should return locked if the current document belongs to another identity', () => {
+      const mockVote = {
+        alias: 'pshenmic.dash',
+        contestedState: {
+          contenders: [],
+          abstainVoteTally: 0,
+          lockVoteTally: 0,
+          finishedVoteInfo: {
+            finishedVoteOutcome: 0,
+            wonByIdentityId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp'),
+            finishedAtBlockHeight: 24407,
+            finishedAtCoreBlockHeight: 2158202,
+            finishedAtBlockTimeMs: 1729411671125,
+            finishedAtEpoch: 5
+          }
+        },
+        document: { ownerId: new IdentifierWASM('BjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp') }
+      }
+
+      const info = utils.getAliasStateByVote(mockVote, {
+        alias: mockVote.alias,
+        timestamp: null
+      }, 'AjixEUbqeUZK7BRdqtLgjzwFBovx4BRwS2iwhMriiYqp')
+
+      assert.deepEqual(info, Alias.fromObject({
+        alias: mockVote.alias,
+        status: 'locked',
+        contested: true,
+        timestamp: null
+      }))
+    })
+
     it('should return locked if winner identifier equal "" (empty string)', () => {
       const mockVote = {
         alias: 'pshenmic.dash',
@@ -1983,6 +2053,8 @@ describe('Utils', () => {
       mock.method(DashCoreRPC, 'getBlockHash', async () => 'blockHash')
     })
 
+    after(() => mock.restoreAll())
+
     it('should return the ban height of a validator banned before it left the list', async () => {
       mock.method(DashCoreRPC, 'getProTxInfo', async (proTxHash, blockHash, fallback = true) =>
         fallback
@@ -2016,7 +2088,7 @@ describe('Utils', () => {
     })
   })
   describe('buildProposerSchedule()', () => {
-    // three quorums of three members each, newest first, as getPlatformQuorums sorts them
+    // three quorums of three members each, newest first, as QuorumsService sorts them
     const quorums = [
       { quorumHash: 'CCC', creationHeight: 300, members: [{ proTxHash: 'C1' }, { proTxHash: 'C2' }, { proTxHash: 'C3' }] },
       { quorumHash: 'BBB', creationHeight: 200, members: [{ proTxHash: 'B3' }, { proTxHash: 'B1' }, { proTxHash: 'B2' }] },

@@ -1,6 +1,7 @@
 'use client'
 
 import { columnLayout } from './ContestedResourcesList.columns'
+import Link from 'next/link'
 
 import type { ReactNode, MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -134,9 +135,13 @@ function ContestedResourcesList({
       filterPlaceholder: 'Name or encoded value',
       cell: (item: ContestedResourcesListItemData) => (
         <span className={'DataList__Entity'}>
-          <Alias ellipsis={true}>
-            {contestedResourcesUtil.getResourceValue(item?.resourceValue)}
-          </Alias>
+          {item.resourceValue && (
+            <Link href={resourceHref(item) ?? ''} prefetch={false}>
+              <Alias ellipsis={true}>
+                {contestedResourcesUtil.getResourceValue(item.resourceValue)}
+              </Alias>
+            </Link>
+          )}
           {item?.contenders ? <ContendersBadge contenders={item.contenders} /> : null}
         </span>
       )

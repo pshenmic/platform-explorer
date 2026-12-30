@@ -84,6 +84,7 @@ function DataContract({ identifier }: DataContractProps) {
 
   const dataContractQuery = useQuery({
     queryKey: ['dataContract', identifier],
+    staleTime: 30_000,
     queryFn: () => Api.getDataContractByIdentifier(identifier)
   })
   const rateQuery = useQuery({

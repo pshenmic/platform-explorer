@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
+import { CompactTxList } from '../../components/home/CompactTxList'
+import { CompactBlocksList } from '../../components/home/CompactBlocksList'
 import { useQuery, useQueries } from '@tanstack/react-query'
 import * as Api from '../../util/Api'
 import HomeHero from './HomeHero'
@@ -36,23 +38,6 @@ function HomeViewportContent({
   )
 }
 
-const CompactTxList = dynamic(
-  () => import('../../components/home/CompactTxList').then(mod => ({ default: mod.CompactTxList })),
-  {
-    ssr: false,
-    loading: () => <HomeChunkPlaceholder className={'HomeChunkPlaceholder--list'} />
-  }
-)
-const CompactBlocksList = dynamic(
-  () =>
-    import('../../components/home/CompactBlocksList').then(mod => ({
-      default: mod.CompactBlocksList
-    })),
-  {
-    ssr: false,
-    loading: () => <HomeChunkPlaceholder className={'HomeChunkPlaceholder--list'} />
-  }
-)
 const HeroNodes = dynamic(() => import('../../components/home/HeroNodes'), { ssr: false })
 const EpochsOverview = dynamic(
   () =>
@@ -143,12 +128,14 @@ function Home({ brand }: { brand?: ReactNode }) {
   const txQuery = useQuery({
     enabled: listsViewport.enabled,
     queryKey: ['home', 'transactions'],
+    staleTime: 30_000,
     queryFn: () => Api.getTransactions(1, 10, 'desc'),
     refetchInterval: 30000
   })
   const blocksQuery = useQuery({
     enabled: listsViewport.enabled,
     queryKey: ['home', 'blocks'],
+    staleTime: 30_000,
     queryFn: () => Api.getBlocks(1, 10, 'desc'),
     refetchInterval: 30000
   })

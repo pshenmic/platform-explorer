@@ -1,3 +1,6 @@
+import { pageMetadata } from 'src/app/pageMetadata'
+import { EntityData } from 'src/app/serverData'
+import { getPlatformAddressInfo } from 'src/util/Api'
 import type { Metadata } from 'next'
 import PlatformAddress from './PlatformAddress'
 
@@ -7,28 +10,20 @@ interface PlatformAddressRouteProps {
 
 export async function generateMetadata(props: PlatformAddressRouteProps): Promise<Metadata> {
   const params = await props.params
-  return {
-    title: 'Platform Address ' + params.hash + ' — Dash Platform Explorer',
-    description:
-      'Platform Address ' +
-      params.hash +
-      ' on Dash Platform. Balance, nonce, incoming and outgoing transactions.',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'Platform Address',
-      'Balance',
-      'Nonce',
-      'Transactions'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+  return pageMetadata(
+    `/platformAddress/${encodeURIComponent(params.hash)}`,
+    `Platform address ${params.hash} — Dash Platform Explorer`,
+    `View balance, nonce and transactions for Dash Platform address ${params.hash}.`
+  )
 }
 
-function PlatformAddressRoute() {
-  return <PlatformAddress />
+async function PlatformAddressRoute(props: PlatformAddressRouteProps) {
+  const { hash } = await props.params
+  return (
+    <EntityData queryKey={['platformAddress', hash]} load={() => getPlatformAddressInfo(hash)}>
+      <PlatformAddress />
+    </EntityData>
+  )
 }
 
 export default PlatformAddressRoute

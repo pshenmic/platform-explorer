@@ -4,7 +4,7 @@ import type { LoadableState } from '../../types/common'
 import ImageGenerator from '../imageGenerator'
 import {
   Alias as AliasJs,
-  CreditsBlock as CreditsBlockJs,
+  CreditsBlock,
   DateBlock as DateBlockJs,
   Identifier as IdentifierJs,
   InfoLine as InfoLineJs,
@@ -24,10 +24,6 @@ const Alias = AliasJs as ComponentType<{
   avatarSource?: string | null
   alias?: string
   ellipsis?: boolean
-}>
-const CreditsBlock = CreditsBlockJs as ComponentType<{
-  credits?: number | string | null
-  rate?: Rate | null
 }>
 const DateBlock = DateBlockJs as ComponentType<{
   timestamp?: string | number | null
@@ -56,12 +52,12 @@ const InfoLine = InfoLineJs as ComponentType<{
 const NotActive = NotActiveJs as ComponentType<{ children?: ReactNode }>
 const PrefundedBalance = PrefundedBalanceJs as ComponentType<{
   prefundedBalance?: unknown
-  rate?: Rate | null
+  rate?: LoadableState<Rate>
 }>
 
 interface DocumentTotalCardProps {
   document: LoadableState<Document & { name?: string }>
-  rate?: Rate | null
+  rate?: LoadableState<Rate>
   className?: string
 }
 
@@ -151,6 +147,16 @@ function DocumentTotalCard({ document, rate, className }: DocumentTotalCardProps
             </ValueCard>
           }
         />
+
+        {document.data?.price != null && (
+          <InfoLine
+            className={'DocumentTotalCard__InfoLine'}
+            title={'Price'}
+            value={<CreditsBlock credits={document.data.price} rate={rate} />}
+            loading={document.loading}
+            error={document.error}
+          />
+        )}
 
         <HorisontalSeparator className={'DocumentTotalCard__Separator'} />
 

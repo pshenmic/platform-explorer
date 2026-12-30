@@ -1,16 +1,21 @@
-import type { Metadata } from 'next'
+import { getIdentities } from 'src/util/Api'
+import { loadListPage } from '../serverData'
+import ListMetadata from '../ListMetadata'
+import type { ListRouteProps } from '../pageMetadata'
 import Identities from './Identities'
 import './IdentitiesPage.css'
 
-export const metadata: Metadata = {
-  title: 'Identities — Dash Platform Explorer',
-  description: 'Identities on Dash Platform. The Identifier, Date of Creation',
-  keywords: ['Dash', 'platform', 'explorer', 'blockchain', 'Identities'],
-  applicationName: 'Dash Platform Explorer'
+export default async function IdentitiesRoute(props: ListRouteProps) {
+  const initialPage = await loadListPage(props, (page, limit, cache) =>
+    getIdentities(page, limit, 'desc', 'balance', {}, cache)
+  )
+  return (
+    <>
+      <ListMetadata
+        name="Identities"
+        description="Browse Dash Platform identities by balance, identifier and registration date."
+      />
+      <Identities initialPage={initialPage} />
+    </>
+  )
 }
-
-function IdentitiesRoute() {
-  return <Identities />
-}
-
-export default IdentitiesRoute

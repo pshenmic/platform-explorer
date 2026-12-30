@@ -8,6 +8,8 @@ export type DocumentTransitionType =
   | 'DOCUMENT_CREATE'
   | 'DOCUMENT_REPLACE'
   | 'DOCUMENT_DELETE'
+  | 'DOCUMENT_INDEX_ONLY_DELETE'
+  | 'DOCUMENT_ERASE'
   | 'DOCUMENT_TRANSFER'
   | 'DOCUMENT_UPDATE_PRICE'
   | 'DOCUMENT_PURCHASE'
@@ -25,6 +27,7 @@ export interface Document {
   prefundedVotingBalance: string | null
   documentTypeName: string
   transitionType: DocumentTransitionType
+  price: string | null
   identityContractNonce: string | null
   gasUsed: number | null
   totalGasUsed: number | null

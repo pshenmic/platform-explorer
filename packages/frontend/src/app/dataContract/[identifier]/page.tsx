@@ -1,3 +1,6 @@
+import { pageMetadata } from 'src/app/pageMetadata'
+import { EntityData } from 'src/app/serverData'
+import { getDataContractByIdentifier } from 'src/util/Api'
 import DataContract from './DataContract'
 
 interface PageParams {
@@ -10,32 +13,23 @@ interface PageProps {
 
 export async function generateMetadata(props: PageProps) {
   const params = await props.params
-  return {
-    title: 'Data Contract #' + params.identifier + ' — Dash Platform Explorer',
-    description:
-      'Data Contract ' +
-      params.identifier +
-      'on Dash Platform. The Schema, Documents, Date of Creation, Revision, Transaction.',
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'data contract',
-      'datacontract',
-      'Schema',
-      'Documents',
-      'Date of Creation',
-      'Revision',
-      'Transaction'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+  return pageMetadata(
+    `/dataContract/${encodeURIComponent(params.identifier)}`,
+    `Data contract ${params.identifier} — Dash Platform Explorer`,
+    `View the schema, documents, owner and revisions of Dash Platform data contract ${params.identifier}.`
+  )
 }
 
 async function DataContractRoute(props: PageProps) {
-  const params = await props.params
-  return <DataContract identifier={params.identifier} />
+  const { identifier } = await props.params
+  return (
+    <EntityData
+      queryKey={['dataContract', identifier]}
+      load={() => getDataContractByIdentifier(identifier)}
+    >
+      <DataContract identifier={identifier} />
+    </EntityData>
+  )
 }
 
 export default DataContractRoute

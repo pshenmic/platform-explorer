@@ -1,3 +1,6 @@
+import { pageMetadata } from 'src/app/pageMetadata'
+import { EntityData } from 'src/app/serverData'
+import { getContestedResourceByValue } from 'src/util/Api'
 import type { Metadata } from 'next'
 import ContestedResource from './ContestedResource'
 import contestedResources from '../../../util/contestedResources'
@@ -8,35 +11,26 @@ interface ContestedResourceRouteProps {
 
 export const generateMetadata = async (props: ContestedResourceRouteProps): Promise<Metadata> => {
   const params = await props.params
-  const resourceValue = decodeURIComponent(params.resourceValue)
-  const decodedValue = contestedResources.decodeValue(resourceValue)
+  const decodedValue = contestedResources.decodeValue(params.resourceValue)
   const readableValue = contestedResources.getResourceValue(decodedValue as never)
 
-  return {
-    title: `${readableValue} — Contested Resource — Dash Platform Explorer`,
-    description: `Detailed view of contested resource "${readableValue}" on the Dash Platform. Track current dispute status, masternode voting breakdown, creation date, and resolution outcome in the Dash Platform Explorer`,
-    keywords: [
-      'Dash',
-      'platform',
-      'explorer',
-      'blockchain',
-      'contested resource',
-      readableValue,
-      'DPNS',
-      'name service',
-      'masternodes',
-      'voting',
-      'dispute',
-      'resource registry',
-      'data contract'
-    ],
-    applicationName: 'Dash Platform Explorer'
-  }
+  return pageMetadata(
+    `/contestedResource/${encodeURIComponent(params.resourceValue)}`,
+    `Contested resource ${readableValue || params.resourceValue} — Dash Platform Explorer`,
+    `Track masternode votes and dispute status for Dash Platform resource ${readableValue || params.resourceValue}.`
+  )
 }
 
 const ContestedResourceRoute = async (props: ContestedResourceRouteProps) => {
-  const params = await props.params
-  return <ContestedResource resourceValue={params.resourceValue} />
+  const { resourceValue } = await props.params
+  return (
+    <EntityData
+      queryKey={['contestedResource', resourceValue]}
+      load={() => getContestedResourceByValue(resourceValue)}
+    >
+      <ContestedResource resourceValue={resourceValue} />
+    </EntityData>
+  )
 }
 
 export default ContestedResourceRoute

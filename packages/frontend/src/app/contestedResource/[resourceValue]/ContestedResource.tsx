@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import * as Api from '../../../util/Api'
 import {
   fetchHandlerSuccess,
@@ -15,13 +16,7 @@ import { useBreadcrumbs } from '../../../contexts/BreadcrumbsContext'
 import { ContestedResourceTotalCard } from '../../../components/contestedResources'
 import { VotesList } from '../../../components/contestedResources/votes'
 import contestedResources from '../../../util/contestedResources'
-import type {
-  ContestedResource as ContestedResourceType,
-  LoadableState,
-  PaginatedResultSet,
-  Rate,
-  Vote
-} from '../../../types'
+import type { LoadableState, PaginatedResultSet, Rate, Vote } from '../../../types'
 
 const pagintationConfig = {
   itemsOnPage: {
@@ -54,12 +49,12 @@ interface ContestedResourceProps {
 
 function ContestedResource({ resourceValue }: ContestedResourceProps) {
   const { setBreadcrumbs } = useBreadcrumbs()
-  const [contestedResource, setContestedResource] = useState<Refreshable<ContestedResourceType>>({
-    data: {} as ContestedResourceType,
-    loading: true,
-    error: false,
-    refreshing: true
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['contestedResource', resourceValue],
+    queryFn: () => Api.getContestedResourceByValue(resourceValue),
+    staleTime: 30_000
   })
+  const contestedResource = { data: data ?? null, loading: isPending, error: isError }
   const [votes, setVotes] = useState(emptyVotes())
   const [towardsIdentityVotes, setTowardsIdentityVotes] = useState(emptyVotes())
   const [abstainVotes, setAbstainVotes] = useState(emptyVotes())
@@ -79,7 +74,6 @@ function ContestedResource({ resourceValue }: ContestedResourceProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const decodedValue = contestedResources.decodeValue(decodeURIComponent(resourceValue))
 
   const [isPollingAfterVote, setIsPollingAfterVote] = useState(false)
   const initialVoteCountRef = useRef<number | null>(null)
@@ -98,7 +92,7 @@ function ContestedResource({ resourceValue }: ContestedResourceProps) {
 
     const poll = () => {
       attempts++
-      setContestedResource(state => ({ ...state, refreshing: true }))
+      void refetch()
       setVotes(state => ({ ...state, refreshing: true }))
 
       if (attempts >= MAX_ATTEMPTS) {
@@ -109,7 +103,7 @@ function ContestedResource({ resourceValue }: ContestedResourceProps) {
     poll()
     const timer = setInterval(poll, POLL_INTERVAL)
     return () => clearInterval(timer)
-  }, [isPollingAfterVote])
+  }, [isPollingAfterVote, refetch])
 
   useEffect(() => {
     if (!isPollingAfterVote) return
@@ -120,12 +114,13 @@ function ContestedResource({ resourceValue }: ContestedResourceProps) {
   }, [contestedResource.data?.totalCountVotes, isPollingAfterVote])
 
   useEffect(() => {
+    const decodedValue = contestedResources.decodeValue(decodeURIComponent(resourceValue))
     setBreadcrumbs([
       { label: 'Home', path: '/' },
       { label: 'Contested Resources', path: '/contestedResources' },
       { label: contestedResources.getResourceValue(decodedValue as never) || resourceValue }
     ])
-  }, [setBreadcrumbs, resourceValue, contestedResource])
+  }, [setBreadcrumbs, resourceValue])
 
   useEffect(() => {
     const tab = searchParams.get('tab')
@@ -159,19 +154,6 @@ function ContestedResource({ resourceValue }: ContestedResourceProps) {
     if (next === searchParams.toString()) return
     router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false })
   }, [activeTab])
-
-  useEffect(() => {
-    if (!resourceValue || !contestedResource.refreshing) return
-
-    const isInitialLoad =
-      contestedResource.data == null || Object.keys(contestedResource.data).length === 0
-    if (isInitialLoad) setContestedResource(state => ({ ...state, loading: true }))
-
-    Api.getContestedResourceByValue(resourceValue)
-      .then(res => fetchHandlerSuccess(setContestedResource, res))
-      .catch(err => fetchHandlerError(setContestedResource, err))
-      .finally(() => setContestedResource(state => ({ ...state, refreshing: false })))
-  }, [resourceValue, contestedResource.refreshing])
 
   useEffect(() => {
     if (!rate.refreshing) return

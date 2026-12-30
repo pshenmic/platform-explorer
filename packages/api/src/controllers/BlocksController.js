@@ -1,5 +1,5 @@
 const BlocksDAO = require('../dao/BlocksDAO')
-const { calculateInterval, iso8601duration, getPlatformQuorums, buildProposerSchedule, getCoreBlockHash } = require('../utils')
+const { calculateInterval, iso8601duration, buildProposerSchedule, getCoreBlockHash } = require('../utils')
 const Intervals = require('../enums/IntervalsEnum')
 const { EPOCH_CHANGE_TIME, NETWORK } = require('../constants')
 const DashCoreRPC = require('../dashcoreRpc')
@@ -9,9 +9,10 @@ const Quorum = require('../models/Quorum')
 const QuorumTypeEnum = require('../enums/QuorumTypeEnum')
 
 class BlocksController {
-  constructor (knex, sdk) {
+  constructor (knex, sdk, quorumsService) {
     this.blocksDAO = new BlocksDAO(knex, sdk)
     this.sdk = sdk
+    this.quorumsService = quorumsService
   }
 
   getBlockByHash = async (request, response) => {
@@ -75,7 +76,7 @@ class BlocksController {
 
     const lastProposer = lastBlock?.block?.header?.proposer_pro_tx_hash?.toUpperCase() ?? null
 
-    const { quorums } = await getPlatformQuorums()
+    const { quorums } = await this.quorumsService.get()
 
     const schedule = buildProposerSchedule(
       quorums,

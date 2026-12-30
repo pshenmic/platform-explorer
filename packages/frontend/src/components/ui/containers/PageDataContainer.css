@@ -122,6 +122,8 @@
 }
 
 .PageDataContainer__Title {
+  margin: 0;
+  line-height: inherit;
   position: relative;
   z-index: 2;
   font-family: var(--pe-font-heading);

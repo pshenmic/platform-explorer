@@ -1,6 +1,7 @@
 'use client'
 
 import { columnLayout } from './DataContractsList.columns'
+import Link from 'next/link'
 
 import type { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
@@ -76,7 +77,11 @@ function contractColumns(canFilter: boolean, router: ReturnType<typeof useRouter
       filterType: canFilter ? ('search' as const) : undefined,
       filterPlaceholder: 'Contract ID or name',
       cell: (item: DataContractsListItemData) => (
-        <span className={'DataList__Entity'}>
+        <Link
+          className={'DataList__Entity'}
+          href={`/dataContract/${item.identifier}`}
+          prefetch={false}
+        >
           {item?.name ? (
             <Alias avatarSource={item?.identifier}>{item.name}</Alias>
           ) : (
@@ -84,7 +89,7 @@ function contractColumns(canFilter: boolean, router: ReturnType<typeof useRouter
               {item.identifier}
             </Identifier>
           )}
-        </span>
+        </Link>
       )
     },
     {

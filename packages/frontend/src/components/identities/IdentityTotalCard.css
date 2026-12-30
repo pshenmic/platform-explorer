@@ -165,6 +165,10 @@
   max-width: 100%;
 }
 
+.IdentityTotalCard__InfoLine--Names .InfoLine__Value:has(.AliasesList) {
+  width: 30rem;
+}
+
 .IdentityTotalCard__InfoLine--Identifier .InfoLine__Value {
   container-type: inline-size;
   width: 100%;

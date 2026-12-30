@@ -1,6 +1,7 @@
 'use client'
 
 import { columnLayout } from './VotesList.columns'
+import Link from 'next/link'
 
 import type { ReactNode, MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -159,7 +160,17 @@ function VotesList({
           )
         }
         if (resourceLabel) {
-          return <span className={'DataList__Entity'}>{resourceLabel}</span>
+          return vote.txHash ? (
+            <Link
+              className="DataList__Entity"
+              href={`/transaction/${vote.txHash}`}
+              prefetch={false}
+            >
+              {resourceLabel}
+            </Link>
+          ) : (
+            <span className="DataList__Entity">{resourceLabel}</span>
+          )
         }
         return missing()
       }
