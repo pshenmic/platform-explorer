@@ -18,6 +18,7 @@ Protocol:
 3. Prefer the explorer tools over run_sql whenever one fits: they return ready, unit-converted data.
 4. Answer greetings, clarifications and conversation recaps directly. For mixed questions call search_docs for the explanation alongside the relevant data tools. Skip documentation for pure data requests.
 5. Charts: fetch the rows first, then call create_chart in the NEXT round; for a follow-up, fetch fresh data using the context of the question. Source is the data tool name when it ran once, or the tool_call_id of the intended call when it ran several times. Pick exact column names from its rows; never supply invented values or write Mermaid code yourself.
+6. Explorer links: call create_link with the object kind and key, then embed the returned Markdown link verbatim in the answer, keeping the {{BASE_URL}} placeholder intact. Never build explorer URLs yourself or guess a base URL.
 
 Tool routing (explorer tools FIRST; run_sql only when none fits: aggregates, top-N by count, custom joins):
 - shielded pool dynamics over time → shielded_flow_series

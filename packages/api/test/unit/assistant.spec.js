@@ -193,7 +193,7 @@ describe('AssistantService', () => {
 
       assert.equal(result, answerMessage.content)
       const blocked = constants.AI_SEARCH_FORCE_ANSWER_ROUND
-      assert.deepEqual(client.requests[blocked].tools.map(t => t.function.name), ['create_chart', 'search_docs'])
+      assert.deepEqual(client.requests[blocked].tools.map(t => t.function.name), ['create_chart', 'create_link', 'search_docs'])
       assert.equal(client.requests[blocked + 1].tool_choice, 'none')
       assert.match(client.requests[blocked + 1].messages.at(-1).content, /not available in this round/)
     })
@@ -767,6 +767,39 @@ describe('AssistantService', () => {
 
       const { rows: [row] } = await runExplorerTool(service, 'activity_series', { metric: 'gas' })
       assert.equal(row.value_dash, 2)
+    })
+  })
+
+  describe('explorer links', () => {
+    const hash = 'A1B2C3D4E5F6'.repeat(5) + 'A1B2'
+
+    it('should build a placeholder link for each object kind', async () => {
+      assert.equal(
+        await runExplorerTool({}, 'create_link', { kind: 'block', key: hash }),
+        `[${hash}]({{BASE_URL}}/block/${hash})`
+      )
+      assert.equal(
+        await runExplorerTool({}, 'create_link', { kind: 'contract', key: 'C'.repeat(43), label: 'DPNS' }),
+        '[DPNS]({{BASE_URL}}/dataContract/' + 'C'.repeat(43) + ')'
+      )
+      assert.match(
+        await runExplorerTool({}, 'create_link', { kind: 'address', key: 'tdash1kpgz9hk6tkn5zj3653s8qkjmk9439qkf0gt229dv' }),
+        /^\[tdash1.*\]\(\{\{BASE_URL\}\}\/platformAddress\/tdash1.*\)$/
+      )
+    })
+
+    it('should reject unknown kinds, malformed keys and bracketed labels', async () => {
+      await assert.rejects(runExplorerTool({}, 'create_link', { kind: 'nope', key: hash }), /kind must be one of/)
+      await assert.rejects(runExplorerTool({}, 'create_link', { kind: 'block', key: '123' }), /valid block identifier/)
+      await assert.rejects(runExplorerTool({}, 'create_link', { kind: 'identity', key: 'C'.repeat(43), label: 'x](y)' }), /without brackets/)
+    })
+
+    it('should keep a linked hash grounded in the answer', async () => {
+      const link = `[${hash}]({{BASE_URL}}/transaction/${hash})`
+      const client = fakeClient([okMessage, toolMessage('create_link', { kind: 'transaction', key: hash }), { role: 'assistant', content: `Tx ${link}` }])
+      const service = serviceWith(client)
+
+      assert.equal(await service.search('link the transaction'), `Tx ${link}`)
     })
   })
 

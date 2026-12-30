@@ -2,6 +2,7 @@ const { shieldedFlowSeries, activitySeries, chainStats } = require('./statistics
 const { listObjects, lookupObject } = require('./objects')
 const runSql = require('./runSql')
 const createChart = require('./charts')
+const createLink = require('./links')
 const liveQuery = require('./live')
 const { searchDocs, DocsContext } = require('./docs')
 
@@ -13,6 +14,7 @@ const tools = {
   chain_stats: chainStats,
   run_sql: runSql,
   create_chart: createChart,
+  create_link: createLink,
   live_query: liveQuery,
   search_docs: searchDocs
 }
