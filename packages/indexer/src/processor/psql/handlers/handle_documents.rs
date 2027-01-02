@@ -78,21 +78,14 @@ impl PSQLProcessor {
         if document_transition.data_contract_id() == SystemDataContract::DPNS.id() {
             match (document_type.as_str(), &document_transition) {
                 ("domain", DocumentTransition::Create(_) | DocumentTransition::Replace(_)) => {
-                    let label = document_transition
-                        .data()
-                        .unwrap()
-                        .get_str_at_path("label")
-                        .unwrap();
+                    let data = document_transition.data().unwrap();
+                    let label = data.get_str_at_path("label").unwrap();
+                    let parent_domain_name = data.get_str_at_path("parentDomainName").unwrap();
+                    let normalized_label = data.get_str_at_path("normalizedLabel").unwrap();
+                    let normalized_parent_domain_name =
+                        data.get_str_at_path("normalizedParentDomainName").unwrap();
 
-                    let normalized_parent_domain_name = document_transition
-                        .data()
-                        .unwrap()
-                        .get_str_at_path("parentDomainName")
-                        .unwrap();
-
-                    let identity_identifier = document_transition
-                        .data()
-                        .unwrap()
+                    let identity_identifier = data
                         .get_optional_at_path("records.identity")
                         .unwrap()
                         .expect("Could not find DPNS domain document identity identifier");
@@ -111,10 +104,18 @@ impl PSQLProcessor {
                             "Could not find identity with identifier {}",
                             identity_identifier
                         ));
-                    let alias = format!("{}.{}", label, normalized_parent_domain_name);
+                    let alias = format!("{}.{}", label, parent_domain_name);
+                    let normalized_alias =
+                        format!("{}.{}", normalized_label, normalized_parent_domain_name);
 
                     self.dao
-                        .create_identity_alias(identity, alias, st_hash.clone(), sql_transaction)
+                        .create_identity_alias(
+                            identity,
+                            alias,
+                            normalized_alias,
+                            st_hash.clone(),
+                            sql_transaction,
+                        )
                         .await
                         .unwrap();
                 }

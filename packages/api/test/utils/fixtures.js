@@ -2,6 +2,7 @@
 
 const { base58 } = require('@scure/base')
 const crypto = require('crypto')
+const { convertToHomographSafeChars } = require('../../src/utils')
 const StateTransitionEnum = require('../../src/enums/StateTransitionEnum')
 const TokenTransitionsEnum = require('../../src/enums/TokenTransitionsEnum')
 const DocumentActionEnum = require('../../src/enums/DocumentActionEnum')
@@ -228,6 +229,7 @@ const fixtures = {
     const row = {
       identity_identifier: identity.identifier,
       alias,
+      normalized_alias: convertToHomographSafeChars(alias),
       state_transition_hash
     }
 
