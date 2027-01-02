@@ -34,6 +34,8 @@ impl PSQLProcessor {
     ) -> () {
         for (_, token_transition) in transitions.iter().enumerate() {
             match token_transition {
+                // no table for fee shares: the state transition row has their batch type
+                BatchedTransition::Share(_) => {}
                 BatchedTransition::Token(transition) => {
                     self.handle_token_transition(
                         transition.clone(),

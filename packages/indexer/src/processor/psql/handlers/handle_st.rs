@@ -16,7 +16,7 @@ use dpp::prelude::{AssetLockProof, Identifier};
 use dpp::serialization::PlatformSerializable;
 use dpp::state_transition::batch_transition::batched_transition::document_transition::DocumentTransition;
 use dpp::state_transition::batch_transition::batched_transition::token_transition::TokenTransition;
-use dpp::state_transition::batch_transition::batched_transition::BatchedTransition;
+use dpp::state_transition::batch_transition::batched_transition::{BatchedTransition, ShareTransition};
 use dpp::state_transition::batch_transition::BatchTransition;
 use dpp::state_transition::contract_fee_claim_transition::accessors::ContractFeeClaimTransitionAccessorsV0;
 use dpp::state_transition::contract_user_moderation_transition::accessors::ContractUserModerationTransitionAccessorsV0;
@@ -77,6 +77,11 @@ impl PSQLProcessor {
                             Some(BatchType::DocumentIndexOnlyDeleteTransition)
                         }
                         DocumentTransition::Erase(_) => Some(BatchType::DocumentEraseTransition),
+                    },
+                    BatchedTransition::Share(share_transition) => match share_transition {
+                        ShareTransition::Transfer(_) => Some(BatchType::ShareTransferTransition),
+                        ShareTransition::SetPrice(_) => Some(BatchType::ShareSetPriceTransition),
+                        ShareTransition::Purchase(_) => Some(BatchType::SharePurchaseTransition),
                     },
                     BatchedTransition::Token(token_transition) => match token_transition {
                         TokenTransition::Burn(_) => Some(BatchType::TokenBurnTransition),

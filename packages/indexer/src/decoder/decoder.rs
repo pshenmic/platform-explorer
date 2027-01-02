@@ -204,4 +204,27 @@ mod tests {
         assert_eq!(types.len(), 29, "{types:?}");
         assert!(!types.contains(&8));
     }
+
+    #[tokio::test]
+    async fn data_contract_create_of_5_2_0_dev_5_decodes() {
+        let transaction = STANDARD
+            .decode(include_str!(
+                "../../tests/fixtures/platform-5.2.0-dev.5-contract-create.b64"
+            ))
+            .unwrap();
+
+        let state_transition = StateTransitionDecoder::new()
+            .decode(transaction.clone())
+            .await
+            .unwrap();
+
+        assert!(matches!(
+            state_transition,
+            StateTransition::DataContractCreate(_)
+        ));
+        assert_eq!(
+            PlatformSerializable::serialize_to_bytes(&state_transition).unwrap(),
+            transaction
+        );
+    }
 }

@@ -27,6 +27,9 @@ pub enum BatchType {
     TokenUnshieldTransition,
     TokenShieldedTransferTransition,
     DocumentEraseTransition,
+    ShareTransferTransition,
+    ShareSetPriceTransition,
+    SharePurchaseTransition,
 }
 
 impl fmt::Display for BatchType {
@@ -60,6 +63,9 @@ impl fmt::Display for BatchType {
             BatchType::TokenUnshieldTransition => "TOKEN_UNSHIELD",
             BatchType::TokenShieldedTransferTransition => "TOKEN_SHIELDED_TRANSFER",
             BatchType::DocumentEraseTransition => "DOCUMENT_ERASE",
+            BatchType::ShareTransferTransition => "SHARE_TRANSFER",
+            BatchType::ShareSetPriceTransition => "SHARE_SET_PRICE",
+            BatchType::SharePurchaseTransition => "SHARE_PURCHASE",
         };
 
         write!(f, "{batch_type_string}")
