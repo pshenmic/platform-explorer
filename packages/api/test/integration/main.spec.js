@@ -728,6 +728,28 @@ describe('Other routes', () => {
       assert.deepEqual({ identities: expectedIdentity }, body)
     })
 
+    it('should return the same DPNS aliases for equivalent name prefixes', async (t) => {
+      const aliases = ['Anton.dash', 'ant0nio.dash']
+      t.after(() => knex('identity_aliases').whereIn('alias', aliases).delete())
+
+      for (const alias of aliases) {
+        await fixtures.identity_alias(knex, {
+          alias,
+          identity,
+          state_transition_hash: identityTransaction.hash
+        })
+      }
+
+      const { body: byName } = await client.get('/search?query=anton').expect(200)
+      const { body: byNormalizedName } = await client.get('/search?query=ant0n').expect(200)
+
+      assert.deepEqual(byNormalizedName, byName)
+      assert.deepEqual(byName.identities.map(row => row.alias).sort(), aliases)
+
+      const { body } = await client.get('/dpns/identity?dpns=ANT0N10.DASH').expect(200)
+      assert.deepEqual(body.map(row => row.alias), ['ant0nio.dash'])
+    })
+
     it('should search identity', async () => {
       const mockIdentity = new IdentityWASM('5DbLwAxGBzUzo81VewMUwn4b5P4bpv9FNFybi25XB5Bk')
 

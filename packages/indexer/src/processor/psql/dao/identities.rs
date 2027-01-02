@@ -58,17 +58,24 @@ impl PostgresDAO {
         &self,
         identity: Identity,
         alias: String,
+        normalized_alias: String,
         st_hash: String,
         sql_transaction: &Transaction<'_>,
     ) -> Result<(), PoolError> {
-        let query = "INSERT INTO identity_aliases(identity_identifier,alias,state_transition_hash) VALUES ($1, $2, $3);";
+        let query = "INSERT INTO identity_aliases(identity_identifier,alias,normalized_alias,state_transition_hash) \
+            VALUES ($1, $2, $3, $4);";
 
         let stmt = sql_transaction.prepare_cached(query).await.unwrap();
 
         sql_transaction
             .execute(
                 &stmt,
-                &[&identity.identifier.to_string(Base58), &alias, &st_hash],
+                &[
+                    &identity.identifier.to_string(Base58),
+                    &alias,
+                    &normalized_alias,
+                    &st_hash,
+                ],
             )
             .await
             .unwrap();

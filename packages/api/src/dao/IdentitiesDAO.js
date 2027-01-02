@@ -6,6 +6,7 @@ const DataContract = require('../models/DataContract')
 const PaginatedResultSet = require('../models/PaginatedResultSet')
 const { IDENTITY_CREDIT_WITHDRAWAL, IDENTITY_TOP_UP } = require('../enums/StateTransitionEnum')
 const {
+  convertToHomographSafeChars,
   decodeStateTransition,
   getAliasStateByVote,
   getAliasFromDocument,
@@ -209,11 +210,16 @@ module.exports = class IdentitiesDAO {
   }
 
   getIdentitiesByDPNSName = async (dpns) => {
+    if (!dpns) {
+      return null
+    }
+
+    const normalizedName = convertToHomographSafeChars(dpns)
     const rows = await this.knex('identity_aliases')
       .select('identity_identifier', 'alias', 'timestamp', 'state_transition_hash as tx', 'deleted', 'tombstoned')
       .where('deleted', false)
       .where('tombstoned', false)
-      .whereILike('alias', `${dpns}%`)
+      .whereLike('normalized_alias', `${normalizedName}%`)
       .leftJoin('state_transitions', 'state_transition_hash', 'hash')
       .leftJoin('blocks', 'blocks.hash', 'block_hash')
 
