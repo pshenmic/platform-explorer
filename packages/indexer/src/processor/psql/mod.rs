@@ -230,8 +230,9 @@ impl PSQLProcessor {
             SystemDataContract::AppConnect => {}
             SystemDataContract::ModerationCharters => {}
             SystemDataContract::DecisionProposals => {}
-            // Token market is registered from protocol version 16 on
+            // Token market is not registered up to protocol version 16
             SystemDataContract::TokenMarket => {}
+            SystemDataContract::KeyExchange => {}
         }
     }
 }

@@ -75,6 +75,26 @@ impl TenderdashRpcApi {
         Ok(resp)
     }
 
+    /// Returns the base64 witness of a split form transaction. Tenderdash keeps the witnesses
+    /// beside the block and returns one together with its transaction. None when the response
+    /// has no witness, so the node has pruned it or does not know the transaction.
+    pub async fn get_transaction_witness(&self, tx_hash: &str) -> Result<Option<String>, Error> {
+        let url = format!("{}/tx?hash=0x{}", self.tenderdash_url, tx_hash);
+
+        let res = self.client.get(url).send().await?;
+
+        let resp = res.json::<Value>().await?;
+
+        let witness = resp
+            .get("witness")
+            .or_else(|| resp.get("result").and_then(|result| result.get("witness")))
+            .and_then(|witness| witness.as_str())
+            .filter(|witness| !witness.is_empty())
+            .map(String::from);
+
+        Ok(witness)
+    }
+
     /// Returns the validator set of the block together with the hash of the quorum holding it,
     /// which is the quorum that signs the block at this height.
     pub async fn get_validators_by_block_height(

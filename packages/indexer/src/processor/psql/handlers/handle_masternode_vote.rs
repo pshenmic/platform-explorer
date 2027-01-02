@@ -1,7 +1,5 @@
 use crate::entities::masternode_vote::MasternodeVote;
 use crate::processor::psql::{PSQLProcessor, ProcessorError};
-use dashcore_rpc::dashcore::{ProTxHash, Txid};
-use dashcore_rpc::RpcApi;
 use deadpool_postgres::Transaction;
 use dpp::platform_value::string_encoding::Encoding::Hex;
 use dpp::state_transition::masternode_vote_transition::accessors::MasternodeVoteTransitionAccessorsV0;
@@ -16,25 +14,25 @@ impl PSQLProcessor {
     ) -> Result<(), ProcessorError> {
         let pro_tx_hash = state_transition.pro_tx_hash().to_string(Hex);
 
-        let raw_tx = self
-            .dashcore_rpc
-            .get_raw_transaction_info(&Txid::from_hex(&pro_tx_hash.to_string()).unwrap(), None)
-            .unwrap();
-
-        let block_hash = raw_tx.blockhash.unwrap();
-
-        let pro_tx_info = self
-            .dashcore_rpc
-            .get_protx_info(
-                &ProTxHash::from_hex(&pro_tx_hash.to_string()).unwrap(),
-                Some(&block_hash),
-            )
-            .unwrap();
+        // the masternode's type decides the weight of its vote; resolved as for a validator
+        let pro_tx_info = match self.get_pro_tx_info(&pro_tx_hash) {
+            Some(pro_tx_info) => pro_tx_info,
+            None => {
+                println!(
+                    "Could not resolve ProTx info for {}, masternode vote {} is not indexed",
+                    &pro_tx_hash, &st_hash
+                );
+                return Err(ProcessorError::UnexpectedError);
+            }
+        };
 
         let masternode_vote = match MasternodeVote::try_from((state_transition, pro_tx_info)) {
             Ok(masternode_vote) => masternode_vote,
             Err(()) => {
-                println!("Skipped yes/no masternode vote {}", st_hash);
+                println!(
+                    "Skipped masternode vote {} that is not a contested resource vote",
+                    st_hash
+                );
                 return Ok(());
             }
         };
